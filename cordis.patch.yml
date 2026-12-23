@@ -1,0 +1,8 @@
+- insert:
+    - id: opencode-go-usage
+      name: '@krt/dsh-opencode-go-usage'
+      config:
+        usageUrl: https://opencode.ai/inference/go/v1/usage
+        cacheTtlMs: 60000
+        timeoutMs: 10000
+        openaiAdminKeyEnv: OPENAI_ADMIN_API_KEY

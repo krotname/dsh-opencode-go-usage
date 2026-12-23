@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Provider usage, balances & local GPU",
+    "description": "Live quota windows, subscription-plan labels, balances, spend limits, and local GPU metrics for configured llm-pi-ai providers. Supports OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, Antigravity/Cloud Code (Gemini weekly/5h and Claude/GPT groups; Google AI Pro / Plus / Ultra 5x / 20x / Free tiers), OpenAI API spend limits, and Prometheus GPU/server metrics (DCGM, nvidia_smi, node_exporter) showing only the active loaded model. Adds a composer dock pill, compact exhausted-provider cards, inline Settings → Models cards, /provider-usage command, and provider_usage agent tool with English/Russian UI, stale-while-error fallback, and Host-only secrets."
+  }
+}

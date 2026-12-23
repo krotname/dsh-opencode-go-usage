@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Лимиты, балансы и локальные GPU",
+    "description": "Актуальные лимиты, метки тарифов подписок, балансы, месячные лимиты расходов и метрики локальных GPU для провайдеров llm-pi-ai. Поддерживает OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, Antigravity/Cloud Code (недельные и 5-часовые окна Gemini и группы Claude/GPT; тарифы Google AI Pro / Plus / Ultra 5x / 20x / Free), OpenAI API и метрики серверов Prometheus (DCGM, nvidia_smi, node_exporter) с показом только активной загруженной модели. Добавляет индикатор под полем ввода со всплывающей панелью, компактные карточки исчерпанных провайдеров, карточки в Настройки → Модели, команду /provider-usage и инструмент provider_usage с двуязычным интерфейсом RU/EN и хранением секретов на стороне хоста."
+  }
+}

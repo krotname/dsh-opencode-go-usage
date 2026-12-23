@@ -1,0 +1,919 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { promises as fsp } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { apply, parseCommandArgs, sameOrigin } from '../index.js'
+
+function jsonResponse(body, status = 200) {
+  const text = typeof body === 'string' ? body : JSON.stringify(body)
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: '',
+    async text() { return text },
+  }
+}
+
+const SAMPLE_LOCAL_METRICS = [
+  'black_gpu_exporter_success 1',
+  'black_gpu_sample_timestamp_seconds 1.7980304966589746e+09',
+  'black_gpu_memory_total_bytes{gpu="0",name="Tesla P40",uuid="GPU-a"} 2.5769803776e+10',
+  'black_gpu_memory_total_bytes{gpu="1",name="Tesla P40",uuid="GPU-b"} 2.5769803776e+10',
+  'black_gpu_memory_used_bytes{gpu="0",name="Tesla P40",uuid="GPU-a"} 6.12892672e+09',
+  'black_gpu_memory_used_bytes{gpu="1",name="Tesla P40",uuid="GPU-b"} 1.5354298368e+10',
+  'black_gpu_utilization_percent{gpu="0",name="Tesla P40",uuid="GPU-a"} 0',
+  'black_gpu_utilization_percent{gpu="1",name="Tesla P40",uuid="GPU-b"} 7',
+  'black_gpu_temperature_celsius{gpu="0",name="Tesla P40",uuid="GPU-a"} 50',
+  'black_gpu_temperature_celsius{gpu="1",name="Tesla P40",uuid="GPU-b"} 40',
+  'black_gpu_power_watts{gpu="0",name="Tesla P40",uuid="GPU-a"} 49.51',
+  'black_gpu_power_cap_watts{gpu="0",name="Tesla P40",uuid="GPU-a"} 125',
+  'black_gpu_memory_component_bytes{component="example-model-7b-instruct-q4",gpu="0",name="Tesla P40",uuid="GPU-a"} 6.125780992e+09',
+  'node_memory_MemTotal_bytes 1.9793014784e+11',
+  'node_memory_MemAvailable_bytes 1.61492422656e+11',
+  'node_memory_MemFree_bytes 7.753965568e+09',
+  'node_load1 0.23',
+  'node_load5 0.29',
+  'node_load15 0.27',
+  'node_uname_info{nodename="gpu-node-1"} 1',
+].join('\n')
+
+function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir, fetchImpl, config = {}, describeImpl, configRows, locale = 'ru' } = {}) {
+  const previousFetch = globalThis.fetch
+  if (fetchImpl) globalThis.fetch = fetchImpl
+
+  const refsMap = { ...refs }
+  const recordMap = new Map(Object.entries(records))
+  const tools = new Map()
+  const commands = new Map()
+  const routes = new Map()
+  const events = new Map()
+  const disposers = []
+  const calls = []
+
+  const credentials = {
+    async resolve(ref) {
+      return Object.prototype.hasOwnProperty.call(refsMap, ref) ? { value: refsMap[ref] } : undefined
+    },
+    async readRecord(key) {
+      return recordMap.get(key)
+    },
+    async listRecords() {
+      return [...recordMap.entries()].map(([key, rec]) => ({ key, kind: rec.kind }))
+    },
+    async modifyRecord(key, mutate) {
+      const current = recordMap.get(key)
+      const next = await mutate(current)
+      if (next === undefined) return current
+      recordMap.set(key, next)
+      return next
+    },
+  }
+
+  const toolsApi = {
+    register(definition) {
+      tools.set(definition.name, definition)
+      return () => { tools.delete(definition.name) }
+    },
+  }
+  const commandsApi = {
+    register(definition) {
+      commands.set(definition.name, definition)
+      return () => { commands.delete(definition.name) }
+    },
+  }
+  const webServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => { routes.delete(route.path) }
+    },
+  }
+
+  const settingsService = {
+    describe() {
+      if (describeImpl) return describeImpl()
+      const rows = [{ ns: 'llm-pi-ai', value: { providers } }]
+      if (locale) rows.push({ ns: 'locale', value: { preference: locale } })
+      return rows
+    },
+  }
+  const configEditor = {
+    configuration() {
+      return configRows || []
+    },
+  }
+
+  const ctx = {
+    get(name) {
+      if (name === 'settings') return settingsService
+      if (name === 'credentials') return credentials
+      if (name === 'configEditor') return configEditor
+      return undefined
+    },
+    on(event, listener) {
+      if (!events.has(event)) events.set(event, new Set())
+      events.get(event).add(listener)
+      return () => events.get(event)?.delete(listener)
+    },
+    effect(callback) {
+      const result = callback()
+      if (typeof result === 'function') disposers.push(result)
+      return result
+    },
+    inject(names, callback) {
+      const child = {
+        ...ctx,
+        webServer,
+        tools: toolsApi,
+        commands: commandsApi,
+      }
+      callback(child)
+    },
+  }
+
+  apply(ctx, { cacheTtlMs: 60_000, timeoutMs: 5_000, cpaAuthDir, ...config })
+
+  function emit(event, ...args) {
+    for (const listener of events.get(event) || []) listener(...args)
+  }
+
+  async function callRoute(routePath, {
+    method = 'GET',
+    url = routePath,
+    headers = { host: '127.0.0.1:52113' },
+    peer = { principal: { kind: 'owner' } },
+  } = {}) {
+    const route = routes.get(routePath)
+    assert.ok(route, `route ${routePath} should be registered`)
+    let status = 0
+    let rawBody = ''
+    const responseHeaders = {}
+    const res = {
+      setHeader(name, value) { responseHeaders[name.toLowerCase()] = value },
+      end(chunk) { rawBody = chunk ? String(chunk) : '' },
+      get statusCode() { return status },
+      set statusCode(value) { status = value },
+    }
+    await route.handler({ method, url, headers }, res, peer)
+    let json = null
+    try { json = rawBody ? JSON.parse(rawBody) : null } catch { json = null }
+    return { status, headers: responseHeaders, body: rawBody, json, route }
+  }
+
+  return {
+    tools,
+    commands,
+    routes,
+    credentials,
+    recordMap,
+    calls,
+    emit,
+    callRoute,
+    getRecord: (key) => recordMap.get(key),
+    cleanup() {
+      for (const disposer of disposers.reverse()) {
+        try { disposer() } catch { /* ignore */ }
+      }
+      globalThis.fetch = previousFetch
+    },
+  }
+}
+
+test('Host plugin registers tools/commands/routes and serves a multi-provider snapshot', async () => {
+  const providers = {
+    'opencode-main': {
+      displayName: 'OpenCode подписка Main',
+      apiKeyEnv: 'OPENCODE_Main_API_KEY',
+      baseURL: 'https://opencode.ai/inference/go/openai/v1',
+    },
+    nanogpt: {
+      displayName: 'NanoGPT',
+      apiKeyEnv: 'NANOGPT_API_KEY',
+      baseURL: 'https://api.nano-gpt.com/api/v1legacy',
+    },
+    routerai: {
+      displayName: 'RouterAI RU',
+      apiKeyEnv: 'ROUTERAI_API_KEY',
+      baseURL: 'https://routerai.ru/api/v1',
+    },
+    'local-llm-lan': {
+      displayName: 'Local GLM',
+      baseURL: 'http://10.0.0.10:8000/v1',
+    },
+    'local-llm-ssh': {
+      displayName: 'Local LLM (SSH)',
+      baseURL: 'http://127.0.0.1:18177/v1',
+    },
+  }
+  const refs = {
+    OPENCODE_Main_API_KEY: 'sk-oc',
+    NANOGPT_API_KEY: 'sk-nano',
+    ROUTERAI_API_KEY: 'sk-router',
+  }
+  const counts = { opencode: 0, opencodeStatus: 0, nano: 0 }
+  const fetchImpl = async (url, init) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') {
+      counts.opencodeStatus += 1
+      assert.equal(init.headers.Authorization, 'Bearer sk-oc')
+      return jsonResponse({ product: 'go-plus', subscriberUserId: 'private-user' })
+    }
+    if (String(url).includes('/inference/go/v1/usage')) {
+      counts.opencode += 1
+      assert.equal(init.headers.Authorization, 'Bearer sk-oc')
+      return jsonResponse({
+        usage: {
+          rolling: { status: 'ok', percent: 12, resetsAt: new Date(Date.now() + 3600_000).toISOString() },
+          weekly: { status: 'ok', percent: 40, resetsAt: new Date(Date.now() + 2 * 86400_000).toISOString() },
+          monthly: { status: 'ok', percent: 20, resetsAt: new Date(Date.now() + 10 * 86400_000).toISOString() },
+        },
+      })
+    }
+    if (String(url).includes('nano-gpt.com')) {
+      counts.nano += 1
+      if (String(url).endsWith('/api/subscription/v1/usage')) {
+        return jsonResponse({ active: true, state: 'active', weeklyInputTokens: { percentUsed: 0.1, used: 1, remaining: 9, resetAt: 1798416000000 }, dailyImages: { percentUsed: 0, used: 0, remaining: 100, resetAt: 1798416000000 } })
+      }
+      if (String(url).endsWith('/api/check-balance')) return jsonResponse({ usd_balance: '2.50', usd_pending_usage: 0 })
+      return jsonResponse({ totals: { requests: 7, netCostUsd: 0.25, totalTokens: 12345 } })
+    }
+    if (String(url).endsWith('/api/v1/credits')) return jsonResponse({ data: { credits: 55.5 } })
+    if (String(url).endsWith('/api/v1/key')) return jsonResponse({ data: { usage_monthly: 0.5, limit: 0, disabled: false } })
+    if (String(url) === 'http://10.0.0.10:9100/metrics') return jsonResponse(SAMPLE_LOCAL_METRICS)
+    throw new Error(`unexpected fetch ${url}`)
+  }
+
+  const h = createHostHarness({
+    providers,
+    refs,
+    fetchImpl,
+    config: {
+      minRefreshGapMs: 0,
+      localMetricsUrls: { 'local-llm-ssh': 'http://10.0.0.10:9100/metrics' },
+    },
+  })
+  try {
+    assert.ok(h.tools.has('provider_usage'))
+    assert.ok(h.tools.has('opencode_go_usage'))
+    assert.ok(h.commands.has('provider-usage'))
+    assert.ok(h.commands.has('opencode-usage'))
+    assert.ok(h.routes.has('/api/provider-usage'))
+    assert.ok(h.routes.has('/api/opencode-go-usage'))
+
+    const tool = h.tools.get('provider_usage')
+    const out = await tool.execute({}, { signal: new AbortController().signal })
+    JSON.stringify(out) // must be lossless JSON
+    assert.equal(out.configuredIds.length, 5)
+    const byId = Object.fromEntries(out.providers.map((p) => [p.id, p]))
+    assert.equal(byId['opencode-main'].ok, true)
+    assert.equal(byId['opencode-main'].meters[0].percent, 12)
+    assert.equal(byId['opencode-main'].plan, 'Go Plus')
+    assert.match(out.summary, /Тариф\/статус: Go Plus/)
+    assert.equal(JSON.stringify(out).includes('private-user'), false)
+    assert.equal(byId.nanogpt.ok, true)
+    assert.equal(byId.nanogpt.balances[0].amount, 2.5)
+    assert.equal(byId.routerai.ok, true)
+    assert.equal(byId.routerai.balances[0].currency, 'RUB')
+    assert.equal(byId['local-llm-lan'].kind, 'local')
+    assert.equal(byId['local-llm-lan'].server.name, 'gpu-node-1')
+    assert.equal(byId['local-llm-lan'].server.gpus.length, 2)
+    assert.equal(byId['local-llm-lan'].server.gpus[0].memoryPercent, 24)
+    assert.equal(byId['local-llm-lan'].server.ram.percent, 18)
+    // Loopback providers use an explicit localMetricsUrls mapping.
+    assert.equal(byId['local-llm-ssh'].kind, 'local')
+    assert.equal(byId['local-llm-ssh'].server.gpus[1].temperatureC, 40)
+    assert.match(out.summary, /OpenCode подписка Main \(opencode-main\)/)
+    assert.match(out.summary, /NanoGPT \(nanogpt\)/)
+    assert.match(out.summary, /Локальный сервер:\n  - Сервер: gpu-node-1/)
+    assert.equal(out.summary.includes('Local GLM'), false)
+    assert.equal(out.summary.includes('Local LLM (SSH)'), false)
+    assert.equal((out.summary.match(/Сервер: gpu-node-1/g) || []).length, 1)
+    assert.match(out.summary, /GPU 0 · Tesla P40: VRAM 5\.7 \/ 24\.0 GiB \(24%\), нагрузка 0%, 50°C, 49\.5 \/ 125 W/)
+    assert.match(out.summary, /RAM: 33\.9 \/ 184\.3 GiB \(18%\)/)
+    assert.match(out.summary, /активная модель: example-model-7b-instruct-q4/)
+    assert.equal(counts.opencode, 1)
+    assert.equal(counts.opencodeStatus, 1)
+
+    // Second read within TTL uses the cache.
+    await tool.execute({}, { signal: new AbortController().signal })
+    assert.equal(counts.opencode, 1)
+    assert.equal(counts.opencodeStatus, 1)
+
+    // Unknown provider filter: no throw, explicit summary.
+    const missing = await tool.execute({ provider: 'missing' }, {})
+    assert.deepEqual(missing.providers, [])
+    assert.match(missing.summary, /не найден/)
+    assert.equal(missing.configuredIds.length, 5)
+
+    // Command parsing: refresh bypasses cache; filter limits providers.
+    const cmd = h.commands.get('provider-usage')
+    const cmdResult = await cmd.handler({ rawInput: 'refresh opencode-main', signal: new AbortController().signal })
+    assert.equal(cmdResult.kind, 'success')
+    assert.match(cmdResult.text, /OpenCode подписка Main/)
+    assert.doesNotMatch(cmdResult.text, /NanoGPT/)
+    assert.match(cmdResult.text, /Go Plus/)
+    assert.equal(counts.opencode, 2)
+    assert.equal(counts.opencodeStatus, 2)
+
+    const alias = h.commands.get('opencode-usage')
+    const aliasResult = await alias.handler({ rawInput: 'routerai', signal: new AbortController().signal })
+    assert.equal(aliasResult.kind, 'success')
+    assert.match(aliasResult.text, /RouterAI RU/)
+    const unknownCmd = await cmd.handler({ rawInput: 'nope', signal: new AbortController().signal })
+    assert.equal(unknownCmd.kind, 'error')
+    assert.match(unknownCmd.text, /не найден/)
+
+    // HTTP route: owner only, same origin, method check, filters, POST refresh.
+    const ok = await h.callRoute('/api/provider-usage')
+    assert.equal(ok.status, 200)
+    assert.equal(ok.headers['cache-control'], 'no-store')
+    assert.equal(ok.json.ok, true)
+    assert.equal(ok.json.providers.length, 5)
+
+    const denied = await h.callRoute('/api/provider-usage', { peer: { principal: { kind: 'viewer' } } })
+    assert.equal(denied.status, 403)
+    assert.equal(denied.json.code, 'forbidden')
+
+    const badOrigin = await h.callRoute('/api/provider-usage', {
+      headers: { host: '127.0.0.1:52113', origin: 'http://evil.example' },
+    })
+    assert.equal(badOrigin.status, 403)
+    assert.equal(badOrigin.json.code, 'forbidden_origin')
+
+    const goodOrigin = await h.callRoute('/api/provider-usage', {
+      headers: { host: '127.0.0.1:52113', origin: 'http://127.0.0.1:52113' },
+    })
+    assert.equal(goodOrigin.status, 200)
+
+    const badMethod = await h.callRoute('/api/provider-usage', { method: 'DELETE' })
+    assert.equal(badMethod.status, 405)
+    assert.equal(badMethod.headers.allow, 'GET, POST')
+
+    const filtered = await h.callRoute('/api/provider-usage', { url: '/api/provider-usage?provider=routerai' })
+    assert.equal(filtered.status, 200)
+    assert.equal(filtered.json.providers.length, 1)
+    assert.equal(filtered.json.providers[0].id, 'routerai')
+
+    const beforePost = counts.opencode
+    const posted = await h.callRoute('/api/provider-usage', { method: 'POST', url: '/api/provider-usage?provider=opencode-main' })
+    assert.equal(posted.status, 200)
+    assert.equal(posted.json.providers.length, 1)
+    assert.equal(counts.opencode, beforePost + 1)
+
+    // Invalidation: settings, reference, and assistant message events.
+    h.emit('settings/document-updated', 'anything', 1)
+    await tool.execute({ provider: 'opencode-main' }, {})
+    assert.equal(counts.opencode, beforePost + 2)
+
+    h.emit('credentials/reference-updated', 'OPENCODE_Main_API_KEY')
+    await tool.execute({ provider: 'opencode-main' }, {})
+    assert.equal(counts.opencode, beforePost + 3)
+
+    h.emit('session/event', {}, { type: 'assistant/message', data: { message: { source: { provider: 'opencode-main' } } } })
+    await tool.execute({ provider: 'opencode-main' }, {})
+    assert.equal(counts.opencode, beforePost + 4)
+
+    const beforeOther = counts.opencode
+    h.emit('session/event', {}, { type: 'assistant/message', data: { message: { source: { provider: 'nanogpt' } } } })
+    await tool.execute({ provider: 'opencode-main' }, {})
+    assert.equal(counts.opencode, beforeOther)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host plugin resolves OpenAI Codex OAuth grant, refreshes an expiring token, and calls wham/usage', async () => {
+  const oldRecord = {
+    kind: 'grant',
+    payload: {
+      type: 'oauth',
+      access: 'old-access',
+      refresh: 'old-refresh',
+      expires: Date.now() - 5_000,
+      accountId: 'acct-1',
+    },
+  }
+  let tokenCalls = 0
+  let usageCalls = 0
+  const fetchImpl = async (url, init) => {
+    if (String(url) === 'https://auth.openai.com/oauth/token') {
+      tokenCalls += 1
+      assert.equal(init.method, 'POST')
+      const body = new URLSearchParams(init.body)
+      assert.equal(body.get('grant_type'), 'refresh_token')
+      assert.equal(body.get('refresh_token'), 'old-refresh')
+      assert.equal(body.get('client_id'), 'app_EMoamEEZ73f0CkXaXp7hrann')
+      return jsonResponse({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 })
+    }
+    if (String(url) === 'https://chatgpt.com/backend-api/wham/usage') {
+      usageCalls += 1
+      assert.equal(init.headers.Authorization, `Bearer ${tokenCalls > 0 ? 'new-access' : 'old-access'}`)
+      assert.equal(init.headers['ChatGPT-Account-Id'], 'acct-1')
+      return jsonResponse({
+        plan_type: 'pro',
+        rate_limit: {
+          allowed: true,
+          limit_reached: false,
+          primary_window: { used_percent: 12.5, limit_window_seconds: 18000, reset_at: Math.floor(Date.now() / 1000) + 3600 },
+        },
+        credits: { has_credits: true, unlimited: false, balance: '42.5' },
+      })
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  const h = createHostHarness({
+    providers: { 'openai-codex': { displayName: 'OpenAI подписка' } },
+    records: { 'llm-pi-ai/openai-codex': oldRecord },
+    fetchImpl,
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({ provider: 'openai-codex', refresh: true }, {})
+    assert.equal(out.providers[0].ok, true)
+    assert.equal(out.providers[0].plan, 'pro')
+    assert.equal(out.providers[0].meters[0].labelKey, 'rolling')
+    assert.equal(out.providers[0].meters[0].percent, 13)
+    assert.equal(out.providers[0].balances[0].amount, 42.5)
+    assert.equal(tokenCalls, 1)
+    assert.equal(usageCalls, 1)
+    const updated = h.getRecord('llm-pi-ai/openai-codex')
+    assert.equal(updated.payload.access, 'new-access')
+    assert.equal(updated.payload.refresh, 'new-refresh')
+    assert.equal(updated.payload.accountId, 'acct-1')
+    assert.ok(updated.payload.expires > Date.now() + 3000_000)
+    assert.equal(updated.payload.type, 'oauth')
+    assert.equal(JSON.stringify(out).includes('new-access'), false)
+    assert.equal(JSON.stringify(out).includes('old-refresh'), false)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host plugin does not refresh an OpenAI Codex grant with remaining validity and finds scoped record keys', async () => {
+  const futureRecord = {
+    kind: 'grant',
+    payload: {
+      type: 'oauth',
+      access: 'valid-access',
+      refresh: 'valid-refresh',
+      expires: Date.now() + 3600_000,
+      accountId: 'acct-2',
+    },
+  }
+  let tokenCalls = 0
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://auth.openai.com/oauth/token') {
+      tokenCalls += 1
+      return jsonResponse({ access_token: 'unexpected', refresh_token: 'unexpected', expires_in: 3600 })
+    }
+    if (String(url) === 'https://chatgpt.com/backend-api/wham/usage') {
+      return jsonResponse({
+        plan_type: 'plus',
+        rate_limit: { allowed: true, limit_reached: false, primary_window: { used_percent: 5, limit_window_seconds: 604800, reset_at: Math.floor(Date.now() / 1000) + 7200 } },
+        credits: { has_credits: false },
+      })
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  // Record lives under a custom scope containing the provider id.
+  const h = createHostHarness({
+    providers: { 'openai-codex': { displayName: 'OpenAI подписка' } },
+    records: { 'custom-scope/openai-codex': futureRecord },
+    fetchImpl,
+  })
+  try {
+    // The exact llm-pi-ai key is absent; listRecords finds the custom grant.
+    const out = await h.tools.get('provider_usage').execute({}, { refresh: true })
+    assert.equal(out.providers[0].ok, true)
+    assert.equal(out.providers[0].plan, 'plus')
+    assert.equal(tokenCalls, 0)
+    assert.equal(out.providers[0].meters[0].labelKey, 'weekly')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host plugin reads Antigravity credentials from cpaAuthDir and ignores null remainingFraction buckets', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-provider-usage-test-'))
+  try {
+    await fsp.writeFile(path.join(dir, 'antigravity-good.json'), JSON.stringify({
+      type: 'antigravity',
+      access_token: 'google-token',
+      project_id: 'project-abc',
+      disabled: false,
+      last_refresh: '2026-12-23T12:00:00Z',
+      email: 'demo@example.invalid',
+    }))
+    await fsp.writeFile(path.join(dir, 'antigravity-disabled.json'), JSON.stringify({
+      type: 'antigravity', access_token: 'disabled-token', project_id: 'x', disabled: true, last_refresh: '2026-12-23T13:00:00Z',
+    }))
+    await fsp.writeFile(path.join(dir, 'antigravity-broken.json'), '{not-json')
+    let requestBody = null
+    const fetchImpl = async (url, init) => {
+      if (String(url).includes('retrieveUserQuotaSummary')) {
+        assert.equal(init.headers.Authorization, 'Bearer google-token')
+        requestBody = JSON.parse(init.body)
+        return jsonResponse({
+          groups: [
+            {
+              displayName: 'Group 1',
+              buckets: [
+                { bucketId: 'w', window: 'weekly', resetTime: '2026-12-29T19:27:13Z', remainingFraction: 0.25 },
+                { bucketId: 'unknown', window: '5h', remainingFraction: null },
+              ],
+            },
+            { displayName: 'Group 2', buckets: [{ bucketId: 'd', window: 'daily', remainingFraction: 0 }] },
+          ],
+        })
+      }
+      if (String(url).includes('loadCodeAssist')) {
+        assert.equal(init.headers.Authorization, 'Bearer google-token')
+        assert.deepEqual(JSON.parse(init.body), { metadata: { ideType: 'ANTIGRAVITY' } })
+        return jsonResponse({ currentTier: { id: 'free-tier', name: 'Antigravity' }, paidTier: { id: 'g1-pro-tier', name: 'Google AI Pro' } })
+      }
+      if (String(url).includes('retrieveUserQuota')) {
+        assert.equal(init.headers.Authorization, 'Bearer google-token')
+        requestBody = JSON.parse(init.body)
+        return jsonResponse({
+          buckets: [
+            { modelId: 'gemini-2.5-flash', remainingFraction: 0.95, resetTime: '2026-12-23T16:46:40Z', tokenType: 'WTUS' },
+            { modelId: 'gemini-3-flash', remainingFraction: 0.5, resetTime: '2026-12-23T16:46:40Z', tokenType: 'WTUS' },
+            { modelId: 'claude-opus-5-5-high', remainingFraction: 1, resetTime: '2026-12-23T17:56:11Z', tokenType: 'WTUS' },
+          ],
+        })
+      }
+      throw new Error(`unexpected fetch ${url}`)
+    }
+    const h = createHostHarness({
+      providers: { 'antigravity-cpa': { displayName: 'Antigravity', apiKeyEnv: 'CODEX_LOCAL_GATEWAY_API_KEY', baseURL: 'http://127.0.0.1:8317/v1' } },
+      refs: { CODEX_LOCAL_GATEWAY_API_KEY: 'dummy-local-gateway-key' },
+      cpaAuthDir: dir,
+      fetchImpl,
+    })
+    try {
+      const out = await h.tools.get('provider_usage').execute({ refresh: true }, {})
+      assert.deepEqual(requestBody, { project: 'project-abc' })
+      const ant = out.providers[0]
+      assert.equal(ant.ok, true)
+      assert.equal(ant.plan, 'Google AI Pro')
+      assert.match(out.summary, /Тариф\/статус: Google AI Pro/)
+      assert.equal(ant.meters.length, 4)
+      assert.deepEqual(ant.meters.map((m) => [m.group, m.labelKey, m.percent, m.status]), [
+        ['Group 1', 'weekly', 75, 'ok'],
+        ['Group 2', 'daily', 100, 'rate-limited'],
+        [undefined, 'geminiModel', 5, 'ok'],
+        [undefined, 'geminiModel', 50, 'ok'],
+      ])
+      assert.deepEqual(ant.meters.slice(2).map((m) => m.label), ['gemini-2.5-flash', 'gemini-3-flash'])
+      assert.match(out.summary, /Модели Gemini \(2\): 50%/)
+      assert.equal(out.summary.includes('gemini-2.5-flash'), false)
+      assert.equal(JSON.stringify(out).includes('google-token'), false)
+    } finally {
+      h.cleanup()
+    }
+
+    // Empty directory produces a clear missing-credential result, not a hang/crash.
+    const emptyDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-provider-usage-empty-'))
+    try {
+      const h2 = createHostHarness({
+        providers: { 'antigravity-cpa': { displayName: 'Antigravity', apiKeyEnv: 'CODEX_LOCAL_GATEWAY_API_KEY', baseURL: 'http://127.0.0.1:8317/v1' } },
+        refs: { CODEX_LOCAL_GATEWAY_API_KEY: 'dummy' },
+        cpaAuthDir: emptyDir,
+        fetchImpl: async () => { throw new Error('must not be called when credentials are missing') },
+      })
+      try {
+        const out2 = await h2.tools.get('provider_usage').execute({}, {})
+        assert.equal(out2.providers[0].ok, false)
+        assert.equal(out2.providers[0].code, 'MISSING_CREDENTIAL')
+        assert.match(out2.summary, /ошибка \[MISSING_CREDENTIAL\]/)
+      } finally {
+        h2.cleanup()
+      }
+    } finally {
+      await fsp.rm(emptyDir, { recursive: true, force: true })
+    }
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Host plugin uses the separate OpenAI Admin key for costs and falls back to the inference key when absent', async () => {
+  const provider = { 'openai-api': { displayName: 'OpenAI API', apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://api.openai.com/v1' } }
+  let seenAuth = null
+  const fetchImpl = async (url, init) => {
+    seenAuth = init.headers.Authorization
+    if (String(url).includes('/organization/costs?')) {
+      assert.match(String(url), /^https:\/\/api\.openai\.com\/v1\/organization\/costs\?start_time=\d+&bucket_width=1d&limit=31$/)
+      return jsonResponse({ data: [{ results: [{ amount: { value: 1.23, currency: 'usd' } }] }] })
+    }
+    if (String(url) === 'https://api.openai.com/v1/organization/spend_limit') {
+      return jsonResponse({ object: 'organization.spend_limit', threshold_amount: 10000, currency: 'USD', interval: 'month', enforcement: { status: 'enforcing' } })
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  const h = createHostHarness({
+    providers: provider,
+    refs: { OPENAI_ADMIN_API_KEY: 'sk-admin-readonly', OPENAI_API_KEY: 'sk-regular-inference' },
+    fetchImpl,
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({ provider: 'openai-api', refresh: true }, {})
+    assert.equal(seenAuth, 'Bearer sk-admin-readonly')
+    assert.equal(out.providers[0].ok, true)
+    assert.deepEqual(out.providers[0].stats, [
+      { id: 'spend30d', amount: 1.23, currency: 'USD' },
+      { id: 'monthlySpend', amount: 1.23, currency: 'USD' },
+      { id: 'monthlyLimit', amount: 100, currency: 'USD' },
+      { id: 'monthlyRemaining', amount: 98.77, currency: 'USD' },
+    ])
+    assert.equal(out.providers[0].meters.length, 1)
+    assert.equal(out.providers[0].meters[0].labelKey, 'monthlyLimit')
+    assert.equal(out.providers[0].meters[0].percent, 1)
+    assert.doesNotMatch(out.summary, /За 30 дней/)
+    assert.match(out.summary, /Расход за месяц: \$1\.23/)
+    assert.match(out.summary, /Лимит за месяц: \$100\.00/)
+    assert.match(out.summary, /До лимита расходов: \$98\.77/)
+    // The inference key stays untouched in credentials.
+    assert.equal((await h.credentials.resolve('OPENAI_API_KEY')).value, 'sk-regular-inference')
+  } finally {
+    h.cleanup()
+  }
+
+  const denied = createHostHarness({
+    providers: provider,
+    refs: { OPENAI_API_KEY: 'sk-regular-inference' },
+    fetchImpl: async (_url, init) => {
+      assert.equal(init.headers.Authorization, 'Bearer sk-regular-inference')
+      return jsonResponse({ error: { message: 'Missing scopes: api.usage.read' } }, 403)
+    },
+  })
+  try {
+    const out = await denied.tools.get('provider_usage').execute({ provider: 'openai-api', refresh: true }, {})
+    assert.equal(out.providers[0].ok, false)
+    assert.equal(out.providers[0].code, 'NO_PERMISSION')
+    assert.match(out.summary, /api\.usage\.read/)
+  } finally {
+    denied.cleanup()
+  }
+})
+
+test('Host plugin returns partial refresh results when one provider hangs and marks the failed provider', async () => {
+  let opencodeCalls = 0
+  let localCalls = 0
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') return jsonResponse({ product: 'go' })
+    if (String(url) === 'https://opencode.ai/inference/go/v1/usage') {
+      opencodeCalls += 1
+      return jsonResponse({
+        usage: {
+          rolling: { status: 'ok', percent: 10 * opencodeCalls },
+          weekly: { status: 'ok', percent: 40 },
+          monthly: { status: 'ok', percent: 20 },
+        },
+      })
+    }
+    if (String(url) === 'http://10.0.0.10:9100/metrics') {
+      localCalls += 1
+      return new Promise(() => {}) // deliberately never settles
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  const h = createHostHarness({
+    providers: {
+      'opencode-main': { displayName: 'OpenCode Main', apiKeyEnv: 'OPENCODE_Main_API_KEY', baseURL: 'https://opencode.ai/inference/go/openai/v1' },
+      'local-llm-lan': { displayName: 'Local GLM', baseURL: 'http://10.0.0.10:8000/v1' },
+    },
+    refs: { OPENCODE_Main_API_KEY: 'sk' },
+    config: { timeoutMs: 20, providerDeadlineMs: 80, minRefreshGapMs: 0 },
+    fetchImpl,
+  })
+  try {
+    const started = Date.now()
+    const out = await h.tools.get('provider_usage').execute({ refresh: true }, {})
+    assert.ok(Date.now() - started < 2000, 'hanging provider must not block the tool call')
+    assert.equal(opencodeCalls, 1)
+    assert.equal(localCalls, 1)
+    assert.equal(out.providers.length, 2)
+    const byId = Object.fromEntries(out.providers.map((p) => [p.id, p]))
+    assert.equal(byId['opencode-main'].ok, true)
+    assert.equal(byId['opencode-main'].meters[0].percent, 10)
+    assert.equal(byId['local-llm-lan'].ok, false)
+    assert.equal(byId['local-llm-lan'].code, 'TIMEOUT')
+    assert.match(byId['local-llm-lan'].error, /did not finish within 80 ms/)
+    assert.match(out.summary, /OpenCode Main/)
+    assert.match(out.summary, /ошибка \[TIMEOUT\]/)
+    assert.equal(JSON.stringify(out).includes('sk'), false)
+
+    // HTTP refresh follows the same partial-failure path and still returns 200.
+    const route = await h.callRoute('/api/provider-usage', { method: 'POST', url: '/api/provider-usage' })
+    assert.equal(route.status, 200)
+    assert.equal(route.json.ok, true)
+    assert.equal(route.json.providers.length, 2)
+    const routed = Object.fromEntries(route.json.providers.map((p) => [p.id, p]))
+    assert.equal(routed['opencode-main'].ok, true)
+    assert.equal(routed['local-llm-lan'].code, 'TIMEOUT')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host tool keeps last successful values marked stale when a later refresh fails, then recovers', async () => {
+  let fail = false
+  let opencodeCalls = 0
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') return jsonResponse({ product: 'go' })
+    if (String(url) === 'https://opencode.ai/inference/go/v1/usage') {
+      opencodeCalls += 1
+      if (fail) return jsonResponse('upstream unavailable', 503)
+      return jsonResponse({
+        usage: {
+          rolling: { status: 'ok', percent: 10 * opencodeCalls },
+          weekly: { status: 'ok', percent: 40 },
+          monthly: { status: 'ok', percent: 20 },
+        },
+      })
+    }
+    if (String(url) === 'http://10.0.0.10:9100/metrics') {
+      if (fail) return jsonResponse('metrics down', 503)
+      return jsonResponse(SAMPLE_LOCAL_METRICS)
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  const h = createHostHarness({
+    providers: {
+      'opencode-main': { displayName: 'OpenCode Main', apiKeyEnv: 'OPENCODE_Main_API_KEY', baseURL: 'https://opencode.ai/inference/go/openai/v1' },
+      'local-llm-lan': { displayName: 'Local GLM', baseURL: 'http://10.0.0.10:8000/v1' },
+    },
+    refs: { OPENCODE_Main_API_KEY: 'sk' },
+    config: { timeoutMs: 100, providerDeadlineMs: 400, minRefreshGapMs: 0 },
+    fetchImpl,
+  })
+  try {
+    const fresh = await h.tools.get('provider_usage').execute({ refresh: true }, {})
+    const freshById = Object.fromEntries(fresh.providers.map((p) => [p.id, p]))
+    assert.equal(freshById['opencode-main'].ok, true)
+    assert.equal(freshById['opencode-main'].stale, undefined)
+    assert.equal(freshById['local-llm-lan'].ok, true)
+    assert.equal(freshById['local-llm-lan'].stale, undefined)
+    assert.equal(freshById['local-llm-lan'].server.gpus.length, 2)
+
+    fail = true
+    const stale = await h.tools.get('provider_usage').execute({ refresh: true }, {})
+    const staleById = Object.fromEntries(stale.providers.map((p) => [p.id, p]))
+    assert.equal(staleById['opencode-main'].ok, true)
+    assert.equal(staleById['opencode-main'].stale, true)
+    assert.equal(staleById['opencode-main'].staleCode, 'HTTP_ERROR')
+    assert.equal(staleById['opencode-main'].meters[0].percent, 10)
+    assert.equal(staleById['local-llm-lan'].ok, true)
+    assert.equal(staleById['local-llm-lan'].stale, true)
+    assert.equal(staleById['local-llm-lan'].staleCode, 'METRICS_UNAVAILABLE')
+    assert.equal(staleById['local-llm-lan'].server.gpus[0].memoryPercent, 24)
+    assert.match(staleById['local-llm-lan'].error, /HTTP 503/)
+    assert.match(stale.summary, /показаны последние успешные данные; обновление не удалось/)
+    assert.match(stale.summary, /Сервер: gpu-node-1/)
+    assert.equal(JSON.stringify(stale).includes('"stale":true'), true)
+
+    fail = false
+    const recovered = await h.tools.get('provider_usage').execute({ refresh: true }, {})
+    const recoveredById = Object.fromEntries(recovered.providers.map((p) => [p.id, p]))
+    assert.equal(recoveredById['opencode-main'].stale, undefined)
+    assert.equal(recoveredById['opencode-main'].meters[0].percent, 30)
+    assert.equal(recoveredById['local-llm-lan'].stale, undefined)
+    assert.equal(recoveredById['local-llm-lan'].server.gpus[0].memoryPercent, 24)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host locale follows DSH locale settings (EN and RU) and turn invalidation preserves stale fallback', async () => {
+  let fail = false
+  let calls = 0
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') return jsonResponse({ product: 'go' })
+    calls += 1
+    if (fail) return jsonResponse('down', 503)
+    return jsonResponse({ usage: { rolling: { status: 'ok', percent: 25 }, weekly: null, monthly: null } })
+  }
+  const h = createHostHarness({
+    providers: { 'opencode-go': { displayName: 'OpenCode subscription', apiKeyEnv: 'K', baseURL: 'https://opencode.ai/inference/go/openai/v1' } },
+    refs: { K: 'sk' },
+    locale: 'en',
+    config: { minRefreshGapMs: 0 },
+    fetchImpl,
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({}, {})
+    assert.match(out.summary, /5h: 25%/)
+    assert.doesNotMatch(out.summary, /5ч:/)
+    const missing = await h.commands.get('provider-usage').handler({ rawInput: 'missing-id', signal: new AbortController().signal })
+    assert.equal(missing.kind, 'error')
+    assert.match(missing.text, /not found/)
+
+    // Assistant message invalidates cache (forcing a fresh fetch) WITHOUT dropping lastGood stale fallback.
+    h.emit('session/event', {}, { type: 'assistant/message', data: { message: { source: { provider: 'opencode-go' } } } })
+    fail = true
+    const afterTurnFail = await h.tools.get('provider_usage').execute({}, {})
+    assert.equal(calls, 2)
+    assert.equal(afterTurnFail.providers[0].ok, true)
+    assert.equal(afterTurnFail.providers[0].stale, true)
+    assert.equal(afterTurnFail.providers[0].meters[0].percent, 25)
+    assert.match(afterTurnFail.summary, /showing last successful data; refresh failed/)
+
+    // Credential change DOES clear lastGood so old account data is never shown.
+    h.emit('credentials/reference-updated', 'K')
+    const afterCredFail = await h.tools.get('provider_usage').execute({}, {})
+    assert.equal(afterCredFail.providers[0].ok, false)
+    assert.equal(afterCredFail.providers[0].stale, undefined)
+  } finally {
+    h.cleanup()
+  }
+
+  // sameOrigin edge cases: Sec-Fetch-Site, case-insensitive host, default ports, non-http schemes.
+  assert.equal(sameOrigin({ headers: { host: '127.0.0.1:52113', origin: 'http://127.0.0.1:52113' } }), true)
+  assert.equal(sameOrigin({ headers: { host: 'LOCALHOST:80', origin: 'http://localhost' } }), true)
+  assert.equal(sameOrigin({ headers: { host: 'example.com:443', origin: 'https://EXAMPLE.COM' } }), true)
+  assert.equal(sameOrigin({ headers: { host: '127.0.0.1:52113', 'sec-fetch-site': 'cross-site' } }), false)
+  assert.equal(sameOrigin({ headers: { host: '127.0.0.1:52113', origin: 'null' } }), false)
+  assert.equal(sameOrigin({ headers: { host: '127.0.0.1:52113', origin: 'file:///etc/passwd' } }), false)
+  assert.deepEqual(parseCommandArgs('  refresh   opencode-go '), { refresh: true, providerId: 'opencode-go' })
+})
+
+test('Host plugin falls back to configEditor provider rows when settings.describe is unavailable', async () => {
+  const configRows = [{
+    entry: { options: { name: '@deepseek-ai/dsh-llm-pi-ai' } },
+    inherited: {},
+    override: {
+      providers: {
+        'opencode-main': {
+          displayName: 'OpenCode Main',
+          apiKeyEnv: 'OPENCODE_Main_API_KEY',
+          baseURL: 'https://opencode.ai/inference/go/openai/v1',
+        },
+      },
+    },
+  }]
+  let fetchCalls = 0
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') return jsonResponse({ product: 'go' })
+    fetchCalls += 1
+    return jsonResponse({ usage: { rolling: { status: 'ok', percent: 1 }, weekly: null, monthly: null } })
+  }
+  const h = createHostHarness({
+    refs: { OPENCODE_Main_API_KEY: 'sk' },
+    describeImpl: () => { throw new Error('settings unavailable') },
+    configRows,
+    fetchImpl,
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({}, {})
+    assert.equal(out.providers.length, 1)
+    assert.equal(out.providers[0].id, 'opencode-main')
+    assert.equal(out.providers[0].ok, true)
+    assert.equal(fetchCalls, 1)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Host plugin merges standalone provider rows alongside the settings providers dict', async () => {
+  // In real DSH, `provider` on @deepseek-ai/dsh-llm-pi-ai/provider rows is
+  // non-volatile, so settings.describe() projects the profile without it.
+  // configEditor still carries the raw row, which must not be suppressed by a
+  // non-empty main providers dict.
+  const configRows = [{
+    entry: { options: { name: '@deepseek-ai/dsh-llm-pi-ai/provider' } },
+    inherited: {},
+    override: {
+      provider: 'openai-codex',
+      displayName: 'OpenAI subscription row',
+    },
+  }]
+  const fetchImpl = async (url) => {
+    if (String(url) === 'https://opencode.ai/console/api/go/status') return jsonResponse({ product: 'go' })
+    assert.equal(String(url), 'https://opencode.ai/inference/go/v1/usage')
+    return jsonResponse({ usage: { rolling: { status: 'ok', percent: 1 }, weekly: null, monthly: null } })
+  }
+  const h = createHostHarness({
+    providers: {
+      'opencode-main': {
+        displayName: 'OpenCode Main',
+        apiKeyEnv: 'OPENCODE_Main_API_KEY',
+        baseURL: 'https://opencode.ai/inference/go/openai/v1',
+      },
+    },
+    refs: { OPENCODE_Main_API_KEY: 'sk-opencode' },
+    configRows,
+    fetchImpl,
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({}, {})
+    assert.deepEqual([...out.configuredIds].sort(), ['openai-codex', 'opencode-main'])
+    const byId = Object.fromEntries(out.providers.map((p) => [p.id, p]))
+    assert.equal(byId['opencode-main'].ok, true)
+    assert.equal(byId['openai-codex'].displayName, 'OpenAI subscription row')
+    assert.equal(byId['openai-codex'].kind, 'openai-codex')
+    // No fabricated baseURL is required for a catalog-backed standalone row.
+    assert.equal(byId['openai-codex'].ok, false)
+    assert.equal(byId['openai-codex'].code, 'MISSING_CREDENTIAL')
+  } finally {
+    h.cleanup()
+  }
+})

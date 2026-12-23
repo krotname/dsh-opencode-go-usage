@@ -1,0 +1,71 @@
+{
+  "name": "@krt/dsh-opencode-go-usage",
+  "version": "2.8.2",
+  "description": "Bilingual (Russian/English) provider usage monitor for DeepSeek Harness: quotas, balances and subscription-plan labels for OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, Antigravity (Gemini + Claude/GPT windows, Google AI Pro/Plus/Ultra tiers), OpenAI API spend limits, configurable local GPU/server Prometheus metrics showing only the active model, and a viewport-fit popover with dynamic compaction for exhausted provider cards.",
+  "type": "module",
+  "main": "index.js",
+  "author": "krotname",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/krotname/dsh-opencode-go-usage.git"
+  },
+  "homepage": "https://github.com/krotname/dsh-opencode-go-usage",
+  "bugs": {
+    "url": "https://github.com/krotname/dsh-opencode-go-usage/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "cordis",
+    "llm",
+    "usage",
+    "quota",
+    "balance",
+    "opencode",
+    "openai",
+    "antigravity",
+    "nanogpt",
+    "routerai",
+    "prometheus",
+    "gpu"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check lib/core.js",
+    "test": "node --test test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/core.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "RUNBOOK.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings-models"
+      ]
+    }
+  }
+}

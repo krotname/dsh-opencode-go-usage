@@ -1,0 +1,1546 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+
+const CLIENT_CODE = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+
+function createDocument() {
+  const listeners = new Map()
+  const doc = {
+    visibilityState: 'visible',
+    activeElement: null,
+    head: {
+      children: [],
+      appendChild(el) { el.parentNode = doc.head; this.children.push(el); return el },
+      removeChild(el) { const i = this.children.indexOf(el); if (i >= 0) this.children.splice(i, 1); el.parentNode = null; return el },
+    },
+    createElement(tag) {
+      return {
+        tag,
+        attrs: {},
+        textContent: '',
+        parentNode: null,
+        setAttribute(name, value) { this.attrs[name] = String(value) },
+      }
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set())
+      listeners.get(type).add(fn)
+    },
+    removeEventListener(type, fn) { listeners.get(type)?.delete(fn) },
+    dispatch(type, event = {}) {
+      for (const fn of [...(listeners.get(type) || [])]) fn(event)
+    },
+    listenerCount(type) { return listeners.get(type)?.size || 0 },
+  }
+  return doc
+}
+
+function flattenChildren(children) {
+  const out = []
+  for (const child of children) {
+    if (Array.isArray(child)) out.push(...flattenChildren(child))
+    else if (child === null || child === undefined || child === false || child === true) continue
+    else out.push(child)
+  }
+  return out
+}
+
+const FRAGMENT = Symbol('Fragment')
+
+function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
+  const document = createDocument()
+  const windowListeners = new Map()
+  const window = {
+    innerWidth,
+    innerHeight,
+    addEventListener(type, fn) { if (!windowListeners.has(type)) windowListeners.set(type, new Set()); windowListeners.get(type).add(fn) },
+    removeEventListener(type, fn) { windowListeners.get(type)?.delete(fn) },
+    __ModuleLoader__: null,
+  }
+  let definition = null
+  window.__ModuleLoader__ = { load(def) { definition = def } }
+
+  const fetchCalls = []
+  const fetchImpl = async (url, init = {}) => {
+    fetchCalls.push({ url, init })
+    const value = typeof response === 'function' ? await response(url, init) : response
+    if (value && value.__error) {
+      return { ok: false, status: value.status || 500, json: async () => ({ ok: false, error: value.error }) }
+    }
+    return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(value)) }
+  }
+
+  const intervals = new Set()
+  const timers = new Set()
+  const sandbox = {
+    window, document, navigator: { language: navigatorLanguage, languages: [navigatorLanguage] }, fetch: fetchImpl,
+    console,
+    setTimeout(fn, ms) { const t = setTimeout(fn, ms); timers.add(t); return t },
+    clearTimeout(t) { timers.delete(t); clearTimeout(t) },
+    setInterval(fn, ms) { const t = setInterval(fn, ms); intervals.add(t); return t },
+    clearInterval(t) { intervals.delete(t); clearInterval(t) },
+  }
+  vm.createContext(sandbox)
+  new vm.Script(CLIENT_CODE, { filename: 'dsh-opencode-go-usage/client.js' }).runInContext(sandbox)
+  assert.ok(definition, 'client module should register through window.__ModuleLoader__')
+
+  let activeRenderer = null
+  const ReactFacade = {
+    Fragment: FRAGMENT,
+    createElement(type, props, ...children) {
+      return { type, props: props || {}, children: flattenChildren(children) }
+    },
+    useState(initial) { return activeRenderer.useState(initial) },
+    useEffect(fn, deps) { return activeRenderer.useEffect(fn, deps) },
+    useRef(initial) { return activeRenderer.useRef(initial) },
+    useCallback(fn, deps) { return activeRenderer.useCallback(fn, deps) },
+    useSyncExternalStore(sub, get, server) { return activeRenderer.useSyncExternalStore(sub, get, server) },
+  }
+
+  class Renderer {
+    constructor(Component, props) {
+      this.Component = Component
+      this.props = props
+      this.hooks = []
+      this.index = 0
+      this.pending = []
+      this.tree = null
+      this.dirty = false
+      this.unmounted = false
+    }
+
+    hook(kind, init) {
+      const i = this.index++
+      let slot = this.hooks[i]
+      if (!slot || slot.kind !== kind) {
+        slot = { kind }
+        init(slot)
+        this.hooks[i] = slot
+      }
+      return slot
+    }
+
+    useState(initial) {
+      return this.hook('state', (slot) => {
+        slot.value = typeof initial === 'function' ? initial() : initial
+        slot.set = (next) => {
+          const value = typeof next === 'function' ? next(slot.value) : next
+          if (!Object.is(value, slot.value)) {
+            slot.value = value
+            this.dirty = true
+          }
+        }
+      }) && [this.hooks[this.index - 1].value, this.hooks[this.index - 1].set]
+    }
+
+    useEffect(fn, deps) {
+      const slot = this.hook('effect', (s) => { s.deps = undefined; s.cleanup = undefined })
+      const changed = !slot.deps || !deps || deps.length !== slot.deps.length || deps.some((d, i) => !Object.is(d, slot.deps[i]))
+      if (changed) {
+        slot.deps = deps
+        this.pending.push(() => {
+          if (typeof slot.cleanup === 'function') {
+            try { slot.cleanup() } catch { /* ignore */ }
+          }
+          const prev = activeRenderer
+          activeRenderer = this
+          try {
+            const result = fn()
+            slot.cleanup = typeof result === 'function' ? result : undefined
+          } finally {
+            activeRenderer = prev
+          }
+        })
+      }
+    }
+
+    useRef(initial) {
+      return this.hook('ref', (slot) => { slot.value = { current: initial } }).value
+    }
+
+    useCallback(fn, deps) {
+      const slot = this.hook('callback', (s) => { s.deps = undefined; s.fn = fn })
+      const changed = !slot.deps || !deps || deps.length !== slot.deps.length || deps.some((d, i) => !Object.is(d, slot.deps[i]))
+      if (changed) { slot.deps = deps; slot.fn = fn }
+      return slot.fn
+    }
+
+    useSyncExternalStore(subscribe, getSnapshot) {
+      const value = getSnapshot()
+      const slot = this.hook('store', () => {})
+      if (slot.subscribe !== subscribe) {
+        if (typeof slot.unsubscribe === 'function') {
+          try { slot.unsubscribe() } catch { /* ignore */ }
+        }
+        slot.subscribe = subscribe
+        slot.unsubscribe = subscribe(() => { if (!this.unmounted) this.dirty = true })
+      }
+      return value
+    }
+
+    render() {
+      this.index = 0
+      this.pending = []
+      const prev = activeRenderer
+      activeRenderer = this
+      try {
+        this.tree = this.Component(this.props)
+        const jobs = this.pending
+        this.pending = []
+        for (const job of jobs) job()
+      } finally {
+        activeRenderer = prev
+      }
+      return this.tree
+    }
+
+    unmount() {
+      this.unmounted = true
+      for (const slot of this.hooks) {
+        if (slot.kind === 'effect' && typeof slot.cleanup === 'function') {
+          try { slot.cleanup() } catch { /* ignore */ }
+        }
+        if (slot.kind === 'store' && typeof slot.unsubscribe === 'function') {
+          try { slot.unsubscribe() } catch { /* ignore */ }
+        }
+      }
+    }
+  }
+
+  const renderers = []
+  let activeDirectoryStore = null
+  let directoryCurrent = directories?.current || null
+  const directoryListeners = new Set()
+  const modelDirectories = directories === undefined ? undefined : {
+    directoryFor(sessionId) {
+      return {
+        store: {
+          getSnapshot: () => ({ current: directoryCurrent }),
+          subscribe(listener) {
+            directoryListeners.add(listener)
+            return () => directoryListeners.delete(listener)
+          },
+        },
+      }
+    },
+  }
+
+  const registrations = new Map()
+  const disposers = []
+  let currentLocale = locale.startsWith('ru') ? 'ru' : 'en'
+  const localeListeners = new Set()
+  const localeService = {
+    getSnapshot: () => ({ active: currentLocale, revision: 0 }),
+    getLocale: () => ({ active: currentLocale }),
+    subscribe: (listener) => {
+      localeListeners.add(listener)
+      return () => { localeListeners.delete(listener) }
+    },
+  }
+  const ctx = {
+    locale: localeService,
+    get(name) {
+      if (name === 'locale') return localeService
+      if (name === 'modelDirectories') return modelDirectories
+      return undefined
+    },
+    effect(callback) {
+      const disposer = callback()
+      if (typeof disposer === 'function') disposers.push(disposer)
+      return () => {}
+    },
+    slots: {
+      inject(_key, callback) { callback() },
+      register(meta, component) {
+        registrations.set(meta.name, { meta, component })
+        return () => registrations.delete(meta.name)
+      },
+    },
+  }
+
+  const client = definition.factory((name) => {
+    if (name === 'react') return ReactFacade
+    throw new Error(`unexpected require ${name}`)
+  })
+  client.apply(ctx)
+
+  function evalNode(node) {
+    if (node === null || node === undefined || typeof node === 'boolean') return []
+    if (typeof node === 'string' || typeof node === 'number') return [{ type: '#text', text: String(node) }]
+    if (Array.isArray(node)) return node.flatMap(evalNode)
+    if (node.type === FRAGMENT) return node.children.flatMap(evalNode)
+    if (typeof node.type === 'function') {
+      const props = { ...node.props }
+      if (node.children.length > 0) props.children = node.children.length === 1 ? node.children[0] : node.children
+      return evalNode(node.type(props))
+    }
+    if (node.props?.ref && typeof node.props.ref === 'object') {
+      node.props.ref.current = {
+        role: node.props.role || null,
+        tagName: typeof node.type === 'string' ? String(node.type).toUpperCase() : '',
+        getBoundingClientRect: () => ({
+          left: 20,
+          right: 160,
+          top: window.innerHeight - 80,
+          bottom: window.innerHeight - 60,
+          width: 140,
+          height: 20,
+        }),
+        focus(options) {
+          document.activeElement = this
+          this.lastFocusOptions = options
+        },
+        querySelectorAll() { return [] },
+        contains() { return false },
+      }
+    }
+    return [{ type: node.type, props: node.props, children: node.children.flatMap(evalNode) }]
+  }
+
+  function renderTree(renderer) {
+    return evalNode(renderer.tree)
+  }
+
+  function mount(metaName, props) {
+    const entry = registrations.get(metaName)
+    assert.ok(entry, `registration ${metaName} should exist`)
+    const renderer = new Renderer(entry.component, props)
+    renderers.push(renderer)
+    renderer.render()
+    return renderer
+  }
+
+  function setDirectoryProvider(provider) {
+    directoryCurrent = provider ? { provider, model: 'm' } : null
+    for (const listener of directoryListeners) listener()
+  }
+
+  function setLocale(next) {
+    currentLocale = String(next || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en'
+    for (const listener of [...localeListeners]) listener()
+  }
+
+  async function settle(renderer, maxRounds = 16) {
+    for (let round = 0; round < maxRounds; round++) {
+      await new Promise((resolve) => setImmediate(resolve))
+      if (renderer.dirty) {
+        renderer.dirty = false
+        renderer.render()
+        continue
+      }
+      if (round >= 2) break
+    }
+  }
+
+  function cleanup() {
+    for (const renderer of renderers) renderer.unmount()
+    for (const disposer of disposers.reverse()) {
+      try { disposer() } catch { /* ignore */ }
+    }
+    for (const t of intervals) clearInterval(t)
+    intervals.clear()
+    for (const t of timers) clearTimeout(t)
+    timers.clear()
+  }
+
+  return {
+    mount, renderTree, settle, cleanup, setDirectoryProvider, setLocale, fetchCalls, registrations, document, window,
+  }
+}
+
+function collectText(elements) {
+  const out = []
+  const visit = (el) => {
+    if (Array.isArray(el)) { el.forEach(visit); return }
+    if (!el) return
+    if (el.type === '#text') { out.push(el.text); return }
+    for (const c of el.children || []) visit(c)
+  }
+  visit(elements)
+  return out.join(' ')
+}
+
+function findAll(elements, predicate) {
+  const out = []
+  const visit = (el) => {
+    if (Array.isArray(el)) { el.forEach(visit); return }
+    if (!el || typeof el !== 'object') return
+    if (el.type !== '#text' && predicate(el)) out.push(el)
+    for (const c of el.children || []) visit(c)
+  }
+  visit(elements)
+  return out
+}
+
+function byClass(elements, className) {
+  return findAll(elements, (el) => String(el.props?.className || '').split(/\s+/).includes(className))
+}
+
+function findButton(elements) {
+  return findAll(elements, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+}
+
+const isoFuture = new Date(Date.now() + 2 * 3600_000).toISOString()
+
+const SAMPLE_SERVER = {
+  name: 'gpu-node-1',
+  host: '10.0.0.10',
+  sampledAt: isoFuture,
+  exporterOk: true,
+  loadedModels: ['example-model-7b-instruct-q4', 'secondary-model-not-active'],
+  ram: { totalBytes: 197930147840, availableBytes: 161492422656, usedBytes: 36437725184, percent: 18 },
+  load: { load1: 0.23, load5: 0.29, load15: 0.27 },
+  gpus: [
+    { index: '0', name: 'Tesla P40', memoryUsedBytes: 6128926720, memoryTotalBytes: 25769803776, memoryPercent: 24, utilizationPercent: 0, temperatureC: 50, powerWatts: 49.51, powerCapWatts: 125 },
+    { index: '1', name: 'Tesla P40', memoryUsedBytes: 15354298368, memoryTotalBytes: 25769803776, memoryPercent: 60, utilizationPercent: 7, temperatureC: 40, powerWatts: 51.82, powerCapWatts: 125 },
+  ],
+}
+
+function makeSnapshot() {
+  return {
+    ok: true,
+    fetchedAt: new Date().toISOString(),
+    configuredIds: ['opencode-main', 'nanogpt', 'openai-codex', 'routerai', 'antigravity-cpa', 'openai-api', 'local-llm-ssh', 'local-llm-lan', 'local-llm-alt'],
+    providers: [
+      {
+        id: 'opencode-main', displayName: 'OpenCode подписка Main', kind: 'opencode-go', ok: true, fetchedAt: isoFuture,
+        meters: [
+          { id: 'rolling', labelKey: 'rolling', percent: 12, status: 'ok', resetsAt: isoFuture },
+          { id: 'weekly', labelKey: 'weekly', percent: 40, status: 'ok', resetsAt: isoFuture },
+          { id: 'monthly', labelKey: 'monthly', percent: 20, status: 'ok', resetsAt: isoFuture },
+        ],
+        balances: [], stats: [],
+      },
+      {
+        id: 'nanogpt', displayName: 'NanoGPT', kind: 'nanogpt', ok: true, plan: 'active', fetchedAt: isoFuture,
+        meters: [
+          { id: 'weeklyInputTokens', labelKey: 'weeklyInputTokens', percent: 0, status: 'ok', resetsAt: isoFuture },
+          { id: 'dailyImages', labelKey: 'dailyImages', percent: 0, status: 'ok', resetsAt: isoFuture },
+        ],
+        balances: [{ id: 'usd', currency: 'USD', amount: 0 }],
+        stats: [
+          { id: 'spend30d', amount: 0, currency: 'USD' },
+          { id: 'requests30d', count: 895 },
+          { id: 'tokens30d', count: 116_988_504 },
+        ],
+      },
+      {
+        id: 'openai-codex', displayName: 'OpenAI подписка', kind: 'openai-codex', ok: true, plan: 'pro', fetchedAt: isoFuture,
+        meters: [{ id: 'codex:primary', labelKey: 'weekly', percent: 100, status: 'rate-limited', resetsAt: isoFuture }],
+        balances: [{ id: 'credits', currency: 'credits', amount: 3573.91 }], stats: [],
+      },
+      {
+        id: 'routerai', displayName: 'RouterAI RU', kind: 'routerai', ok: true, fetchedAt: isoFuture,
+        meters: [], balances: [{ id: 'rub', currency: 'RUB', amount: 100.21 }],
+        stats: [{ id: 'monthlySpend', amount: 0.04, currency: 'RUB' }, { id: 'monthlyLimit', amount: 0, currency: 'RUB' }],
+      },
+      {
+        id: 'antigravity-cpa', displayName: 'Antigravity Gemini (CPA подписка)', kind: 'antigravity', ok: true, fetchedAt: isoFuture,
+        meters: [
+          { id: 'gemini-weekly', labelKey: 'weekly', group: 'Gemini Models', percent: 80, status: 'ok', resetsAt: isoFuture },
+          { id: 'gemini-5h', labelKey: 'rolling', group: 'Gemini Models', percent: 70, status: 'ok', resetsAt: isoFuture },
+          { id: '3p-weekly', labelKey: 'weekly', group: 'Claude and GPT models', percent: 50, status: 'ok', resetsAt: isoFuture },
+          { id: '3p-5h', labelKey: 'rolling', group: 'Claude and GPT models', percent: 0, status: 'ok', resetsAt: null },
+          { id: 'model:gemini-2.5-flash:WTUS', labelKey: 'geminiModel', label: 'gemini-2.5-flash', percent: 5, status: 'ok', resetsAt: isoFuture },
+          { id: 'model:gemini-3-flash:WTUS', labelKey: 'geminiModel', label: 'gemini-3-flash', percent: 50, status: 'ok', resetsAt: isoFuture },
+        ],
+        balances: [], stats: [],
+      },
+      {
+        id: 'openai-api', displayName: 'OpenAI API', kind: 'openai-api', ok: false, code: 'NO_PERMISSION',
+        error: 'Missing scopes: api.usage.read', fetchedAt: isoFuture, meters: [], balances: [], stats: [],
+      },
+      { id: 'local-llm-ssh', displayName: 'Local LLM (SSH)', kind: 'local', ok: true, fetchedAt: isoFuture, server: SAMPLE_SERVER, meters: [], balances: [], stats: [] },
+      { id: 'local-llm-lan', displayName: 'Local GLM (вместо Alt)', kind: 'local', ok: true, fetchedAt: isoFuture, server: SAMPLE_SERVER, meters: [], balances: [], stats: [] },
+      { id: 'local-llm-alt', displayName: 'Local Alt (LAN)', kind: 'local', ok: true, fetchedAt: isoFuture, server: SAMPLE_SERVER, meters: [], balances: [], stats: [] },
+    ],
+  }
+}
+
+function dockProps({ projection = { lastUsed: null, next: null }, directories } = {}) {
+  return {
+    sessionId: 'sess-1',
+    useProjection: () => projection,
+    useSession: (selector) => selector({ running: false }),
+    useDocumentPortal: () => null,
+  }
+}
+
+test('Composer pill resolves the active provider from the real {lastUsed,next} projection shape', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'routerai', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /RouterAI/)
+    assert.match(text, /100\.21/)
+    assert.doesNotMatch(text, /gmail/)
+    // Activating a different provider via projection pending state updates the pill immediately.
+    renderer.props = dockProps({ projection: { lastUsed: { provider: 'routerai', model: 'm' }, next: { provider: 'opencode-main', model: 'm' } } })
+    renderer.render()
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /Go Main/)
+    assert.match(text, /5h 12% \/ wk 40% \/ mo 20%/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Composer pill uses the model-directory store for blank sessions and reacts to selection changes', async () => {
+  const directoryState = { current: { provider: 'routerai', model: 'm' } }
+  const h = makeHarness({ response: makeSnapshot(), directories: directoryState })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({ projection: { lastUsed: null, next: null } }))
+    await h.settle(renderer)
+    let text = collectText(h.renderTree(renderer))
+    assert.match(text, /RouterAI/)
+    assert.doesNotMatch(text, /Go Main/)
+
+    h.setDirectoryProvider('opencode-main')
+    renderer.dirty = false
+    await h.settle(renderer)
+    // setDirectoryProvider notifies the store subscription, which marks the renderer dirty.
+    renderer.render()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /Go Main/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Composer pill does not choose an unrelated errored provider when no active provider is known', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    const text = collectText(h.renderTree(renderer))
+    assert.match(text, /Go Main/)
+    assert.doesNotMatch(text, /gmail/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Popover shows all providers, highlights the active one, groups local servers, and distinguishes warnings/limits', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'routerai', model: 'm' } },
+    }))
+    await h.settle(renderer)
+
+    let tree = h.renderTree(renderer)
+    let buttons = findAll(tree, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')
+    assert.equal(buttons.length, 1)
+    buttons[0].props.onClick()
+    await h.settle(renderer)
+    // updatePosition runs in an effect after opening; rerender to paint the portal.
+    renderer.render()
+    await h.settle(renderer)
+
+    tree = h.renderTree(renderer)
+    const text = collectText(tree)
+    assert.match(text, /Provider usage/)
+    assert.match(text, /Refresh/)
+    for (const name of ['OpenCode подписка Main', 'NanoGPT', 'OpenAI подписка', 'RouterAI RU', 'Antigravity Gemini (CPA подписка)', 'OpenAI API']) {
+      assert.ok(text.includes(name), `popover should include ${name}`)
+    }
+    // Local profiles sharing the server are represented only by the server card and its active model.
+    for (const localName of ['Local LLM (SSH)', 'Local GLM (вместо Alt)', 'Local Alt (LAN)']) {
+      assert.equal(text.includes(localName), false, `popover must not list local profile ${localName}`)
+    }
+    assert.equal(text.includes('Subscription active'), true)
+    assert.doesNotMatch(text, /Provider profiles on this server/)
+    assert.match(text, /Claude and GPT models · Weekly/)
+    assert.equal(text.includes('Local server — no quota'), false)
+    assert.equal(findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider-active')).length, 1)
+    // Local providers sharing one server are merged into ONE server card.
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.equal(byClass(tree, 'ocg-local-list').length, 0)
+    assert.equal(byClass(tree, 'ocg-local-row').length, 0)
+    assert.equal(byClass(tree, 'ocg-server-member').length, 0)
+    assert.equal(byClass(tree, 'ocg-server-members').length, 0)
+    assert.equal(text.includes('secondary-model-not-active'), false)
+    // Gemini exposes both weekly and 5-hour group windows; per-model details stay in the 5h tooltip.
+    const geminiWeeklyMeters = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Gemini models · Weekly'))
+    assert.equal(geminiWeeklyMeters.length, 1)
+    assert.match(collectText(geminiWeeklyMeters[0]), /80%/)
+    const gemini5hMeters = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Gemini models · 5-hour'))
+    assert.equal(gemini5hMeters.length, 1)
+    assert.match(collectText(gemini5hMeters[0]), /70%/)
+    assert.match(gemini5hMeters[0].props.title, /gemini-2\.5-flash: 5%/)
+    assert.match(gemini5hMeters[0].props.title, /gemini-3-flash: 50%/)
+    assert.equal(text.includes('Gemini models · 2'), false)
+    assert.equal(text.includes('gemini-2.5-flash'), false)
+    // Server metrics carry semantic color classes and progress bars for RAM and GPUs.
+    assert.ok(byClass(tree, 'ocg-track-sm').length >= 3, 'RAM + 2 GPU VRAM progress bars should render')
+    assert.ok(byClass(tree, 'ocg-val-ok').length >= 3, 'healthy server metrics should use semantic ok color class')
+    // GPU/server panel for the shared local server is rendered once, with every requested metric.
+    assert.equal(byClass(tree, 'ocg-server').length, 1)
+    assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+    assert.match(text, /Server · gpu-node-1/)
+    assert.match(text, /Loaded model: example-model-7b-instruct-q4/)
+    assert.match(text, /RAM 33\.9 \/ 184\.3 GiB \(18%\)/)
+    assert.match(text, /Load average 0\.23 \/ 0\.29 \/ 0\.27/)
+    assert.match(text, /GPU 0 · Tesla P40/)
+    assert.match(text, /VRAM: 5\.7 \/ 24 GiB \(24%\)/)
+    assert.match(text, /Load: 0%/)
+    assert.match(text, /Temp: 50°C/)
+    assert.match(text, /Power: 49\.5 \/ 125 W/)
+    assert.match(text, /GPU 1 · Tesla P40/)
+    assert.match(text, /Load: 7%/)
+    assert.match(text, /Temp: 40°C/)
+    // Missing scopes use warning style; limit reached uses error chip.
+    const warnNodes = byClass(tree, 'ocg-warn-text')
+    assert.equal(warnNodes.length, 1)
+    assert.match(collectText(warnNodes), /api\.usage\.read/)
+    assert.equal(byClass(tree, 'ocg-err-text').length, 0)
+    assert.ok(findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-chip-err')).length >= 1)
+    assert.match(text, /\/provider-usage/)
+
+    // Escape closes the popover through the document listener.
+    h.document.dispatch('keydown', { key: 'Escape' })
+    renderer.render()
+    tree = h.renderTree(renderer)
+    assert.equal(findAll(tree, (el) => el.props?.role === 'dialog').length, 0)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Exhausted providers collapse dynamically and the popover stays inside the viewport height', async () => {
+  const snap = makeSnapshot()
+  const h = makeHarness({ response: async () => snap, innerWidth: 390, innerHeight: 560 })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+
+    let tree = h.renderTree(renderer)
+    const compactCards = byClass(tree, 'ocg-provider-compact')
+    assert.equal(compactCards.length, 1)
+    const compactText = collectText(compactCards[0])
+    assert.match(compactText, /OpenAI подписка/)
+    assert.match(compactText, /Limit reached/)
+    assert.match(compactText, /Weekly: 100% · resets in /)
+    assert.equal(findAll(compactCards[0], (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter')).length, 0)
+    // Quota is exhausted, but Codex credits still keep the subscription working
+    // and must remain visible at a glance in the compact card.
+    const compactBalances = findAll(compactCards[0], (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-balances'))
+    assert.equal(compactBalances.length, 1)
+    assert.match(collectText(compactBalances[0]), /Credits 3,573\.91 cr\./)
+    assert.equal(collectText(compactBalances[0]).includes('$'), false)
+    assert.match(compactCards[0].props.title, /Credits: 3,573\.91 cr\./)
+    assert.equal(compactCards[0].props['data-exhausted'], 'true')
+
+    const popover = byClass(tree, 'ocg-popover')[0]
+    const style = popover.props.style
+    const maxHeight = Number.parseFloat(String(style.maxHeight || ''))
+    assert.ok(maxHeight <= 560 - 24, `popover max height ${maxHeight} must fit viewport`)
+    if (style.top) assert.ok(Number.parseFloat(String(style.top)) + maxHeight <= 560 - 12)
+    if (style.bottom) assert.ok(Number.parseFloat(String(style.bottom)) + maxHeight <= 560 - 12)
+
+    // Once the quota resets, the same card expands automatically on the next snapshot.
+    const codexMeter = snap.providers.find((p) => p.id === 'openai-codex').meters[0]
+    codexMeter.percent = 25
+    codexMeter.status = 'ok'
+    const refreshButton = findAll(tree, (el) => el.type === 'button' && collectText(el) === 'Refresh')[0]
+    assert.ok(refreshButton)
+    refreshButton.props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    assert.equal(byClass(tree, 'ocg-provider-compact').length, 0)
+    const codexCard = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider') && collectText(el).includes('OpenAI подписка'))[0]
+    assert.ok(codexCard)
+    assert.ok(findAll(codexCard, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter')).length >= 1)
+    assert.match(collectText(codexCard), /Credits/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Plan chips distinguish OpenCode Go / Go Plus and Google AI subscription tiers', async () => {
+  const snap = makeSnapshot()
+  snap.providers.find((p) => p.id === 'opencode-main').plan = 'Go Plus'
+  snap.providers.find((p) => p.id === 'antigravity-cpa').plan = 'Google AI Pro'
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    const planChipTexts = byClass(tree, 'ocg-chip-muted').map((n) => collectText(n))
+    assert.ok(planChipTexts.includes('GO PLUS'), `expected GO PLUS plan chip, got ${planChipTexts.join(', ')}`)
+    assert.ok(planChipTexts.includes('GOOGLE AI PRO'), `expected GOOGLE AI PRO plan chip, got ${planChipTexts.join(', ')}`)
+    assert.ok(planChipTexts.includes('PRO'), `expected PRO plan chip, got ${planChipTexts.join(', ')}`)
+    assert.equal(planChipTexts.includes('Subscription active'), true)
+    // Compact exhausted providers keep their plan chip too.
+    const compactCodex = byClass(tree, 'ocg-provider-compact').find((n) => collectText(n).includes('OpenAI подписка'))
+    assert.ok(compactCodex)
+    assert.equal(byClass(compactCodex, 'ocg-chip-muted').some((n) => collectText(n) === 'PRO'), true)
+
+    h.setLocale('ru')
+    await h.settle(renderer)
+    const ruTree = h.renderTree(renderer)
+    const ruPlanChips = byClass(ruTree, 'ocg-chip-muted').map((n) => collectText(n))
+    assert.ok(ruPlanChips.includes('GO PLUS'))
+    assert.ok(ruPlanChips.includes('GOOGLE AI PRO'))
+    assert.ok(ruPlanChips.includes('PRO'))
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Exhausted Codex pill and compact card keep showing remaining credits in both locales', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'openai-codex', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let button = findButton(tree)
+    let text = collectText(tree)
+    assert.match(text, /Codex/)
+    assert.match(text, /wk 100%/)
+    assert.match(text, /Credits 3,573\.91 cr\./)
+    assert.match(button.props['aria-label'], /Credits 3,573\.91 cr\./)
+    assert.match(button.props.title, /Credits: 3,573\.91 cr\./)
+
+    // Compact card shows the same credit balance in Russian.
+    findButton(tree).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    h.setLocale('ru')
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    button = findButton(tree)
+    assert.match(collectText(button), /нед 100%/)
+    assert.match(collectText(button), /Кредиты 3[\u00A0 ]573,91 кр\./)
+    const compact = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider-compact'))[0]
+    assert.ok(compact)
+    const balances = findAll(compact, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-balances'))
+    assert.equal(balances.length, 1)
+    assert.match(collectText(balances[0]), /Кредиты 3[\u00A0 ]573,91 кр\./)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Initial fetch failure is shown in the popover without crashing', async () => {
+  const h = makeHarness({ response: { __error: true, status: 500, error: 'boom' } })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    let text = collectText(h.renderTree(renderer))
+    assert.match(text, /Provider usage !/)
+    const btn = findAll(h.renderTree(renderer), (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+    btn.props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /Failed to load usage: boom/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Provider settings card renders provider-specific content and local/no-permission states', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const routerCard = h.mount('settings.models.provider-card', {
+      provider: { provider: 'routerai' }, configured: true, keyConfigured: true,
+    })
+    await h.settle(routerCard)
+    let tree = h.renderTree(routerCard)
+    let text = collectText(tree)
+    assert.match(text, /Limits and balance/)
+    assert.match(text, /Balance/)
+    assert.match(text, /100\.21/)
+    assert.match(text, /Monthly spend/)
+    assert.match(text, /100\.21|0\.04/)
+    assert.equal(byClass(tree, 'ocg-card').length, 1)
+    assert.equal(byClass(tree, 'ocg-btn').length, 1)
+
+    const nanoCard = h.mount('settings.models.provider-card', {
+      provider: { provider: 'nanogpt' }, configured: true, keyConfigured: true,
+    })
+    await h.settle(nanoCard)
+    tree = h.renderTree(nanoCard)
+    const nanoText = collectText(tree)
+    assert.match(nanoText, /Subscription active/)
+    assert.equal(findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-chip') && collectText([el]) === 'active').length, 0)
+
+    const apiCard = h.mount('settings.models.provider-card', {
+      provider: { provider: 'openai-api' }, configured: true, keyConfigured: true,
+    })
+    await h.settle(apiCard)
+    tree = h.renderTree(apiCard)
+    assert.equal(byClass(tree, 'ocg-warn-text').length, 1)
+    assert.match(collectText(tree), /api\.usage\.read/)
+
+    const localCard = h.mount('settings.models.provider-card', {
+      provider: { provider: 'local-llm-lan' }, configured: true, keyConfigured: false,
+    })
+    await h.settle(localCard)
+    tree = h.renderTree(localCard)
+    assert.equal(byClass(tree, 'ocg-card').length, 1)
+    assert.equal(byClass(tree, 'ocg-card-muted').length, 0)
+    const localText = collectText(tree)
+    assert.match(localText, /Server/)
+    assert.match(localText, /Tesla P40/)
+    assert.match(localText, /184\.3 GiB/)
+    assert.match(localText, /50°C/)
+    assert.match(localText, /example-model-7b-instruct-q4/)
+    assert.equal(localText.includes('secondary-model-not-active'), false)
+
+    // A local provider without a metrics source still uses the old muted notice.
+    const noMetricsSnapshot = makeSnapshot()
+    for (const p of noMetricsSnapshot.providers) {
+      if (p.kind === 'local') delete p.server
+    }
+    const hNoMetrics = makeHarness({ response: noMetricsSnapshot })
+    try {
+      const noMetricsCard = hNoMetrics.mount('settings.models.provider-card', {
+        provider: { provider: 'local-llm-lan' }, configured: true, keyConfigured: false,
+      })
+      await hNoMetrics.settle(noMetricsCard)
+      tree = hNoMetrics.renderTree(noMetricsCard)
+      assert.equal(byClass(tree, 'ocg-card-muted').length, 1)
+      assert.match(collectText(tree), /Local server — no quota/)
+      assert.equal(byClass(tree, 'ocg-card').length, 0)
+    } finally {
+      hNoMetrics.cleanup()
+    }
+
+    // Dormant/unconfigured rows must render nothing.
+    const hidden = h.mount('settings.models.provider-card', {
+      provider: { provider: 'routerai' }, configured: false, keyConfigured: false,
+    })
+    await h.settle(hidden)
+    assert.equal(collectText(h.renderTree(hidden)).trim(), '')
+
+    // Rate-limited settings card must render exactly ONE Limit reached chip (no duplicate in title).
+    const codexCard = h.mount('settings.models.provider-card', {
+      provider: { provider: 'openai-codex' }, configured: true, keyConfigured: true,
+    })
+    await h.settle(codexCard)
+    tree = h.renderTree(codexCard)
+    const limitChips = byClass(tree, 'ocg-chip-err').filter((el) => collectText([el]) === 'Limit reached')
+    assert.equal(limitChips.length, 1, 'rate-limited settings card must not duplicate Limit reached chip')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Stats-only OpenAI API and Gemini-only Antigravity states still summarize in the pill and tooltip', async () => {
+  const snap = makeSnapshot()
+  const openai = snap.providers.find((p) => p.id === 'openai-api')
+  openai.ok = true
+  openai.code = null
+  openai.error = null
+  openai.stats = [{ id: 'spend30d', amount: 326.83, currency: 'USD' }]
+  const ant = snap.providers.find((p) => p.id === 'antigravity-cpa')
+  ant.meters = ant.meters.filter((m) => m.labelKey === 'geminiModel')
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'openai-api', model: 'm' } },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /OpenAI API/)
+    assert.match(text, /326\.83/)
+    assert.doesNotMatch(text, /no data/)
+    const button = findAll(tree, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+    assert.match(button.props.title, /Last 30 days: \$326\.83/)
+
+    renderer.props = dockProps({ projection: { lastUsed: null, next: { provider: 'antigravity-cpa', model: 'm' } } })
+    renderer.render()
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /Antigravity/)
+    assert.match(text, /2 Gemini · 50%/)
+    const button2 = findAll(tree, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+    assert.match(button2.props.title, /Gemini models: 2 · 50%/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('OpenAI API budget shows explicit remaining, limit-not-enforced warning, and localized labels', async () => {
+  const snap = makeSnapshot()
+  const openai = snap.providers.find((p) => p.id === 'openai-api')
+  openai.ok = true
+  openai.code = null
+  openai.error = null
+  openai.meters = [{
+    id: 'openai-monthly-limit', labelKey: 'monthlyLimit', percent: 82, status: 'ok', resetsAt: isoFuture,
+  }]
+  openai.stats = [
+    { id: 'spend30d', amount: 326.83, currency: 'USD' },
+    { id: 'monthlySpend', amount: 326.83, currency: 'USD' },
+    { id: 'monthlyLimit', amount: 400, currency: 'USD' },
+    { id: 'monthlyRemaining', amount: 73.17, currency: 'USD' },
+    { id: 'spendLimitInactive', flag: true },
+  ]
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'openai-api', model: 'm' } },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /OpenAI API/)
+    assert.match(text, /Left \$73\.17/)
+    assert.doesNotMatch(text, /No data/)
+    let button = findButton(tree)
+    assert.match(button.props.title, /Monthly limit: 82%/)
+    assert.match(button.props.title, /Left to limit: \$73\.17/)
+    assert.match(button.props.title, /Spend limit is not enforced/)
+    assert.match(button.props.title, /credit balance only in OpenAI Platform → Billing/)
+
+    button.props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /Monthly spend: \$326\.83/)
+    assert.match(text, /Monthly limit: \$400\.00/)
+    assert.match(text, /Left to limit: \$73\.17/)
+    assert.match(text, /Spend limit is not enforced/)
+    assert.match(text, /credit balance only in OpenAI Platform → Billing/)
+    assert.equal(byClass(tree, 'ocg-stat-strong').some((n) => collectText(n).includes('Left to limit: $73.17')), true)
+    assert.equal(byClass(tree, 'ocg-stat-warn').some((n) => collectText(n).includes('Spend limit is not enforced')), true)
+    assert.equal(byClass(tree, 'ocg-chip-warn').some((n) => collectText(n) === 'High usage'), true)
+
+    h.setLocale('ru')
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /Расход за месяц: 326,83/)
+    assert.match(text, /Лимит за месяц: 400/)
+    assert.match(text, /До лимита расходов: 73,17/)
+    assert.match(text, /Лимит расходов не применяется/)
+    assert.match(text, /баланс кредитов — только в OpenAI Platform → Billing/)
+    assert.doesNotMatch(text, /Spend limit is not enforced/)
+    assert.match(text, /До лимита 73,17/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Stale provider data stays visible with hollow dot, stale chip, and localized warning', async () => {
+  const snap = makeSnapshot()
+  const opencode = snap.providers.find((p) => p.id === 'opencode-main')
+  opencode.stale = true
+  opencode.staleCode = 'TIMEOUT'
+  opencode.error = 'Provider "opencode-main" did not finish within 80 ms.'
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /5h 12%/)
+    assert.equal(byClass(tree, 'ocg-dot-stale').length, 1)
+    assert.equal(byClass(tree, 'ocg-dot-warn').length, 0)
+    let button = findButton(tree)
+    assert.match(button.props.title, /OpenCode подписка Main: .*5-hour: 12%.*\(Stale\)/)
+
+    button.props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /5h 12%/)
+    assert.match(text, /Showing last successful data: The provider did not respond in time\./)
+    assert.equal(byClass(tree, 'ocg-chip-warn').some((n) => collectText(n) === 'Stale'), true)
+    assert.equal(byClass(tree, 'ocg-err-text').length, 0)
+    assert.equal(byClass(tree, 'ocg-popover')[0].props['aria-busy'], false)
+    assert.equal(findButton(tree).props['aria-controls'], 'ocg-usage-popover-sess-1')
+    assert.equal(byClass(tree, 'ocg-popover')[0].props.id, 'ocg-usage-popover-sess-1')
+
+    h.setLocale('ru')
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /Показаны последние успешные данные: Провайдер не ответил вовремя\./)
+    assert.match(text, /Устарело/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Local provider deadline error is shown as timeout, not as a quota-free server', async () => {
+  const snap = makeSnapshot()
+  const local = snap.providers.find((p) => p.id === 'local-llm-lan')
+  local.ok = false
+  local.code = 'TIMEOUT'
+  local.error = 'Provider "local-llm-lan" did not finish within 80 ms.'
+  delete local.server
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'local-llm-lan', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /Local GLM/)
+    assert.match(text, /no data/)
+    assert.equal(byClass(tree, 'ocg-dot-err').length, 1)
+    const button = findButton(tree)
+    assert.match(button.props.title, /did not respond in time/)
+
+    const card = h.mount('settings.models.provider-card', {
+      provider: { provider: 'local-llm-lan' }, configured: true, keyConfigured: false,
+    })
+    await h.settle(card)
+    tree = h.renderTree(card)
+    text = collectText(tree)
+    assert.match(text, /The provider did not respond in time/)
+    assert.doesNotMatch(text, /Local server — no quota/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Stale poll response does not overwrite a newer manual refresh', async () => {
+  const snapshotA = makeSnapshot()
+  snapshotA.providers[0].meters[0].percent = 12
+  const snapshotB = makeSnapshot()
+  snapshotB.providers[0].meters[0].percent = 77
+  let resolveFirst = null
+  let calls = 0
+  const response = () => {
+    calls += 1
+    if (calls === 1) {
+      return new Promise((resolve) => { resolveFirst = () => resolve(snapshotA) })
+    }
+    return Promise.resolve(snapshotB)
+  }
+  const h = makeHarness({ response })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(calls, 1)
+    assert.equal(typeof resolveFirst, 'function')
+
+    // Opening the pill starts a forced POST refresh (call 2) while the first GET is still pending.
+    const btn = findAll(h.renderTree(renderer), (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+    btn.props.onClick()
+    await h.settle(renderer)
+    let text = collectText(h.renderTree(renderer))
+    assert.match(text, /5h 77%/)
+
+    resolveFirst()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /5h 77%/)
+    assert.doesNotMatch(text, /5h 12%/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Manual refresh shows partial provider timeout without losing healthy providers or locking the spinner', async () => {
+  const initial = makeSnapshot()
+  initial.providers.find((p) => p.id === 'opencode-main').meters[0].percent = 12
+  const partial = makeSnapshot()
+  partial.providers.find((p) => p.id === 'opencode-main').meters[0].percent = 64
+  const nano = partial.providers.find((p) => p.id === 'nanogpt')
+  nano.ok = false
+  nano.code = 'TIMEOUT'
+  nano.error = 'Request timed out after 10000 ms.'
+  nano.plan = null
+  nano.meters = []
+  nano.balances = []
+  nano.stats = []
+  let calls = 0
+  let resolveRefresh = null
+  const response = () => {
+    calls += 1
+    if (calls <= 2) return initial
+    return new Promise((resolve) => { resolveRefresh = () => resolve(partial) })
+  }
+  const h = makeHarness({ response })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    assert.match(collectText(h.renderTree(renderer)), /5h 12%/)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    assert.equal(calls, 2)
+
+    let tree = h.renderTree(renderer)
+    let refreshBtn = byClass(tree, 'ocg-btn')[0]
+    assert.ok(refreshBtn)
+    assert.equal(refreshBtn.props.disabled, false)
+    refreshBtn.props.onClick()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /Refreshing…/)
+    assert.equal(byClass(tree, 'ocg-btn')[0].props.disabled, true)
+    assert.match(text, /5h 12%/, 'old data stays visible while a refresh is pending')
+
+    resolveRefresh()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /5h 64%/)
+    assert.match(text, /The provider did not respond in time/)
+    assert.doesNotMatch(text, /Refreshing…/)
+    refreshBtn = byClass(tree, 'ocg-btn')[0]
+    assert.equal(refreshBtn.props.disabled, false)
+    assert.equal(collectText([refreshBtn]), 'Refresh')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Failed and timed-out refresh requests clear the spinner, keep old data, and can be retried', async () => {
+  const initial = makeSnapshot()
+  let calls = 0
+  let rejectPending = null
+  const response = () => {
+    calls += 1
+    if (calls <= 2) return initial
+    return new Promise((_resolve, reject) => { rejectPending = reject })
+  }
+  const h = makeHarness({ response })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+
+    let tree = h.renderTree(renderer)
+    byClass(tree, 'ocg-btn')[0].props.onClick()
+    await h.settle(renderer)
+    rejectPending(new TypeError('Failed to fetch'))
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /Failed to load usage: Could not reach the provider/)
+    assert.match(text, /OpenCode подписка Main/)
+    assert.doesNotMatch(text, /Refreshing…/)
+    assert.equal(byClass(tree, 'ocg-btn')[0].props.disabled, false)
+
+    byClass(tree, 'ocg-btn')[0].props.onClick()
+    await h.settle(renderer)
+    const timeoutError = new Error('timeout')
+    timeoutError.name = 'TimeoutError'
+    rejectPending(timeoutError)
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /Failed to load usage: The provider did not respond in time/)
+    assert.match(text, /OpenCode подписка Main/)
+    assert.doesNotMatch(text, /Refreshing…/)
+    assert.equal(byClass(tree, 'ocg-btn')[0].props.disabled, false)
+    assert.equal(collectText([byClass(tree, 'ocg-btn')[0]]), 'Refresh')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Mobile viewport renders grouped local server once and Gemini weekly/5h windows', async () => {
+  const h = makeHarness({ response: makeSnapshot(), innerWidth: 390, innerHeight: 780 })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'local-llm-ssh', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    const text = collectText(tree)
+    assert.match(text, /Gemini models · Weekly/)
+    assert.match(text, /Gemini models · 5-hour/)
+    assert.equal(byClass(tree, 'ocg-meter').filter((m) => collectText(m).includes('Gemini models · Weekly')).length, 1)
+    assert.equal(byClass(tree, 'ocg-meter').filter((m) => collectText(m).includes('Gemini models · 5-hour')).length, 1)
+    assert.doesNotMatch(text, /Gemini models · 2/)
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.equal(byClass(tree, 'ocg-server').length, 1)
+    assert.equal(byClass(tree, 'ocg-server-member').length, 0)
+    const popoverText = collectText(byClass(tree, 'ocg-popover')[0])
+    assert.equal(popoverText.includes('Local GLM'), false)
+    assert.equal(popoverText.includes('Local LLM'), false)
+    assert.equal(popoverText.includes('Local Alt'), false)
+    assert.equal(popoverText.includes('secondary-model-not-active'), false)
+    assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+    assert.match(text, /RAM 33\.9 \/ 184\.3 GiB \(18%\)/)
+    assert.match(text, /VRAM: 5\.7 \/ 24 GiB \(24%\)/)
+    assert.match(text, /Temp: 50°C/)
+    assert.match(text, /Power: 49\.5 \/ 125 W/)
+    // The active local provider is still marked on the single server card, and that card comes first on mobile.
+    assert.equal(byClass(tree, 'ocg-provider-active').length, 1)
+    const list = byClass(tree, 'ocg-list')[0]
+    const firstCard = list.children.find((child) => child && typeof child === 'object')
+    assert.ok(firstCard && String(firstCard.props?.className || '').includes('ocg-server-group'), 'active local server card should be first in the popover')
+    const popover = byClass(tree, 'ocg-popover')[0]
+    const width = Number.parseFloat(String(popover.props.style.width || ''))
+    assert.ok(width <= 390 - 24, `mobile popover width ${width} must fit viewport`)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Locale follows ctx.locale active snapshot even when browser language differs and switches live', async () => {
+  const h = makeHarness({ response: makeSnapshot(), locale: 'ru-RU', navigatorLanguage: 'en-US' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let button = findButton(h.renderTree(renderer))
+    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main 5ч 12% / нед 40% / мес 20%')
+    assert.match(button.props.title, /OpenCode подписка Main: 5 часов: 12% \/ Неделя: 40% \/ Месяц: 20%/)
+
+    h.setLocale('en')
+    await h.settle(renderer)
+    button = findButton(h.renderTree(renderer))
+    assert.equal(button.props['aria-label'], 'Provider usage: Go Main 5h 12% / wk 40% / mo 20%')
+    assert.match(button.props.title, /OpenCode подписка Main: 5-hour: 12% \/ Weekly: 40% \/ Monthly: 20%/)
+
+    h.setLocale('ru')
+    await h.settle(renderer)
+    button = findButton(h.renderTree(renderer))
+    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main 5ч 12% / нед 40% / мес 20%')
+    assert.match(button.props.title, /OpenCode подписка Main/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Multi-group Antigravity pill labels each group and invalid reset date never shows resets now', async () => {
+  const snap = makeSnapshot()
+  snap.providers.find((p) => p.id === 'opencode-main').meters[0].resetsAt = 'not-a-valid-date'
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'antigravity-cpa', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let text = collectText(h.renderTree(renderer))
+    assert.match(text, /Antigravity/)
+    assert.match(text, /Gemini wk 80% 5h 70% \/ Claude\/GPT wk 50% 5h 0%/)
+
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.doesNotMatch(text, /resets now/, 'invalid resetsAt string must not falsely render resets now')
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Russian locale, local active provider, and narrow viewport clamping', async () => {
+  const h = makeHarness({ response: makeSnapshot(), locale: 'ru-RU', innerWidth: 300, innerHeight: 600 })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'local-llm-lan', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    let text = collectText(tree)
+    assert.match(text, /Local GLM/)
+    assert.match(text, /2×GPU 7% · VRAM 20\/48 ГиБ/)
+    assert.doesNotMatch(text, /локально/)
+    const btn = findAll(tree, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
+    btn.props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    text = collectText(tree)
+    assert.match(text, /Лимиты провайдеров/)
+    assert.match(text, /Подписка активна/)
+    assert.match(text, /Модели Gemini · Неделя/)
+    assert.match(text, /Модели Gemini · 5 часов/)
+    assert.match(text, /Модели Claude и GPT · Неделя/)
+    assert.doesNotMatch(text, /Профили провайдеров на этом сервере/)
+    assert.doesNotMatch(text, /Claude and GPT models/)
+    assert.doesNotMatch(text, /gemini-2\.5-flash/)
+    assert.doesNotMatch(text, /Модели Gemini · 2/)
+    const gemini5hRow = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Модели Gemini · 5 часов'))
+    assert.equal(gemini5hRow.length, 1)
+    assert.match(gemini5hRow[0].props.title, /gemini-2\.5-flash: 5%/)
+    assert.match(text, /Сервер · gpu-node-1/)
+    assert.equal(byClass(tree, 'ocg-server-member').length, 0)
+    for (const localName of ['Local LLM (SSH)', 'Local GLM (вместо Alt)', 'Local Alt (LAN)']) {
+      assert.equal(text.includes(localName), false, `popover must not list local profile ${localName}`)
+    }
+    assert.equal(text.includes('secondary-model-not-active'), false)
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.match(text, /Видеопамять:/)
+    assert.match(text, /Нагрузка:/)
+    assert.match(text, /Темп\.:/)
+    assert.match(text, /Средняя нагрузка/)
+    assert.match(text, /API-ключ не имеет права читать статистику организации/)
+    const popover = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-popover'))
+    assert.equal(popover.length, 1)
+    const style = popover[0].props.style
+    const width = Number.parseFloat(String(style.width || ''))
+    const left = Number.parseFloat(String(style.left || ''))
+    assert.ok(width <= 300 - 24, `popover width ${width} must fit narrow viewport`)
+    assert.ok(left >= 12 && left + width <= 300 - 12, `popover left/width ${left}/${width} must stay inside viewport`)
+    assert.ok(Number.parseFloat(String(style.maxHeight || '')) <= 600 - 24)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead of false Limit reached', async () => {
+  const snap = makeSnapshot()
+  const api = snap.providers.find((p) => p.id === 'openai-api')
+  api.ok = true
+  api.code = null
+  api.error = null
+  api.meters = [{ id: 'openai-monthly-limit', labelKey: 'monthlyLimit', percent: 100, status: 'ok', resetsAt: isoFuture }]
+  api.stats = [
+    { id: 'spend30d', amount: 500, currency: 'USD' },
+    { id: 'monthlySpend', amount: 500, currency: 'USD' },
+    { id: 'monthlyLimit', amount: 400, currency: 'USD' },
+    { id: 'monthlyRemaining', amount: 0, currency: 'USD' },
+    { id: 'monthlyOverage', amount: 100, currency: 'USD' },
+    { id: 'spendLimitInactive', flag: true },
+  ]
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'openai-api', model: 'm' } },
+    }))
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
+    assert.equal(byClass(tree, 'ocg-dot-err').length, 0)
+    const button = findButton(tree)
+    assert.match(button.props.title, /Over limit: \$100\.00/)
+    assert.match(button.props.title, /Spend limit is not enforced/)
+    findButton(tree).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    tree = h.renderTree(renderer)
+    assert.equal(byClass(tree, 'ocg-provider-compact').some((card) => collectText(card).includes('OpenAI API')), false)
+    const apiCard = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider') && collectText(el).includes('OpenAI API'))[0]
+    assert.ok(apiCard)
+    const cardText = collectText(apiCard)
+    assert.match(cardText, /High usage/)
+    assert.doesNotMatch(cardText, /Limit reached/)
+    assert.ok(byClass(apiCard, 'ocg-stat-warn').some((n) => collectText(n).includes('Spend limit is not enforced')))
+    assert.ok(byClass(apiCard, 'ocg-stat-danger').some((n) => collectText(n).includes('Over limit: $100.00')))
+    assert.ok(byClass(apiCard, 'ocg-fill-warn').length >= 1)
+    assert.equal(byClass(apiCard, 'ocg-fill-err').length, 0)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Hidden exhausted Gemini per-model bucket does not collapse a visibly healthy Antigravity card', async () => {
+  const snap = makeSnapshot()
+  const ant = snap.providers.find((p) => p.id === 'antigravity-cpa')
+  const hiddenModel = ant.meters.find((m) => m.labelKey === 'geminiModel')
+  hiddenModel.percent = 100
+  hiddenModel.status = 'rate-limited'
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'routerai', model: 'm' } },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    const compact = byClass(tree, 'ocg-provider-compact')
+    assert.equal(compact.length, 1, 'only the truly exhausted OpenAI Codex card is compact')
+    assert.equal(collectText(compact[0]).includes('Antigravity'), false)
+    const antCard = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider') && collectText(el).includes('Antigravity Gemini'))[0]
+    assert.ok(antCard)
+    assert.equal(String(antCard.props.className).includes('ocg-provider-compact'), false)
+    assert.equal(byClass(antCard, 'ocg-chip-err').length, 0)
+    assert.equal(byClass(antCard, 'ocg-meter').length >= 4, true)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Very short viewport never forces the popover outside the visible area', async () => {
+  const h = makeHarness({ response: makeSnapshot(), innerWidth: 390, innerHeight: 240 })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    const popover = byClass(tree, 'ocg-popover')[0]
+    assert.ok(popover)
+    const style = popover.props.style
+    const vh = 240
+    const maxHeight = Number.parseFloat(String(style.maxHeight || ''))
+    assert.ok(Number.isFinite(maxHeight) && maxHeight > 0)
+    let top
+    let bottomEdge
+    if (style.top !== undefined) {
+      top = Number.parseFloat(String(style.top))
+      bottomEdge = top + maxHeight
+    } else {
+      const bottom = Number.parseFloat(String(style.bottom))
+      bottomEdge = vh - bottom
+      top = bottomEdge - maxHeight
+    }
+    assert.ok(top >= 0, `popover top ${top} must not be clipped above the viewport`)
+    assert.ok(bottomEdge <= vh, `popover bottom ${bottomEdge} must stay inside viewport height ${vh}`)
+    assert.ok(bottomEdge - top <= 240 - 24 + 0.001, `popover height ${bottomEdge - top} must fit within the small viewport`)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Credits-only Codex pill preserves fractional credit balances', async () => {
+  const cases = [
+    { amount: 0.4, expected: /0\.4 cr\./, unexpected: /\b0 cr\./ },
+    { amount: 3573.91, expected: /3,573\.91 cr\./, unexpected: /\b3,574 cr\./ },
+  ]
+  for (const { amount, expected, unexpected } of cases) {
+    const snap = makeSnapshot()
+    const codex = snap.providers.find((p) => p.id === 'openai-codex')
+    codex.meters = []
+    codex.code = 'RATE_LIMITED'
+    codex.balances = [{ id: 'credits', currency: 'credits', amount }]
+    const h = makeHarness({ response: snap })
+    try {
+      const renderer = h.mount('conversation.composer.dock', dockProps({
+        projection: { lastUsed: { provider: 'openai-codex', model: 'm' }, next: null },
+      }))
+      await h.settle(renderer)
+      const text = collectText(h.renderTree(renderer))
+      assert.match(text, expected)
+      assert.doesNotMatch(text, unexpected)
+    } finally {
+      h.cleanup()
+    }
+  }
+})
+
+test('RATE_LIMITED without an exhausted visible window never invents a limiting window', async () => {
+  const snap = makeSnapshot()
+  const codex = snap.providers.find((p) => p.id === 'openai-codex')
+  codex.code = 'RATE_LIMITED'
+  codex.meters = [{ id: 'codex:primary', labelKey: 'rolling', percent: 60, status: 'ok', resetsAt: isoFuture }]
+  const h = makeHarness({ response: snap })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'routerai', model: 'm' } },
+    }))
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    const compact = byClass(tree, 'ocg-provider-compact').find((card) => collectText(card).includes('OpenAI подписка'))
+    assert.ok(compact)
+    const compactText = collectText(compact)
+    assert.match(compactText, /Limit reached/)
+    assert.match(compactText, /Credits 3,573\.91 cr\./)
+    assert.doesNotMatch(compactText, /60%|5-hour|Weekly/)
+    assert.equal(byClass(compact, 'ocg-compact-line').length, 0)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Opening popover focuses the dialog, traps Tab and Escape restores trigger focus', async () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    let tree = h.renderTree(renderer)
+    findButton(tree).props.onClick()
+    renderer.render()
+    renderer.render()
+    tree = h.renderTree(renderer)
+    const trigger = findButton(tree).props.ref.current
+    const popover = byClass(tree, 'ocg-popover')[0]
+    assert.ok(popover)
+    assert.equal(popover.props.tabIndex, -1)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const panel = popover.props.ref.current
+    assert.equal(h.document.activeElement, panel)
+    assert.equal(h.document.activeElement.role, 'dialog')
+
+    const first = { name: 'first', focus() { h.document.activeElement = this } }
+    const last = { name: 'last', focus() { h.document.activeElement = this } }
+    panel.contains = (el) => el === panel || el === first || el === last
+    panel.querySelectorAll = () => [first, last]
+    let prevented = false
+    h.document.activeElement = last
+    h.document.dispatch('keydown', { key: 'Tab', shiftKey: false, preventDefault() { prevented = true } })
+    assert.equal(prevented, true)
+    assert.equal(h.document.activeElement, first)
+    prevented = false
+    h.document.activeElement = first
+    h.document.dispatch('keydown', { key: 'Tab', shiftKey: true, preventDefault() { prevented = true } })
+    assert.equal(prevented, true)
+    assert.equal(h.document.activeElement, last)
+    prevented = false
+    h.document.activeElement = panel
+    h.document.dispatch('keydown', { key: 'Tab', shiftKey: true, preventDefault() { prevented = true } })
+    assert.equal(prevented, true)
+    assert.equal(h.document.activeElement, last)
+
+    h.document.dispatch('keydown', { key: 'Escape' })
+    assert.equal(h.document.activeElement, trigger)
+  } finally {
+    h.cleanup()
+  }
+})
