@@ -44,7 +44,7 @@ Or install manually: run `dsh plugin --profile <profile> add https://github.com/
 
 ## What you get
 
-- **All providers in one popover** — OpenCode Go, NanoGPT, Codex, RouterAI, Antigravity / Cloud Code, OpenAI API and local LLMs.
+- **All providers in one popover** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API and local LLMs.
 - **Limits without surprises** — 5-hour, weekly and monthly windows, resets, plan labels, balances and spend limits. Exhausted providers collapse but keep remaining credits visible.
 - **Local GPU health** — RAM, load average, VRAM, GPU utilization, temperature and power; grouped by server, active model only.
 - **Quiet reliability** — stale-while-error, per-provider timeouts, Host-only secrets, no telemetry, live RU/EN interface, keyboard access.
@@ -84,6 +84,7 @@ Or install manually: run `dsh plugin --profile <profile> add https://github.com/
 | **Antigravity / Cloud Code** (`antigravity-cpa`, loopback `antigravity`) | Gemini and Claude/GPT groups, per-model Gemini details; Google AI Pro / Plus / Ultra / Free tiers |
 | **NanoGPT** (`nano-gpt.com`) | Weekly input tokens, images today, cash balance, 30-day spend/requests/tokens |
 | **RouterAI** (`routerai.ru`) | RUB balance, monthly spend and optional monthly limit |
+| **OpenRouter** (`openrouter.ai`) | Remaining credits (`total_credits` minus `total_usage` from `/credits`), credits purchased and used; optional per-key limit |
 | **OpenAI API** (`api.openai.com`) | Month-to-date and 30-day cost, monthly spend limit, amount left or over limit, enforcement warning |
 | **Local / private LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, node name, per-GPU VRAM, utilization, temperature, power and cap; one card per server, active model only |
 
@@ -115,6 +116,9 @@ Plugin row id: `opencode-go-usage`. All fields are optional; defaults are safe f
     openaiAdminKeyEnv: OPENAI_ADMIN_API_KEY
     # openaiAdminKeyEnvs:
     #   my-openai-api: MY_OPENAI_ADMIN_KEY
+    openrouterManagementKeyEnv: OPENROUTER_MANAGEMENT_API_KEY
+    # openrouterManagementKeyEnvs:
+    #   my-openrouter: MY_OPENROUTER_MANAGEMENT_KEY
     # localMetricsUrls:
     #   my-local-box: http://monitoring-host:9100/metrics
 ```
@@ -126,7 +130,7 @@ Credentials are resolved from DSH and the provider `apiKeyEnv` values in `llm-pi
 <details>
 <summary>Tests, runbook and references</summary>
 
-- `npm run check` and `npm test` — 71 passing tests: provider adapters, Host API, client UI, fuzz, real TCP E2E and stress.
+- `npm run check` and `npm test` — 75 passing tests: provider adapters, Host API, client UI, fuzz, real TCP E2E and stress.
 - Adding another OpenCode Go account: [RUNBOOK.md](RUNBOOK.md).
 - Ideas reimplemented from MIT/Apache community projects: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
 - Maintainer launch kit: [docs/marketing](docs/marketing/README.md).

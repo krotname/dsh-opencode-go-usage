@@ -1544,3 +1544,40 @@ test('Opening popover focuses the dialog, traps Tab and Escape restores trigger 
     h.cleanup()
   }
 })
+
+test('OpenRouter pill and popover show credits balance and account totals', async () => {
+  const snap = makeSnapshot()
+  snap.configuredIds = ['openrouter']
+  snap.providers = [{
+    id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter', ok: true, fetchedAt: isoFuture,
+    meters: [], balances: [{ id: 'openrouter-credits', currency: 'USD', amount: 2.466039025 }],
+    stats: [{ id: 'totalCredits', amount: 20, currency: 'USD' }, { id: 'totalUsage', amount: 17.533960975, currency: 'USD' }],
+  }]
+  const h = makeHarness({ response: snap, locale: 'ru-RU' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'openrouter', model: 'm' }, next: null },
+    }))
+    await h.settle(renderer)
+    let text = collectText(h.renderTree(renderer))
+    assert.match(text, /OpenRouter/)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /Куплено кредитов:/)
+    assert.match(text, /Израсходовано кредитов:/)
+    h.setLocale('en')
+    await h.settle(renderer)
+    renderer.render()
+    await h.settle(renderer)
+    text = collectText(h.renderTree(renderer))
+    assert.match(text, /OpenRouter/)
+    assert.match(text, /\$2\.47/)
+    assert.match(text, /Credits purchased: \$20\.00/)
+    assert.match(text, /Credits used: \$17\.53/)
+  } finally {
+    h.cleanup()
+  }
+})

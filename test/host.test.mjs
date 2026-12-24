@@ -917,3 +917,42 @@ test('Host plugin merges standalone provider rows alongside the settings provide
     h.cleanup()
   }
 })
+
+test('Host plugin reads OpenRouter credits with the configured management key', async () => {
+  const providers = {
+    openrouter: { displayName: 'OpenRouter', apiKeyEnv: 'OPENROUTER_API_KEY', baseURL: 'https://openrouter.ai/api/v1' },
+  }
+  const refs = { OPENROUTER_API_KEY: 'sk-or-api', OPENROUTER_MANAGEMENT_API_KEY: 'sk-or-mgmt' }
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push([String(url), init.headers.Authorization])
+    if (String(url) === 'https://openrouter.ai/api/v1/credits') return jsonResponse({ data: { total_credits: 20, total_usage: 17.533960975 } })
+    if (String(url) === 'https://openrouter.ai/api/v1/key') return jsonResponse({ data: { usage: 0, limit: null, limit_reset: null } })
+    throw new Error('unexpected fetch ' + url)
+  }
+  const h = createHostHarness({
+    providers,
+    refs,
+    fetchImpl,
+    config: { openrouterManagementKeyEnv: 'OPENROUTER_MANAGEMENT_API_KEY', cacheTtlMs: 0, minRefreshGapMs: 0 },
+  })
+  try {
+    const out = await h.tools.get('provider_usage').execute({ provider: 'openrouter' }, {})
+    assert.equal(out.providers.length, 1)
+    const item = out.providers[0]
+    assert.equal(item.kind, 'openrouter')
+    assert.equal(item.ok, true)
+    assert.equal(item.balances[0].currency, 'USD')
+    assert.equal(item.balances[0].amount, 20 - 17.533960975)
+    assert.match(out.summary, /OpenRouter \(openrouter\)/)
+    assert.match(out.summary, /Куплено кредитов: \$20\.00/)
+    assert.match(out.summary, /Израсходовано кредитов: \$17\.53/)
+    assert.equal(JSON.stringify(out).includes('sk-or-'), false)
+    assert.deepEqual([...calls].sort((a, b) => a[0].localeCompare(b[0])), [
+      ['https://openrouter.ai/api/v1/credits', 'Bearer sk-or-mgmt'],
+      ['https://openrouter.ai/api/v1/key', 'Bearer sk-or-api'],
+    ])
+  } finally {
+    h.cleanup()
+  }
+})

@@ -1,7 +1,7 @@
 {
   "name": "@krt/dsh-opencode-go-usage",
-  "version": "2.8.2",
-  "description": "Every AI limit in sight: bilingual provider usage monitor for DeepSeek Harness with live quotas, plan labels, balances, spend limits and local GPU health for OpenCode Go, Codex, NanoGPT, RouterAI, Antigravity, OpenAI API and private LLM servers.",
+  "version": "2.9.0",
+  "description": "Every AI limit in sight: bilingual provider usage monitor for DeepSeek Harness with live quotas, plan labels, balances, spend limits and local GPU health for OpenCode Go, Codex, NanoGPT, RouterAI, OpenRouter credits, Antigravity, OpenAI API and private LLM servers.",
   "type": "module",
   "main": "index.js",
   "author": "krotname",
@@ -31,7 +31,8 @@
     "nanogpt",
     "routerai",
     "prometheus",
-    "gpu"
+    "gpu",
+    "openrouter"
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check lib/core.js",
