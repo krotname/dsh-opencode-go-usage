@@ -15,6 +15,7 @@ import {
   queryNanoGpt,
   queryOpenAIApi,
   queryOpenCodeGo,
+  queryOpenRouter,
   queryRouterAi,
   redactSecret,
   resolveLocalMetricsUrl,
@@ -240,13 +241,13 @@ test('Fuzz: normalizeWindow and normalizeUsagePayload never return NaN or crash 
   }
 })
 
-test('Fuzz: all 7 provider adapters satisfy output & secret-redaction invariants across 250 random responses', async () => {
+test('Fuzz: all 8 provider adapters satisfy output & secret-redaction invariants across 250 random responses', async () => {
   const rng = createRng(0xC0FFEE3)
   const secret = 'sk-fuzz-secret-token-9876543210-XYZ'
 
   for (let i = 0; i < 250; i += 1) {
     const fetchImpl = async () => makeMockResponse(rng, secret)
-    const adapterIndex = i % 7
+    const adapterIndex = i % 8
     let result
     if (adapterIndex === 0) {
       result = await queryOpenCodeGo(
@@ -278,10 +279,15 @@ test('Fuzz: all 7 provider adapters satisfy output & secret-redaction invariants
         { id: 'oa', displayName: 'OA', kind: 'openai-api', apiKeyEnv: 'K', baseURL: 'https://api.openai.com/v1' },
         { apiKey: secret, fetchImpl },
       )
-    } else {
+    } else if (adapterIndex === 6) {
       result = await queryLocal(
         { id: 'lc', displayName: 'LC', kind: 'local', metricsUrl: 'http://10.0.0.10:9100/metrics' },
         { fetchImpl },
+      )
+    } else {
+      result = await queryOpenRouter(
+        { id: 'or', displayName: 'OR', kind: 'openrouter', apiKeyEnv: 'K', baseURL: 'https://openrouter.ai/api/v1' },
+        { apiKey: secret, managementKey: secret, fetchImpl },
       )
     }
     assertProviderResultInvariants(result, secret, `adapter=${adapterIndex} iter=${i}`)

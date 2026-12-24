@@ -99,6 +99,8 @@ window.__ModuleLoader__.load({
         staleData: 'Showing last successful data',
         staleShort: 'Stale',
         highUsage: 'High usage',
+        totalCredits: 'Credits purchased',
+        totalUsage: 'Credits used',
       },
       ru: {
         title: 'Лимиты провайдеров',
@@ -177,6 +179,8 @@ window.__ModuleLoader__.load({
         staleData: 'Показаны последние успешные данные',
         staleShort: 'Устарело',
         highUsage: 'Высокий расход',
+        totalCredits: 'Куплено кредитов',
+        totalUsage: 'Израсходовано кредитов',
       },
     }
 
@@ -619,6 +623,7 @@ window.__ModuleLoader__.load({
       if (item.kind === 'openai-codex') return 'Codex'
       if (item.kind === 'nanogpt') return 'NanoGPT'
       if (item.kind === 'routerai') return 'RouterAI'
+      if (item.kind === 'openrouter') return 'OpenRouter'
       if (item.kind === 'antigravity') return 'Antigravity'
       if (item.kind === 'openai-api') return 'OpenAI API'
       return String(name).replace(/\s*\([^)]*\)\s*$/, '').trim() || item.id
@@ -772,6 +777,12 @@ window.__ModuleLoader__.load({
       }
       if (stat.monthlySpend) {
         parts.push({ id: 'monthlySpend', text: `${t('monthlySpend')}: ${fmtMoney(stat.monthlySpend.amount, stat.monthlySpend.currency, lang)}` })
+      }
+      if (stat.totalCredits) {
+        parts.push({ id: 'totalCredits', text: `${t('totalCredits')}: ${fmtMoney(stat.totalCredits.amount, stat.totalCredits.currency, lang)}` })
+      }
+      if (stat.totalUsage) {
+        parts.push({ id: 'totalUsage', text: `${t('totalUsage')}: ${fmtMoney(stat.totalUsage.amount, stat.totalUsage.currency, lang)}` })
       }
       if (stat.monthlyLimit) {
         const val = Number(stat.monthlyLimit.amount) > 0
@@ -1373,9 +1384,10 @@ window.__ModuleLoader__.load({
         antigravity: 3,
         nanogpt: 4,
         routerai: 5,
-        'openai-api': 6,
-        unknown: 7,
-        local: 8,
+        openrouter: 6,
+        'openai-api': 7,
+        unknown: 8,
+        local: 9,
       }
       return [...providers].sort((a, b) => {
         if (a.id === activeProviderId && b.id !== activeProviderId) return -1

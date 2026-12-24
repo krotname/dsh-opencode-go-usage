@@ -43,7 +43,7 @@ URL Prometheus спрашивай только если мне нужны мет
 
 ## Что вы получаете
 
-- **Все провайдеры в одной панели** — OpenCode Go, NanoGPT, Codex, RouterAI, Antigravity / Cloud Code, OpenAI API и локальные LLM.
+- **Все провайдеры в одной панели** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API и локальные LLM.
 - **Лимиты без сюрпризов** — окна 5 часов / неделя / месяц, сбросы, тарифы, балансы и лимиты расходов. Исчерпанные провайдеры сворачиваются, но оставшиеся кредиты остаются видны.
 - **Локальные GPU** — RAM, load average, видеопамять, загрузка, температура и питание; с группировкой по серверам и только активной моделью.
 - **Спокойная надёжность** — stale-while-error, тайм-ауты по провайдерам, секреты только на хосте, без телеметрии, живой интерфейс RU/EN и клавиатурная навигация.
@@ -83,6 +83,7 @@ URL Prometheus спрашивай только если мне нужны мет
 | **Antigravity / Cloud Code** (`antigravity-cpa`, loopback `antigravity`) | Группы Gemini и Claude/GPT, детали по моделям Gemini; тарифы Google AI Pro / Plus / Ultra / Free |
 | **NanoGPT** (`nano-gpt.com`) | Недельные входные токены, изображения сегодня, баланс, расход/запросы/токены за 30 дней |
 | **RouterAI** (`routerai.ru`) | Баланс в рублях, расход за месяц и необязательный месячный лимит |
+| **OpenRouter** (`openrouter.ai`) | Остаток кредитов (разница `total_credits` и `total_usage` из `/credits`), всего куплено и израсходовано; лимит ключа, если он задан |
 | **OpenAI API** (`api.openai.com`) | Стоимость с начала месяца и за 30 дней, месячный лимит, остаток или перерасход, предупреждение о неприменении лимита |
 | **Локальные / приватные LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, имя узла, VRAM, загрузка, температура, питание и лимит каждого GPU; одна карточка на сервер, только активная модель |
 
@@ -114,6 +115,9 @@ URL Prometheus спрашивай только если мне нужны мет
     openaiAdminKeyEnv: OPENAI_ADMIN_API_KEY
     # openaiAdminKeyEnvs:
     #   my-openai-api: MY_OPENAI_ADMIN_KEY
+    openrouterManagementKeyEnv: OPENROUTER_MANAGEMENT_API_KEY
+    # openrouterManagementKeyEnvs:
+    #   my-openrouter: MY_OPENROUTER_MANAGEMENT_KEY
     # localMetricsUrls:
     #   my-local-box: http://monitoring-host:9100/metrics
 ```
@@ -125,7 +129,7 @@ URL Prometheus спрашивай только если мне нужны мет
 <details>
 <summary>Тесты, runbook и источники идей</summary>
 
-- `npm run check` и `npm test` — 71 проходящий тест: адаптеры провайдеров, Host API, клиентский интерфейс, fuzz, реальный TCP E2E и stress.
+- `npm run check` и `npm test` — 75 проходящих тестов: адаптеры провайдеров, Host API, клиентский интерфейс, fuzz, реальный TCP E2E и stress.
 - Добавление ещё одного аккаунта OpenCode Go: [RUNBOOK.md](RUNBOOK.md).
 - Идеи переосмыслены из MIT/Apache community-проектов: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
 - Маркетинговый комплект для мейнтейнера: [docs/marketing](docs/marketing/README.md).

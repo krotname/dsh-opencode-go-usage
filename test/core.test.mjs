@@ -21,6 +21,7 @@ import {
   queryNanoGpt,
   queryOpenAIApi,
   queryOpenCodeGo,
+  queryOpenRouter,
   queryRouterAi,
   resolveLocalMetricsUrl,
   resolveOpenCodeGoStatusUrl,
@@ -55,6 +56,8 @@ test('classifyProvider identifies every configured provider family', () => {
   assert.equal(classifyProvider('openai-codex', {}), 'openai-codex')
   assert.equal(classifyProvider('openai-api', { baseURL: 'https://api.openai.com/v1' }), 'openai-api')
   assert.equal(classifyProvider('routerai', { baseURL: 'https://routerai.ru/api/v1' }), 'routerai')
+  assert.equal(classifyProvider('openrouter', { baseURL: 'https://openrouter.ai/api/v1' }), 'openrouter')
+  assert.equal(classifyProvider('my-openrouter', { baseURL: 'https://openrouter.ai/api/v1' }), 'openrouter')
   assert.equal(classifyProvider('antigravity-cpa', { baseURL: 'http://127.0.0.1:8317/v1' }), 'antigravity')
   assert.equal(classifyProvider('local-llm-ssh', { baseURL: 'http://127.0.0.1:18177/v1' }), 'local')
   assert.equal(classifyProvider('local-llm-lan', { baseURL: 'http://10.0.0.10:8000/v1' }), 'local')
@@ -82,12 +85,13 @@ test('discoverProviders returns all configured providers with their kinds', () =
     'openai-api': { displayName: 'OpenAI API', apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://api.openai.com/v1' },
     'local-llm-ssh': { displayName: 'Local LLM (SSH)', baseURL: 'http://127.0.0.1:18177/v1' },
     routerai: { displayName: 'RouterAI RU', apiKeyEnv: 'ROUTERAI_API_KEY', baseURL: 'https://routerai.ru/api/v1' },
+    openrouter: { displayName: 'OpenRouter', apiKeyEnv: 'OPENROUTER_API_KEY', baseURL: 'https://openrouter.ai/api/v1' },
     'antigravity-cpa': { displayName: 'Antigravity Gemini (CPA подписка)', apiKeyEnv: 'CODEX_LOCAL_GATEWAY_API_KEY', baseURL: 'http://127.0.0.1:8317/v1' },
     custom: { displayName: 'Custom provider', apiKeyEnv: 'CUSTOM_KEY', baseURL: 'https://example.com/v1' },
   }
   const found = discoverProviders(raw)
   const byId = Object.fromEntries(found.map((p) => [p.id, p]))
-  assert.equal(found.length, 9)
+  assert.equal(found.length, 10)
   assert.equal(byId['opencode-go'].kind, 'opencode-go')
   assert.equal(byId['opencode-go'].usageUrl, DEFAULT_USAGE_URL)
   assert.equal(byId['opencode-go'].planUrl, 'https://opencode.ai/console/api/go/status')
@@ -103,6 +107,8 @@ test('discoverProviders returns all configured providers with their kinds', () =
   assert.equal(discoverProviders({ 'local-llm-lan': { displayName: 'Local GLM', baseURL: 'http://10.0.0.10:8000/v1' } })[0].metricsUrl, 'http://10.0.0.10:9100/metrics')
   assert.equal(discoverProviders({ 'local-llm-ssh': { displayName: 'Local LLM', baseURL: 'http://127.0.0.1:18177/v1' } }, { localMetricsUrls: { 'local-llm-ssh': 'http://10.0.0.10:9100/metrics' } })[0].metricsUrl, 'http://10.0.0.10:9100/metrics')
   assert.equal(byId.routerai.kind, 'routerai')
+  assert.equal(byId.openrouter.kind, 'openrouter')
+  assert.equal(byId.openrouter.managementKeyEnv, 'OPENROUTER_MANAGEMENT_API_KEY')
   assert.equal(byId['antigravity-cpa'].kind, 'antigravity')
   assert.equal(byId.custom.kind, 'unknown')
   assert.equal(isOpenCodeGoProvider('opencode-go', {}), true)
@@ -138,6 +144,13 @@ test('discoverProviders returns all configured providers with their kinds', () =
   // Invalid kind override falls back to automatic classification.
   assert.equal(overById['my-lan-box'].kind, 'local')
   assert.equal(overById['my-lan-box'].metricsUrl, 'http://10.0.0.20:9100/metrics')
+
+  const orOverridden = discoverProviders({
+    'my-openrouter': { displayName: 'My OpenRouter', baseURL: 'https://openrouter.ai/api/v1' },
+  }, { openrouterManagementKeyEnvs: { 'my-openrouter': 'MY_OPENROUTER_MANAGEMENT_KEY' } })
+  assert.equal(orOverridden[0].kind, 'openrouter')
+  assert.equal(orOverridden[0].managementKeyEnv, 'MY_OPENROUTER_MANAGEMENT_KEY')
+  assert.equal(discoverProviders({ 'my-openrouter': { baseURL: 'https://openrouter.ai/api/v1' } }, { openrouterManagementKeyEnv: 'CUSTOM_OPENROUTER_KEY' })[0].managementKeyEnv, 'CUSTOM_OPENROUTER_KEY')
 })
 
 test('normalizeUsagePayload validates and clamps percentages and ISO dates', () => {
@@ -493,6 +506,95 @@ test('queryRouterAi combines credits balance, monthly spend, and optional cap', 
 
   const missing = await queryRouterAi(provider, { apiKey: '' })
   assert.equal(missing.code, 'MISSING_CREDENTIAL')
+})
+
+test('queryOpenRouter reports account credits and separates the management key from the inference key', async () => {
+  const provider = {
+    id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter',
+    apiKeyEnv: 'OPENROUTER_API_KEY', managementKeyEnv: 'OPENROUTER_MANAGEMENT_API_KEY',
+    baseURL: 'https://openrouter.ai/api/v1',
+  }
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push([url, init.headers.Authorization])
+    if (url === 'https://openrouter.ai/api/v1/credits') return jsonResponse({ data: { total_credits: 20, total_usage: 17.533960975 } })
+    if (url === 'https://openrouter.ai/api/v1/key') return jsonResponse({ data: { usage: 0, limit: null, limit_reset: null } })
+    throw new Error('unexpected url ' + url)
+  }
+  const result = await queryOpenRouter(provider, { apiKey: 'sk-or-api', managementKey: 'sk-or-mgmt', fetchImpl })
+  assert.equal(result.ok, true)
+  assert.equal(result.kind, 'openrouter')
+  assert.equal(result.balances.length, 1)
+  assert.equal(result.balances[0].currency, 'USD')
+  assert.equal(result.balances[0].amount, 20 - 17.533960975)
+  assert.deepEqual(result.stats, [
+    { id: 'totalCredits', amount: 20, currency: 'USD' },
+    { id: 'totalUsage', amount: 17.533960975, currency: 'USD' },
+  ])
+  assert.deepEqual(result.meters, [])
+  assert.deepEqual(calls.sort(), [
+    ['https://openrouter.ai/api/v1/credits', 'Bearer sk-or-mgmt'],
+    ['https://openrouter.ai/api/v1/key', 'Bearer sk-or-api'],
+  ])
+
+  // OpenRouter accepts the inference key on /credits too, so no separate
+  // management key is required.
+  calls.length = 0
+  const noManagement = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl })
+  assert.equal(noManagement.ok, true)
+  assert.equal(calls.every(([, auth]) => auth === 'Bearer sk-or-api'), true)
+
+  // If a dedicated management key is rejected, fall back to the inference key.
+  const fallbackCalls = []
+  const fallbackFetch = async (url, init) => {
+    fallbackCalls.push([url, init.headers.Authorization])
+    if (url.endsWith('/credits')) {
+      if (init.headers.Authorization === 'Bearer sk-or-mgmt') return jsonResponse({ error: { message: 'Unauthorized' } }, 401)
+      return jsonResponse({ data: { total_credits: 20, total_usage: 17.533960975 } })
+    }
+    if (url.endsWith('/key')) return jsonResponse({ data: { usage: 0, limit: null } })
+    throw new Error('unexpected url ' + url)
+  }
+  const fallback = await queryOpenRouter(provider, { apiKey: 'sk-or-api', managementKey: 'sk-or-mgmt', fetchImpl: fallbackFetch })
+  assert.equal(fallback.ok, true)
+  assert.equal(fallbackCalls.filter(([url]) => url.endsWith('/credits')).length, 2)
+  assert.equal(fallbackCalls.filter(([url]) => url.endsWith('/key')).length, 1)
+
+  const missing = await queryOpenRouter(provider, { apiKey: '' })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.code, 'MISSING_CREDENTIAL')
+})
+
+test('queryOpenRouter maps a per-key spend cap and reports invalid or unauthorized responses', async () => {
+  const provider = {
+    id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter',
+    apiKeyEnv: 'OPENROUTER_API_KEY', baseURL: 'https://openrouter.ai/api/v1',
+  }
+  const cappedFetch = async (url) => {
+    if (url.endsWith('/credits')) return jsonResponse({ data: { total_credits: 20, total_usage: 17.5 } })
+    return jsonResponse({ data: { usage: 5, limit: 20, limit_reset: 'monthly' } })
+  }
+  const capped = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: cappedFetch })
+  assert.equal(capped.ok, true)
+  assert.deepEqual(capped.meters.map((m) => [m.id, m.labelKey, m.percent, m.status]), [
+    ['openrouter-limit', 'monthlyLimit', 25, 'ok'],
+  ])
+
+  const dailyFetch = async (url) => {
+    if (url.endsWith('/credits')) return jsonResponse({ data: { total_credits: 5, total_usage: 1 } })
+    return jsonResponse({ data: { usage: 1, limit: 4, limit_reset: 'daily' } })
+  }
+  const daily = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: dailyFetch })
+  assert.equal(daily.meters[0].labelKey, 'daily')
+
+  const invalid = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: async () => jsonResponse({ data: {} }) })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.code, 'INVALID_RESPONSE')
+
+  const unauthorized = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: async () => jsonResponse({ error: { message: 'Invalid API key' } }, 401) })
+  assert.equal(unauthorized.ok, false)
+  assert.equal(unauthorized.code, 'UNAUTHORIZED')
+  assert.equal(unauthorized.statusCode, 401)
 })
 
 test('queryAntigravity converts remainingFraction into used meters, supports groups, and reports missing account', async () => {
@@ -1431,6 +1533,12 @@ test('formatCountdown and formatUsageText format all provider families cleanly',
         stats: [{ id: 'monthlySpend', amount: 0.0443, currency: 'RUB' }, { id: 'monthlyLimit', amount: 0, currency: 'RUB' }],
       },
       {
+        id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter', ok: true,
+        meters: [{ id: 'openrouter-limit', labelKey: 'monthlyLimit', percent: 25, status: 'ok', resetsAt: null }],
+        balances: [{ id: 'openrouter-credits', currency: 'USD', amount: 2.466039025 }],
+        stats: [{ id: 'totalCredits', amount: 20, currency: 'USD' }, { id: 'totalUsage', amount: 17.533960975, currency: 'USD' }],
+      },
+      {
         id: 'antigravity-cpa', displayName: 'Antigravity Gemini (CPA подписка)', kind: 'antigravity', ok: true,
         meters: [
           { id: 'w', labelKey: 'weekly', group: 'Claude and GPT models', percent: 50, status: 'ok', resetsAt: null },
@@ -1466,6 +1574,10 @@ test('formatCountdown and formatUsageText format all provider families cleanly',
   assert.match(text, /100\.21 ₽/)
   assert.match(text, /Расход за месяц: 0\.04 ₽/)
   assert.match(text, /Лимит за месяц: без лимита/)
+  assert.match(text, /OpenRouter \(openrouter\)/)
+  assert.match(text, /Баланс: \$2\.47/)
+  assert.match(text, /Куплено кредитов: \$20\.00/)
+  assert.match(text, /Израсходовано кредитов: \$17\.53/)
   assert.match(text, /За 30 дней: потрачено \$0\.42, 12 запросов, 123456 токенов/)
   assert.match(text, /Antigravity Gemini \(CPA подписка\) \(antigravity-cpa\)/)
   assert.match(text, /Модели Claude и GPT \/ Неделя: 50%/)
@@ -1481,6 +1593,8 @@ test('formatCountdown and formatUsageText format all provider families cleanly',
   assert.match(english, /Antigravity Gemini \(CPA подписка\) \(antigravity-cpa\)/)
   assert.match(english, /Claude and GPT models \/ Weekly: 50%/)
   assert.match(english, /Balance: \$1\.25/)
+  assert.match(english, /Credits purchased: \$20\.00/)
+  assert.match(english, /Credits used: \$17\.53/)
   assert.match(english, /Weekly: 100% \[RATE-LIMITED\]/)
   assert.equal((english.match(/Gemini models \(2\): 8%/g) || []).length, 1)
 })

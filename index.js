@@ -3,7 +3,7 @@
  *
  * Monitors every configured `llm-pi-ai` provider: OpenCode Go (all
  * subscriptions), NanoGPT, OpenAI Codex (ChatGPT subscription), RouterAI,
- * Antigravity via a compatible OAuth gateway, OpenAI API, and local
+ * OpenRouter, Antigravity via a compatible OAuth gateway, OpenAI API, and local
  * OpenAI-compatible servers (optional Prometheus GPU/RAM metrics).
  *
  * Exposes one shared Host service to four surfaces:
@@ -604,7 +604,7 @@ function buildToolDefinition(service, { toolName, description, getLocale }) {
       properties: {
         provider: {
           type: 'string',
-          description: 'Optional provider id from your llm-pi-ai configuration (for example an OpenCode, NanoGPT, OpenAI Codex, RouterAI, Antigravity, OpenAI API or local provider). Omit to query every configured provider.',
+          description: 'Optional provider id from your llm-pi-ai configuration (for example an OpenCode, NanoGPT, OpenAI Codex, RouterAI, OpenRouter, Antigravity, OpenAI API or local provider). Omit to query every configured provider.',
         },
         refresh: {
           type: 'boolean',
@@ -687,6 +687,10 @@ export function apply(ctx, rawConfig = {}) {
       ? rawConfig.openaiAdminKeyEnv.trim()
       : 'OPENAI_ADMIN_API_KEY',
     openaiAdminKeyEnvs: readRecord(rawConfig?.openaiAdminKeyEnvs),
+    openrouterManagementKeyEnv: typeof rawConfig?.openrouterManagementKeyEnv === 'string' && rawConfig.openrouterManagementKeyEnv.trim() !== ''
+      ? rawConfig.openrouterManagementKeyEnv.trim()
+      : undefined,
+    openrouterManagementKeyEnvs: readRecord(rawConfig?.openrouterManagementKeyEnvs),
     locale: typeof rawConfig?.locale === 'string' ? rawConfig.locale : undefined,
   }
   const getLocale = () => resolveHostLocale(ctx, config)
@@ -772,7 +776,7 @@ export function apply(ctx, rawConfig = {}) {
     toolsCtx.effect(() => {
       const d1 = toolsCtx.tools.register(buildToolDefinition(service, {
         toolName: 'provider_usage',
-        description: 'Read live quota windows, subscription plan labels, balances, monthly spend limits, and optional local GPU/server metrics from every configured llm-pi-ai provider: OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, Antigravity/Cloud Code (Gemini + Claude/GPT windows, Google AI Pro / Ultra tiers), OpenAI API, and local servers.',
+        description: 'Read live quota windows, subscription plan labels, balances, monthly spend limits, and optional local GPU/server metrics from every configured llm-pi-ai provider: OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, OpenRouter credits, Antigravity/Cloud Code (Gemini + Claude/GPT windows, Google AI Pro / Ultra tiers), OpenAI API, and local servers.',
         getLocale,
       }))
       const d2 = toolsCtx.tools.register(buildToolDefinition(service, {
