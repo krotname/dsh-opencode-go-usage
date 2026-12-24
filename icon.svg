@@ -1,8 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
-  <circle cx="18" cy="18" r="13" stroke="#64748b" stroke-opacity="0.24" stroke-width="2.6"/>
-  <path d="M18 5 A13 13 0 1 1 6.74 24.5" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/>
-  <circle cx="18" cy="18" r="8.6" stroke="#64748b" stroke-opacity="0.24" stroke-width="2.6"/>
-  <path d="M18 9.4 A8.6 8.6 0 0 1 25.45 22.3" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round"/>
-  <circle cx="18" cy="18" r="4.2" stroke="#64748b" stroke-opacity="0.24" stroke-width="2.4"/>
-  <path d="M18 13.8 A4.2 4.2 0 0 1 22.2 18" stroke="#d97706" stroke-width="2.4" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="pu-outer" x1="6" y1="6" x2="31" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="pu-middle" x1="18" y1="9" x2="27" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="pu-inner" x1="17" y1="14" x2="23" y2="19" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <circle cx="18" cy="18" r="13" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="2.6"/>
+  <path d="M18 5 A13 13 0 1 1 6.74 24.5" stroke="url(#pu-outer)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="18" cy="18" r="8.6" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="2.6"/>
+  <path d="M18 9.4 A8.6 8.6 0 0 1 25.45 22.3" stroke="url(#pu-middle)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="18" cy="18" r="4.2" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="2.4"/>
+  <path d="M18 13.8 A4.2 4.2 0 0 1 22.2 18" stroke="url(#pu-inner)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="18" cy="18" r="1.15" fill="#F8FAFC"/>
 </svg>

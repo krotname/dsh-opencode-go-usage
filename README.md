@@ -1,15 +1,113 @@
-# Provider usage — DeepSeek Harness plugin
+# <img src="icon.svg" width="52" height="52" align="absmiddle" alt=""> Provider Usage for DeepSeek Harness
 
-A bilingual (Russian / English) DeepSeek Harness plugin that shows live provider quotas, balances, monthly spend limits, and optional local GPU/server health in one composer-dock pill and in Settings → Models cards.
+**English** · [Русский](README.ru.md)
 
-> The legacy package id `@krt/dsh-opencode-go-usage` and command/tool aliases are kept for backward compatibility with existing profiles.
+### Every AI limit in sight.
+
+Live quotas, reset countdowns, balances, spend limits and local GPU health for every model provider in DeepSeek Harness — in one quiet line in the composer dock.
+
+[Install with AI](#install-with-ai) · [Manual install](#manual-install) · [Screenshots](#screenshots) · [Supported providers](#supported-providers) · [Configuration](#configuration)
+
+**DeepSeek Harness `^0.3.0-rc.4`** · **Node.js 20+** · **MIT** · **English / Русский**
+
+![Provider Usage for DeepSeek Harness — every limit in sight](docs/assets/hero-en.png)
+
+*Synthetic preview; provider names and values are illustrative. The real UI capture and more examples are below.*
+
+> Package id `@krt/dsh-opencode-go-usage`, plugin row `opencode-go-usage`, and the legacy command and tool aliases keep their original names for backward compatibility.
+
+## Why Provider Usage
+
+- **No surprise limits.** See 5-hour, weekly and monthly quota windows with reset countdowns, high-usage warnings and an explicit exhausted state before a run stops halfway.
+- **Every provider in one popover.** OpenCode Go, NanoGPT, OpenAI Codex, RouterAI, Antigravity / Cloud Code, OpenAI API and local/private LLM servers share one consistent view.
+- **Exhausted is not out of options.** Used-up providers collapse to compact cards, but their remaining credits and balances stay visible — for example, OpenAI Codex credits remain usable after its weekly subscription quota is exhausted.
+- **GPU health in the same place.** Optional Prometheus metrics add host RAM, load average and per-GPU VRAM, utilization, temperature and power, grouped by server and showing only the active loaded model.
+- **Private by design.** Credentials are resolved on the Host and never sent to the browser. No telemetry is collected. Same-origin guards and response size limits protect the local HTTP API.
+- **Speaks your language.** The interface and Host replies switch live between Russian and English. The popover is keyboard-accessible, stays inside the viewport and keeps the last good reading on screen during temporary API failures.
+
+## Install with AI
+
+**📋 Copy a prompt for your AI**
+
+Use the copy button at the top right of this block, then send the text to your DSH agent. It checks for an existing installation, installs the bundle in your current profile without duplicating it, keeps your other plugins intact and verifies the result.
+
+```text
+Install and configure the Provider Usage plugin for DeepSeek Harness from:
+https://github.com/krotname/dsh-opencode-go-usage
+
+Work in my current DSH profile. Read the repository README first and check whether the
+bundle @krt/dsh-opencode-go-usage (plugin row `opencode-go-usage`) is already installed.
+If it is, verify its configuration and update it only when appropriate; do not install
+a duplicate or disable other plugins.
+
+Otherwise add this repository as a DSH plugin bundle using DSH's current installation
+flow (Plugins → Add plugin or the equivalent `dsh plugin --profile <profile> add ...`),
+then enable row `opencode-go-usage`.
+
+Use my existing llm-pi-ai providers and DSH credentials. Do not ask me to paste API keys,
+OAuth tokens or other secrets into chat or into files; never print secrets or add telemetry.
+Provider ids, hostnames, balances and metrics URLs are installation data and are not
+shipped with the plugin.
+
+After installation, verify that the provider-usage pill appears in the composer dock and
+that `/provider-usage` (or the `provider_usage` tool) returns data for my configured
+providers. Ask me for optional Prometheus endpoint URLs only if I want local GPU/server
+metrics and they are not already configured.
+
+Report what you installed or verified, which providers returned data, and which provider
+still needs credentials, permissions or a metrics URL.
+```
+
+## Manual install
+
+1. Add this repository as a DSH bundle: open **Plugins → Add plugin** in DSH, or run:
+
+   ```sh
+   dsh plugin --profile <profile> add https://github.com/krotname/dsh-opencode-go-usage
+   ```
+
+   A local clone path works as well.
+2. Enable plugin row `opencode-go-usage`. All configuration fields are optional; defaults are safe for public use.
+3. Open a chat and click the provider-usage pill in the composer dock. Run `/provider-usage` (or `/provider-usage refresh <provider-id>`) to check providers from the command line. The `provider_usage` agent tool and legacy `/opencode-usage` command are also available.
+
+**Requirements:** DeepSeek Harness `^0.3.0-rc.4`, Node.js 20+, and at least one provider configured in `llm-pi-ai`. For local GPU/server metrics, add a Prometheus endpoint as shown in [Configuration](#configuration).
+
+## Screenshots
+
+### Real UI capture
+
+<p align="center">
+  <img src="docs/assets/screenshots/real-panel-ru-anonymized.png" width="360" alt="Real Provider Usage popover in DeepSeek Harness: seven provider cards with quota bars, plan labels, balances, spend limit and local GPU metrics">
+</p>
+
+*Real DSH capture, Russian interface. Account labels, host and model names, the subscription label, and monetary values were replaced with fictional placeholders; the interface and layout are unchanged.*
+
+### Synthetic feature previews
+
+Every image below is a synthetic illustration built for this README, not a live provider reading. All names, plans and values are fictional.
+
+![Quota exhaustion and remaining credits](docs/assets/screenshots/feature-exhausted-en.png)
+
+*Quotas that reach 100% collapse to compact cards, keeping the reset countdown and any remaining credits or balance in view.*
+
+![OpenAI API monthly spend limit](docs/assets/screenshots/feature-spend-en.png)
+
+*OpenAI API month-to-date spend, the monthly limit and what is left to the limit — with an explicit warning when that limit is not enforced.*
+
+![Local GPU and server metrics](docs/assets/screenshots/feature-gpu-en.png)
+
+*Local GPU health sits in the same popover: server RAM, load average and every GPU with VRAM, load, temperature and power.*
+
+![Stale-while-error behaviour](docs/assets/screenshots/feature-stale-en.png)
+
+*When a provider times out, the last good numbers stay visible with a warning instead of turning into a blank screen.*
 
 ## Supported providers
 
 | Provider kind | Source | What is shown |
 | --- | --- | --- |
 | **OpenCode Go** — matched by an `opencode.ai` URL containing `/go` | `GET /inference/go/v1/usage`; plan: `GET /console/api/go/status` | 5-hour rolling, weekly, and monthly quota windows with reset countdowns, plus a subscription-plan chip: **Go**, **Go Plus**, or **Go Teams** (best-effort from the Console status API on the official host; its failure never hides quotas) |
-| **NanoGPT** — matched by an `nano-gpt.com` host | subscription usage, check-balance, daily usage | Weekly input-token quota, images today, optional daily input tokens, cash balance, 30-day spend/requests/tokens |
+| **NanoGPT** — matched by a `nano-gpt.com` host | subscription usage, check-balance, daily usage | Weekly input-token quota, images today, optional daily input tokens, cash balance, 30-day spend/requests/tokens |
 | **OpenAI Codex** — provider id `openai-codex` | ChatGPT `wham/usage` | Plan (`PRO` / `PLUS` / etc. from `plan_type`), 5-hour/weekly windows, credits balance; refreshes an expiring DSH OAuth grant |
 | **RouterAI** — matched by a `routerai.ru` host | credits + key endpoints | RUB balance, monthly spend, optional monthly spending limit |
 | **Antigravity / Cloud Code** — id `antigravity-cpa`, or an `antigravity` id on loopback | `retrieveUserQuotaSummary` + `retrieveUserQuota`; plan: `loadCodeAssist` | Every quota group returned by the service (including **Gemini models weekly + 5-hour windows** and Claude/GPT groups), with per-model Gemini details in the 5-hour tooltip, plus a subscription-plan chip from `paidTier`/`currentTier` (**Google AI Pro**, **Google AI Plus**, **Google AI Ultra 5x / 20x**, **Free**); reads an OAuth token from a compatible local gateway auth directory (`cpaAuthDir`) |
@@ -86,10 +184,6 @@ Plugin row id: `opencode-go-usage`. All fields are optional; defaults are safe f
 ```
 
 Environment/credential lookup: DSH credentials are preferred; the provider `apiKeyEnv` values come from the user's `llm-pi-ai` configuration. Provider ids, hostnames, IP addresses, model names, and metrics URLs are installation data and are not shipped in this repository.
-
-### Installation
-
-Install as a local/git DSH bundle in your profile (for example through Plugins → Add plugin, or `dsh plugin --profile <profile> add <repo-or-local-path>`), then enable row `opencode-go-usage` and configure any optional fields above.
 
 ### Adding another OpenCode Go account (DSH + OpenCode + this plugin)
 
