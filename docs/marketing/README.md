@@ -1,62 +1,31 @@
-# Маркетинговый комплект Provider Usage для DeepSeek Harness
+# Маркетинговый комплект Provider Usage
 
-Рабочий набор для запуска и продвижения открытого плагина `@krt/dsh-opencode-go-usage`: позиционирование, воронка, готовые тексты, промпты установки, иконка и визуалы. Материалы можно публиковать по частям; ничего из этого комплекта не отправляется автоматически.
+Короткий рабочий набор для продвижения открытого плагина `@krt/dsh-opencode-go-usage`. Ничего не публикуется автоматически.
 
-## Состав комплекта
-
-| Файл | Назначение |
+| Файл | Что внутри |
 | --- | --- |
-| [POSITIONING.md](POSITIONING.md) | Позиционирование, аудитория, боли, ценностные опоры, доказательства, возражения, tone of voice |
-| [FUNNEL.md](FUNNEL.md) | Воронка привлечения, каналы, активация, удержание, метрики, план запуска на 14 дней и очередь экспериментов |
-| [LAUNCH_KIT.md](LAUNCH_KIT.md) | Готовые описания, анонсы, статья, посты, ответы сообществу и UTM-подход |
-| [INSTALL_PROMPT.md](INSTALL_PROMPT.md) | Промпты установки, обновления и проверки для ИИ-агента, ручной чек-лист |
-| [BRAND.md](BRAND.md) | Палитра, типографика, иконка, скриншоты, alt-тексты и правила для синтетических изображений |
-| [tools/build_synthetic_assets.py](tools/build_synthetic_assets.py) | Генератор синтетических изображений на Pillow |
+| [POSITIONING.md](POSITIONING.md) | Одна строка, аудитория, ценность, доказательства, возражения |
+| [FUNNEL.md](FUNNEL.md) | Воронка, каналы, активация, план на 14 дней, метрики |
+| [LAUNCH_KIT.md](LAUNCH_KIT.md) | Готовые тексты: GitHub, Habr, Telegram/VK, X, HN/Product Hunt, ответы |
+| [INSTALL_PROMPT.md](INSTALL_PROMPT.md) | Промпты для ИИ-агента и быстрый чек-лист установки |
+| [BRAND.md](BRAND.md) | Иконка, палитра, скриншоты и правила обновления визуалов |
+| [tools/build_synthetic_assets.py](tools/build_synthetic_assets.py) | Генератор синтетических PNG на Pillow |
 
 ## Ассеты
 
-| Файл | Размер | Назначение |
-| --- | --- | --- |
-| [`docs/assets/hero-en.png`](../assets/hero-en.png), [`hero-ru.png`](../assets/hero-ru.png) | 1600×900 | Обложки английского и русского README, синтетические превью |
-| [`docs/assets/og-en.png`](../assets/og-en.png), [`og-ru.png`](../assets/og-ru.png) | 1200×630 | Карточки для Open Graph / GitHub Social preview и анонсов в соцсетях |
-| [`icon.svg`](../../icon.svg) | 36×36 viewBox | Основная векторная иконка плагина; совместима с требованиями DSH |
-| [`docs/assets/icon-512.png`](../assets/icon-512.png) | 512×512 | Прозрачный PNG для магазинов и страниц плагина |
-| [`docs/assets/icon-tile-512.png`](../assets/icon-tile-512.png), [`icon-tile-128.png`](../assets/icon-tile-128.png) | 512×512, 128×128 | Версия на тёмной скруглённой подложке для аватаров и карточек |
-| [`docs/assets/screenshots/real-panel-ru-anonymized.png`](../assets/screenshots/real-panel-ru-anonymized.png) | 499×1761 | Очищенный фрагмент реального снимка DSH с русским интерфейсом |
-| [`docs/assets/screenshots/feature-exhausted-{en,ru}.png`](../assets/screenshots/feature-exhausted-ru.png) | 1200×720 | Синтетика: исчерпанные лимиты, компактные карточки и оставшиеся кредиты |
-| [`docs/assets/screenshots/feature-spend-{en,ru}.png`](../assets/screenshots/feature-spend-en.png) | 1200×720 | Синтетика: месячный лимит расходов OpenAI API |
-| [`docs/assets/screenshots/feature-gpu-{en,ru}.png`](../assets/screenshots/feature-gpu-en.png) | 1200×720 | Синтетика: RAM, load average и GPU |
-| [`docs/assets/screenshots/feature-stale-{en,ru}.png`](../assets/screenshots/feature-stale-ru.png) | 1200×720 | Синтетика: stale-while-error и последние удачные данные |
+- `docs/assets/hero-{ru,en}.png` — обложки README 1600×900; `og-{ru,en}.png` — карточки 1200×630.
+- `docs/assets/screenshots/real-panel-ru-anonymized.png` — очищенный реальный снимок панели.
+- `docs/assets/screenshots/feature-{exhausted,spend,gpu,stale}-{ru,en}.png` — четыре синтетических превью 1200×720.
+- `icon.svg` — иконка плагина; `docs/assets/icon-512.png`, `icon-tile-512.png`, `icon-tile-128.png` — PNG-экспорты.
 
-## Что уже встроено в репозиторий
+## Главное о скриншотах
 
-- [README.md](../../README.md) и [README.ru.md](../../README.ru.md) — полные двуязычные инструкции с обложкой, промптом установки, реальным и синтетическими скриншотами, поддержкой провайдеров, конфигурацией и тестами.
-- [package.json](../../package.json) — обновлённое краткое `description` для карточки пакета.
-- [icon.svg](../../icon.svg) — обновлённая иконка: тот же мотив трёх шкал, более чистые градиенты и читаемость на светлой и тёмной теме.
-- GitHub About: описание и темы репозитория обновлены; Social preview при желании загружается вручную из `docs/assets/og-en.png` (шаг в [BRAND.md](BRAND.md#social-preview)).
+Исходный присланный скриншот не хранится в репозитории: на нём рабочий чат и личные данные. Опубликован только фрагмент панели: чат обрезан, аккаунты заменены на `Team A`–`Team D`, хост — на `gpu-worker-01`, модель — на `qwen3-coder-30b-a3b-q4`, суммы — на вымышленные. Синтетические превью созданы с нуля и имеют маркировку **Synthetic preview / Синтетическая иллюстрация**.
 
-## Важно про исходный скриншот
+## Обновить визуалы
 
-Присланное исходное изображение 1920×2100 не хранится в репозитории: на нём виден рабочий чат, имена, контакты и другие личные данные. В публичный комплект попал только очищенный фрагмент панели провайдеров:
+1. При изменении [icon.svg](../../icon.svg) перерисуйте его в `docs/assets/icon-512.png` (ImageMagick: `magick -background none -density 384 icon.svg -resize 512x512 docs/assets/icon-512.png`).
+2. Пересоберите синтетику: `python docs/marketing/tools/build_synthetic_assets.py docs/assets` (нужны Python 3.10+, Pillow, numpy, шрифты Segoe UI и Consolas).
+3. Сверьте размеры (обложки 1600×900, OG 1200×630, фичи 1200×720, файлы менее 500 КБ) и alt-тексты в README.
 
-- обрезаны края с чатом и рабочим столом;
-- названия аккаунтов заменены на `Team A`–`Team D`, уточнение `CPA` в названии подписки убрано;
-- хост и модель сервера заменены на нейтральные `gpu-worker-01` и `qwen3-coder-30b-a3b-q4`;
-- суммы балансов, расходов, лимитов и кредитов заменены вымышленными значениями;
-- исходные проценты расхода и метрики GPU оставлены как визуально нейтральные.
-
-Синтетические иллюстрации созданы с нуля и всегда имеют маркировку **Synthetic preview / Синтетическая иллюстрация**. Не снимайте её и не выдавайте вымышленные значения за живые показания.
-
-## Как обновить визуалы
-
-1. Подготовьте окружение: Python 3.10+, пакеты `Pillow` и `numpy`, шрифты Windows `Segoe UI` (`segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf`) и `Consolas` (`consola.ttf`). Скрипт можно адаптировать под другие шрифты в словаре `FONT_FILES`.
-2. Если менялась иконка, перерисуйте `icon.svg` в `docs/assets/icon-512.png` (например, `magick -background none -density 384 icon.svg -resize 512x512 docs/assets/icon-512.png`).
-3. Пересоберите синтетические изображения: `python docs/marketing/tools/build_synthetic_assets.py docs/assets`.
-4. Проверьте размеры и читаемость обновлённых PNG; при изменении интерфейса обновите alt-тексты в README и в [BRAND.md](BRAND.md).
-5. Для реального скриншота используйте только очищенный фрагмент без чата, ключей, почты, телефонов, названий хостов и точных сумм. Исходник с персональными данными в git не добавлять.
-
-## Границы работы комплекта
-
-- Никакие посты, статьи, письма, релизы или сообщения в сообщества не опубликованы: готовые тексты лежат в [LAUNCH_KIT.md](LAUNCH_KIT.md) и ждут решения владельца. Рекомендуемый старт — после первого визуального апдейта репозитория.
-- Плагин не отправляет телеметрию, поэтому в [FUNNEL.md](FUNNEL.md) не используются выдуманные «точные» установки. Считаем только публичные метрики GitHub и добровольную обратную связь.
-- Никаких платных бюджетов, покупки отзывов, накрутки звёзд и массовых рассылок в комплекте нет. Рост строится на пользе, честных демо и уважении к правилам площадок.
+**Статус:** [README.md](../../README.md) — основной русский README, [README.en.md](../../README.en.md) — английский. Описание GitHub и темы обновлены; Social preview при желании загружается вручную из `docs/assets/og-ru.png` или `og-en.png` (Settings → General → Social preview).
