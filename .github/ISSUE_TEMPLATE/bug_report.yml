@@ -1,0 +1,44 @@
+name: Bug report
+description: Report incorrect usage data or a problem with the panel, command or tool.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use made-up data, not logs, credentials, private URLs or real account details.
+        For suspected vulnerabilities, read the [security policy](https://github.com/krotname/dsh-opencode-go-usage/blob/main/SECURITY.md) before posting.
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      description: Include the plugin and DSH versions and your operating system. Say if a version is unknown.
+    validations:
+      required: true
+  - type: input
+    id: surface
+    attributes:
+      label: Where did it happen?
+      description: Name the interface and provider type, not your account or server address.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the initial state and what you did. Include whether you requested a refresh.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Use an invented example with units where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Describe the value, stale indicator or error code. Do not paste raw output.
+    validations:
+      required: true

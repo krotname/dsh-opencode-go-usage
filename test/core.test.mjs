@@ -1533,6 +1533,53 @@ test('createUsageService coalesces shared local metricsUrl and isolates per-call
   assert.equal(resB.providers[0].meters[0].percent, 33)
 })
 
+test('Reports localize regional tags and fall back to English for unsupported languages', () => {
+  const snapshot = { providers: [{ id: 'test', ok: true, plan: 'active', meters: [{ labelKey: 'weekly', percent: 12 }] }] }
+  for (const [locale, weekly, active] of [
+    ['zh-CN', 'Měi zhōu', 'Dìngyuè yǒuxiào'],
+    ['zh-Hant', 'Měi zhōu', 'Dìngyuè yǒuxiào'],
+    ['ZH_hans_CN', 'Měi zhōu', 'Dìngyuè yǒuxiào'],
+    ['ja-JP', 'Shūkan', 'Keiyaku yūkō'],
+    ['de-AT', 'Wöchentlich', 'Abo aktiv'],
+    ['fr-FR', 'Par semaine', 'Abonnement actif'],
+    ['pt-BR', 'Semanal', 'Assinatura ativa'],
+    ['es-ES', 'Semanal', 'Suscripción activa'],
+    ['ru-RU', 'Неделя', 'подписка активна'],
+    ['en-GB', 'Weekly', 'subscription active'],
+    ['it', 'Weekly', 'subscription active'],
+    ['../zh', 'Weekly', 'subscription active'],
+  ]) {
+    const summary = formatUsageText(snapshot, { locale })
+    assert.ok(summary.includes(`${weekly}: 12%`), summary)
+    assert.ok(summary.includes(active), summary)
+  }
+})
+
+test('Pinyin and romaji cover reset clocks, quotas, local models and failures without Han or kana', () => {
+  const nowMs = Date.parse('2026-12-22T20:00:00Z')
+  const providers = [
+    { id: 'example', ok: true, balances: [{ currency: 'USD', amount: 3 }], meters: [
+      { labelKey: 'weekly', group: 'Gemini models', status: 'rate-limited', percent: 100, resetsAt: '2026-12-22T22:15:00Z' },
+      { labelKey: 'daily', percent: 5, resetsAt: '2026-12-22T20:00:00Z' },
+    ], stats: [{ id: 'monthlySpend', currency: 'USD', amount: 1 }] },
+    { id: 'local', kind: 'local', ok: true, server: { name: 'gpu1', loadedModels: ['model-1'] } },
+    { id: 'offline', ok: false, code: 'TIMEOUT', error: 'Timed out' },
+  ]
+  for (const [locale, terms] of [
+    ['zh-Hant-TW', ["Yú'é: $3.00", 'Gemini móxíng', '2 h 15 min hòu chóngzhì', 'Lìjí chóngzhì',
+      'Měi yuè zhīchū: $1.00', 'Běndì fúwùqì', 'Yǐ jiāzài de móxíng: model-1', 'jíshí xiǎngyìng']],
+    ['ja', ['Zandaka: $3.00', 'Gemini moderu', 'Ato 2 h 15 min de risetto', 'Mamonaku risetto',
+      'Gekkan riyōgaku: $1.00', 'Rōkaru sābā', 'Yomikomi-zumi no moderu: model-1', 'ōtō ga arimasen']],
+  ]) {
+    const text = formatUsageText({ providers }, { locale, nowMs, timeZone: 'UTC' })
+    for (const term of terms) assert.ok(text.includes(term), text)
+    assert.match(text, /22:15/)
+    assert.doesNotMatch(text, /\p{Script=Han}|\p{Script=Katakana}|\p{Script=Hiragana}|Timed out|undefined|\{countdown\}/u)
+  }
+  assert.equal(formatUsageText({}, { locale: 'zh' }), 'Wèi pèizhì rènhé fúwùshāng.')
+  assert.match(formatUsageText({ configuredIds: ['test'] }, { locale: 'zh' }), /Wèi zhǎodào/)
+})
+
 test('formatCountdown and formatUsageText format all provider families cleanly', () => {
   const nowMs = Date.parse('2026-12-22T20:00:00.000Z')
   assert.equal(formatCountdown('2026-12-22T22:15:00.000Z', nowMs, 'ru'), '2ч 15м')

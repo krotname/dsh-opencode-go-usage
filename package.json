@@ -1,7 +1,7 @@
 {
   "name": "@krt/dsh-opencode-go-usage",
-  "version": "2.9.0",
-  "description": "Every AI limit in sight: bilingual provider usage monitor for DeepSeek Harness with live quotas, plan labels, balances, spend limits and local GPU health for OpenCode Go, Codex, NanoGPT, RouterAI, OpenRouter credits, Antigravity, OpenAI API and private LLM servers.",
+  "version": "2.10.0",
+  "description": "Provider Usage for DeepSeek Harness: monitor AI quotas, balances, spend limits and local GPU health in the composer and model settings. Eight UI locales, no runtime dependencies.",
   "type": "module",
   "main": "index.js",
   "author": "krotname",
@@ -35,8 +35,10 @@
     "openrouter"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check lib/core.js",
-    "test": "node --test test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs"
+    "check": "node --check index.js && node --check client.js && node --check lib/core.js && node scripts/locales.mjs",
+    "test": "node --test test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs",
+    "locales:sync": "node scripts/locales.mjs --write",
+    "spec:validate": "openspec validate --all --strict --no-interactive --concurrency 1"
   },
   "exports": {
     ".": "./index.js",
@@ -52,7 +54,7 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "README.en.md",
+    "README.ru.md",
     "RUNBOOK.md",
     "LICENSE"
   ],

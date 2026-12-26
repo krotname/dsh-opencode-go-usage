@@ -39,5 +39,5 @@
 Спокойно, конкретно, без превосходных степеней и непроверяемых обещаний. Не говорить «любой провайдер», «навсегда», «100% защита». Явно различать реальный снимок и синтетическую иллюстрацию.
 
 - **10 сек, RU:** Все лимиты ИИ перед глазами: квоты, балансы, расходы и локальные GPU в одной спокойной строке DeepSeek Harness.
-- **30 сек, EN:** Provider Usage is a DeepSeek Harness plugin that watches quotas, reset timers, balances, spend limits and local GPU health across seven provider kinds. Exhausted providers keep credits visible; temporary failures keep the last good numbers. Open source, bilingual, Host-only secrets.
+- **30 сек, EN:** Provider Usage is a DeepSeek Harness plugin that watches quotas, reset timers, balances, spend limits and local GPU health across cloud and local providers. Exhausted providers keep credits visible; temporary failures keep the last good numbers. Open source, eight UI languages, Host-only secrets.
 - **30 сек, RU:** Provider Usage — плагин для DeepSeek Harness: квоты, таймеры сброса, балансы, лимиты расходов и локальные GPU для семи типов источников. Исчерпанный провайдер сохраняет кредиты, сбой API — последние цифры. Открытый код, RU/EN, секреты на хосте.

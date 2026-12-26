@@ -1,0 +1,21 @@
+name: Question
+description: Ask about setup, usage readings or supported providers.
+title: "[Question]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use made-up data, not logs, credentials, private URLs or real account details.
+        For suspected vulnerabilities, read the [security policy](https://github.com/krotname/dsh-opencode-go-usage/blob/main/SECURITY.md) before posting.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: For a private contact request, ask for the channel only. Do not describe the incident.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context for a usage question
+      description: For ordinary questions, include plugin and DSH versions, the provider type and what you have tried.

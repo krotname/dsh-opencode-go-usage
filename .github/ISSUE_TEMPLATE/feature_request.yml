@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a provider, a new reading or a change to the interface.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use made-up data, not logs, credentials, private URLs or real account details.
+        For suspected vulnerabilities, read the [security policy](https://github.com/krotname/dsh-opencode-go-usage/blob/main/SECURITY.md) before posting.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Which decision is hard to make with the current information?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: Give a before and after example using invented values. Specify the interface and units.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Data source and permissions
+      description: For a new integration, link public API documentation and describe any required permissions. Do not include keys or private addresses.

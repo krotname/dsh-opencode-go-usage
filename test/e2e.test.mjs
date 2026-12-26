@@ -415,7 +415,8 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
   const iconSvg = await fsp.readFile(path.join(ROOT_DIR, 'icon.svg'), 'utf8')
   assert.match(iconSvg, /^<svg\b/)
   assert.ok(Buffer.byteLength(iconSvg, 'utf8') <= 256 * 1024)
-  for (const locFile of ['locale/en.json', 'locale/ru.json']) {
+  const locales = ['en', 'ru', 'de', 'es', 'fr', 'pt', 'ja', 'zh'].map(id => `locale/${id}.json`)
+  for (const locFile of locales) {
     const loc = JSON.parse(await fsp.readFile(path.join(ROOT_DIR, locFile), 'utf8'))
     assert.ok(typeof loc.meta?.title === 'string' && loc.meta.title.length > 0)
     assert.ok(typeof loc.meta?.description === 'string' && loc.meta.description.length > 20)
@@ -438,7 +439,7 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
         })
     const packInfo = JSON.parse(stdout)[0]
     const packedPaths = new Set(packInfo.files.map((f) => f.path))
-    for (const required of ['package.json', 'index.js', 'client.js', 'lib/core.js', 'cordis.patch.yml', 'icon.svg', 'locale/en.json', 'locale/ru.json', 'README.md', 'LICENSE']) {
+    for (const required of ['package.json', 'index.js', 'client.js', 'lib/core.js', 'cordis.patch.yml', 'icon.svg', ...locales, 'README.md', 'LICENSE']) {
       assert.ok(packedPaths.has(required), `tarball must include ${required}`)
     }
     for (const forbiddenPrefix of ['test/', '.git/', '.github/']) {

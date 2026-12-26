@@ -23,7 +23,9 @@ import {
   USER_AGENT,
   createUsageService,
   discoverProviders,
+  formatProviderNotFound,
   formatUsageText,
+  reportLanguage,
   redactSecret,
 } from './lib/core.js'
 
@@ -81,7 +83,7 @@ function normalizeLocaleCode(value) {
   if (typeof value !== 'string') return null
   const trimmed = value.trim().toLowerCase()
   if (!trimmed || trimmed === 'auto') return null
-  return trimmed.startsWith('ru') ? 'ru' : 'en'
+  return reportLanguage(trimmed)
 }
 
 function resolveHostLocale(ctx, config) {
@@ -117,8 +119,7 @@ function resolveHostLocale(ctx, config) {
   }
 
   try {
-    const sys = Intl.DateTimeFormat().resolvedOptions().locale
-    if (typeof sys === 'string' && sys.toLowerCase().startsWith('ru')) return 'ru'
+    return reportLanguage(Intl.DateTimeFormat().resolvedOptions().locale)
   } catch { /* default en */ }
   return 'en'
 }
@@ -806,12 +807,9 @@ export function apply(ctx, rawConfig = {}) {
           signal: invocation.signal,
         })
         if (providerId && snapshot.providers.length === 0) {
-          const ru = locale === 'ru'
           return {
             kind: 'error',
-            text: ru
-              ? `Провайдер «${providerId}» не найден. Настроены: ${snapshot.configuredIds.join(', ') || 'нет'}.`
-              : `Provider "${providerId}" not found. Configured: ${snapshot.configuredIds.join(', ') || 'none'}.`,
+            text: formatProviderNotFound(providerId, snapshot.configuredIds, locale),
           }
         }
         return {
