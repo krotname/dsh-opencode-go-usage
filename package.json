@@ -36,7 +36,7 @@
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check lib/core.js && node scripts/locales.mjs",
-    "test": "node --test test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs",
+    "test": "node --test test/change-evidence.test.mjs test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs",
     "locales:sync": "node scripts/locales.mjs --write",
     "spec:validate": "openspec validate --all --strict --no-interactive --concurrency 1"
   },

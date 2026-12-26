@@ -19,4 +19,6 @@ From the repository root, with the OpenSpec CLI available:
 openspec validate --all --strict --no-interactive
 ```
 
+CI uses OpenSpec 2.0.0 on Node.js 22.12+ and runs `node scripts/change-evidence.mjs <base-sha>` on pull requests. Changes to runtime JS or the Cordis patch must include a test and a capability spec or delta. File presence does not prove that the scenario is adequately tested.
+
 Validation checks document structure. Run the plugin tests separately to verify behavior.

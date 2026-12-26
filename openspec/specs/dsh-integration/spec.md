@@ -80,6 +80,11 @@ The client SHALL follow the active DSH locale without reloading and SHALL use th
 - **WHEN** DSH switches from English to `pt-BR`
 - **THEN** the accessible title, quota labels and time units use Portuguese without another provider request
 
+#### Scenario: Diagnostic language follows the active panel
+
+- **WHEN** a provider returns an error with a known code and the user changes language
+- **THEN** translated messages and their tooltips use the new language and preserve the applicable HTTP status
+
 #### Scenario: Unsupported active language
 
 - **WHEN** DSH explicitly selects an unknown language but the browser prefers Russian

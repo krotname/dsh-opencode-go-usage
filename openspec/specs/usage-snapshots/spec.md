@@ -55,6 +55,11 @@ After a failed refresh with a usable prior reading, the service SHALL preserve t
 - **WHEN** a local provider previously returned server metrics and now reports `serverError` without a server reading
 - **THEN** the previous server reading is marked stale rather than replaced with zero utilization
 
+#### Scenario: Failed refresh retains values, not a success status
+
+- **WHEN** an HTTP 200 reading is followed by a failed refresh with HTTP 503
+- **THEN** the stale result retains the earlier readings but reports status 503 for the failed refresh
+
 ### Requirement: Invalidate data on identity changes
 
 The service SHALL discard cached and last successful readings on credential or settings updates and prevent pre-update work from repopulating those caches.
