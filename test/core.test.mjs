@@ -165,6 +165,41 @@ test('LiteLLM inference-only routes report a distinct model count, never a fabri
   assert.equal(malformed.code, 'INVALID_RESPONSE')
 })
 
+test('An explicit local override preserves metrics discovery for custom DNS, unlike a public LiteLLM endpoint', () => {
+  const profile = { baseURL: 'https://gpu.corp.example:8000/v1' }
+  const providers = discoverProviders({ custom: profile, litellm: profile }, { providerKinds: { custom: 'local' } })
+  assert.equal(providers.find(p => p.id === 'custom').metricsUrl, 'http://gpu.corp.example:9100/metrics')
+  assert.equal(providers.find(p => p.id === 'litellm').metricsUrl, null)
+})
+
+test('LiteLLM preserves previous GPU and RAM readings through simultaneous failures, then recovers', async () => {
+  let failed = false
+  const service = createUsageService({
+    discover: () => [{ ...lite, metricsUrl: 'http://monitor.lan/metrics' }],
+    resolveCredential: async () => 'test-token', config: { minRefreshGapMs: 0 },
+    fetchImpl: async url => {
+      if (failed) return jsonResponse('unavailable', 503)
+      if (url.endsWith('/metrics')) return jsonResponse(liteMetrics + '\nblack_gpu_utilization_percent{gpu="0"} 31')
+      return jsonResponse({ info: { spend: 2, max_budget: 4 } })
+    },
+  })
+  const read = async () => (await service.getSnapshot({ refresh: true })).providers[0]
+  const first = await read()
+  assert.equal(first.server.gpus[0].utilizationPercent, 31)
+  failed = true
+  const stale = await read()
+  assert.equal(stale.stale, true)
+  assert.equal(stale.statusCode, 503)
+  assert.equal(stale.fetchedAt, first.fetchedAt)
+  assert.deepEqual(stale.server, first.server)
+  assert.ok(stale.serverError)
+  assert.deepEqual(stale.stats, first.stats)
+  failed = false
+  const fresh = await read()
+  assert.ok(!fresh.stale && !fresh.serverError)
+  assert.equal(fresh.server.ram.percent, 40)
+})
+
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go/openai/v1'), true)
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go'), true)
