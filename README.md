@@ -12,9 +12,11 @@ See how much quota is left, when it resets and what you have spent without leavi
 
 *Illustrative data. The plugin reads usage, not prompts or model responses.*
 
-**Requires** DeepSeek Harness `^0.3.0-rc.4` and Node.js 20+. No runtime npm dependencies.
+**Requires** DeepSeek Harness `>=0.3.0-rc.4 <1.0.0-0` and Node.js 20+. No runtime npm dependencies.
 
 Package `@krt/dsh-opencode-go-usage`, plugin row `opencode-go-usage` and legacy aliases keep their original names for compatibility.
+
+**Upgrading DSH?** Version 2.10.1 fixes the 0.4.0-rc.1 startup refusal. Later 0.x releases, including prereleases, are allowed by version, not guaranteed API-compatible. If the indicator disappears, check the installed bundle version and source in Plugins. For linked checkouts, update that checkout, not just a separate clone. Reapply the bundle and verify `/provider-usage`.
 
 ## Install
 

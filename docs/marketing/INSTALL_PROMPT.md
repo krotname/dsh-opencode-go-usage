@@ -61,7 +61,7 @@ metrics URL.
 
 | Симптом | Что проверить |
 | --- | --- |
-| Плагин не ставится | DSH `^0.3.0-rc.4`, Node.js 20+; актуальный синтаксис `dsh plugin --help` |
+| Плагин не ставится | DSH `>=0.3.0-rc.4 <1.0.0-0`, Node.js 20+; актуальный синтаксис `dsh plugin --help` |
 | Нет индикатора или строки плагина | Профиль DSH и включённую строку `opencode-go-usage`; нет ли второго экземпляра |
 | Провайдер не определился | Провайдер настроен в `llm-pi-ai`; при необходимости `providers`, `providerKinds` |
 | OpenAI API без данных | Admin API-ключ с правом `api.usage.read` в `openaiAdminKeyEnv`/`openaiAdminKeyEnvs` |

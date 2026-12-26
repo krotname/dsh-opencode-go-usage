@@ -6,6 +6,20 @@ Expose the same usage service through the DSH web client, agent tools and slash 
 
 ## Requirements
 
+### Requirement: Remain discoverable across DSH 0.x upgrades
+
+The bundle SHALL declare a minimum DSH version of 0.3.0-rc.4 and accept subsequent 0.x versions, including prereleases, without an exemption. This is a loader policy, not a guarantee about future APIs.
+
+#### Scenario: Upgrade a linked bundle to DSH 0.4.0-rc.1
+
+- **WHEN** the host evaluates the installed manifest with no version exemptions
+- **THEN** the bundle is admitted and its host and client can register their existing entry points
+
+#### Scenario: Host is outside the supported interval
+
+- **WHEN** DSH evaluates the bundle for 0.3.0-rc.3 or 1.0.0-alpha.1
+- **THEN** the compatibility check rejects the bundle
+
 ### Requirement: Authorize web requests before reading usage
 
 The host SHALL register `/api/provider-usage` and `/api/opencode-go-usage` as authenticated routes, require an owner principal and reject cross-site requests.
