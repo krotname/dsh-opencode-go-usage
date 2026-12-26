@@ -111,6 +111,8 @@ Local metrics support NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) and `n
 
 The host uses the existing key from the provider’s `apiKeyEnv` as a Bearer token. Do not supply a master key. It sends `GET /key/info` without query parameters to the same proxy, removing a trailing `/v1` but keeping any path prefix. For example, `https://proxy.example/team/v1` becomes `https://proxy.example/team/key/info`. Only HTTPS or local HTTP is allowed; redirects are not followed.
 
+If the proxy hides `/key/info` with HTTP 404, the plugin counts distinct models from `/v1/models` on the same proxy. It reports the key budget as unavailable, not unlimited. This is the catalog visible to the key, not a list of loaded GPU models.
+
 To add server metrics, use `localMetricsUrls` with the same provider ID. If the key is missing or the proxy denies access, the panel shows the error alongside any available metrics. A metrics failure does not erase key usage.
 
 </details>

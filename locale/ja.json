@@ -96,6 +96,8 @@
     "shortImage": "mai",
     "shortHour": "h",
     "shortMinute": "min",
-    "shortCredits": "cr"
+    "shortCredits": "cr",
+    "modelCount": "Riyō kanō na moderu",
+    "keyBudgetUnavailable": "Kī no yosan o shutoku dekimasen"
   }
 }

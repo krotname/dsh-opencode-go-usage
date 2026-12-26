@@ -1068,6 +1068,18 @@ async function openLiteDock(h) {
   return dock
 }
 
+test('LiteLLM inference-only panel shows model count with GPUs and no fabricated quota', async () => {
+  const h = makeHarness({ response: liteSnapshot({ meters: [], stats: [
+    { id: 'modelCount', count: 4 }, { id: 'keyBudgetUnavailable', flag: true },
+  ] }) })
+  try {
+    const tree = h.renderTree(await openLiteDock(h))
+    assert.match(collectText(findButton(tree)), /Available models: 4.*2×GPU/)
+    assert.match(collectText(tree), /Key budget unavailable/)
+    assert.doesNotMatch(collectText(tree), /No key budget cap|Key spend/)
+  } finally { h.cleanup() }
+})
+
 test('LiteLLM shows key budget, reset, rate caps and both GPUs in the dock and settings', async () => {
   const h = makeHarness({ response: liteSnapshot(), innerWidth: 390 })
   try {

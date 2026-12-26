@@ -96,6 +96,8 @@
     "shortImage": "Bild",
     "shortHour": "h",
     "shortMinute": "min",
-    "shortCredits": "Cr"
+    "shortCredits": "Cr",
+    "modelCount": "Verfügbare Modelle",
+    "keyBudgetUnavailable": "Schlüsselbudget nicht verfügbar"
   }
 }
