@@ -605,7 +605,7 @@ function buildToolDefinition(service, { toolName, description, getLocale }) {
       properties: {
         provider: {
           type: 'string',
-          description: 'Optional provider id from your llm-pi-ai configuration (for example an OpenCode, NanoGPT, OpenAI Codex, RouterAI, OpenRouter, Antigravity, OpenAI API or local provider). Omit to query every configured provider.',
+          description: 'Optional provider id from your llm-pi-ai configuration (for example an OpenCode, NanoGPT, OpenAI Codex, RouterAI, OpenRouter, LiteLLM, Antigravity, OpenAI API or local provider). Omit to query every configured provider.',
         },
         refresh: {
           type: 'boolean',
@@ -777,7 +777,7 @@ export function apply(ctx, rawConfig = {}) {
     toolsCtx.effect(() => {
       const d1 = toolsCtx.tools.register(buildToolDefinition(service, {
         toolName: 'provider_usage',
-        description: 'Read live quota windows, subscription plan labels, balances, monthly spend limits, and optional local GPU/server metrics from every configured llm-pi-ai provider: OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, OpenRouter credits, Antigravity/Cloud Code (Gemini + Claude/GPT windows, Google AI Pro / Ultra tiers), OpenAI API, and local servers.',
+        description: 'Read live quota windows, subscription plan labels, balances, monthly spend limits, and optional local GPU/server metrics from every configured llm-pi-ai provider: OpenCode Go (Go / Go Plus / Go Teams), NanoGPT, OpenAI Codex, RouterAI, OpenRouter credits, LiteLLM virtual key spend, budget and rate limits, Antigravity/Cloud Code (Gemini + Claude/GPT windows, Google AI Pro / Ultra tiers), OpenAI API, and local servers.',
         getLocale,
       }))
       const d2 = toolsCtx.tools.register(buildToolDefinition(service, {

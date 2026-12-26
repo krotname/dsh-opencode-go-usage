@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.0 — 2026-12-26
+
+- Read LiteLLM virtual key spend, budget, overage, reset time, RPM/TPM caps and blocked status from the configured proxy. No management key is needed.
+- Keep local server metrics visible even when the key lookup fails. Never pass the inference key to the metrics exporter.
+- Detect `litellm` and `litellm-*` providers or set `providerKinds` explicitly. Choose `local` for metrics only.
+
 ## 2.10.1 — 2026-12-26
 
 - Fix a startup compatibility check that hid the entire bundle on DeepSeek Harness 0.4.0-rc.1. Keep the existing minimum and admit later 0.x releases without exemptions.

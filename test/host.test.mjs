@@ -961,6 +961,84 @@ test('Host plugin merges standalone provider rows alongside the settings provide
   }
 })
 
+test('LiteLLM reports a rejected key alongside server metrics, then recovers the key budget without leaking credentials', async () => {
+  const key = 'synthetic-proxy-credential'
+  const privateMarker = 'private-upstream-metadata'
+  const resetsAt = new Date(Date.now() + 86_400_000).toISOString()
+  const origin = 'http://127.0.0.1:18102'
+  const metricsUrl = 'http://127.0.0.1:19102/metrics'
+  let rejected = true
+  const calls = []
+  const h = createHostHarness({
+    locale: 'en',
+    providers: { proxy: { displayName: 'Test gateway', apiKeyEnv: 'PROXY_KEY', baseURL: `${origin}/v1` } },
+    refs: { PROXY_KEY: key },
+    config: { providerKinds: { proxy: 'litellm' }, localMetricsUrls: { proxy: metricsUrl }, minRefreshGapMs: 0 },
+    fetchImpl: async (url, init) => {
+      const auth = new Headers(init.headers).get('authorization')
+      if (String(url) === metricsUrl && auth === null) {
+        calls.push('metrics')
+        return jsonResponse(SAMPLE_LOCAL_METRICS)
+      }
+      if (String(url) !== `${origin}/key/info` || init.method !== 'GET' || auth !== `Bearer ${key}`) {
+        calls.push('unexpected request')
+        return jsonResponse({}, 400)
+      }
+      calls.push('key')
+      if (rejected) return jsonResponse({ error: { message: `${privateMarker} ${key}` } }, 401)
+      return jsonResponse({ info: {
+        spend: 1.25, max_budget: 5, budget_reset_at: resetsAt, rpm_limit: 50, tpm_limit: 2000, blocked: false,
+        token: key, metadata: { owner: privateMarker },
+      } })
+    },
+  })
+  try {
+    const tool = h.tools.get('provider_usage')
+    const read = async () => {
+      const out = await tool.execute({ provider: 'proxy', refresh: true }, {})
+      const serialized = JSON.stringify(out)
+      assert.equal(serialized.includes(key), false)
+      assert.equal(serialized.includes(privateMarker), false)
+      assert.deepEqual(calls.splice(0).sort(), ['key', 'metrics'])
+      assert.equal(out.providers.length, 1)
+      const [item] = out.providers
+      assert.equal(item.kind, 'litellm')
+      assert.equal(item.server?.name, 'gpu-node-1')
+      assert.match(out.summary, /gpu-node-1/)
+      assert.doesNotMatch(out.summary, /monthly/i)
+      return { item, summary: out.summary }
+    }
+    const failed = await read()
+    assert.equal(failed.item.ok, false)
+    assert.equal(failed.item.code, 'UNAUTHORIZED')
+    assert.match(failed.summary, /UNAUTHORIZED|HTTP 401/)
+
+    rejected = false
+    const { item, summary } = await read()
+    assert.equal(item.ok, true)
+    assert.equal(item.code, undefined)
+    assert.deepEqual(item.meters, [
+      { id: 'litellm-budget', labelKey: 'keyBudget', percent: 25, status: 'ok', resetsAt },
+    ])
+    assert.deepEqual(Object.fromEntries(item.stats.map(({ id, ...value }) => [id, value])), {
+      keySpend: { amount: 1.25, currency: 'USD' },
+      keyBudget: { amount: 5, currency: 'USD' },
+      keyRemaining: { amount: 3.75, currency: 'USD' },
+      rpmLimit: { count: 50 },
+      tpmLimit: { count: 2000 },
+    })
+    assert.match(summary, /25%/)
+    assert.ok(summary.includes('Key spend: $1.25'))
+    assert.ok(summary.includes('Key budget: $5.00'))
+    assert.ok(summary.includes('Budget left: $3.75'))
+    assert.ok(summary.includes('RPM limit: 50'))
+    assert.ok(summary.includes('TPM limit: 2000'))
+    assert.doesNotMatch(summary, /UNAUTHORIZED|HTTP 401/)
+  } finally {
+    h.cleanup()
+  }
+})
+
 test('Host plugin reads OpenRouter credits with the configured management key', async () => {
   const providers = {
     openrouter: { displayName: 'OpenRouter', apiKeyEnv: 'OPENROUTER_API_KEY', baseURL: 'https://openrouter.ai/api/v1' },

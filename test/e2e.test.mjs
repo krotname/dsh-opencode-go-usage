@@ -222,7 +222,9 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
 }
 
 test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stale-while-error, oversized guard, and recovery', async () => {
+  const proxyKey = 'synthetic-loopback-credential'
   const state = {
+    proxyHits: 0,
     opencodePercent: 22,
     opencodeMode: 'ok', // 'ok' | '503' | 'oversized'
     metricsMode: 'ok',  // 'ok' | '503' | 'oversized'
@@ -231,6 +233,18 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
   }
 
   const upstream = await listenServer((req, res) => {
+    if (req.url === '/key/info' && req.method === 'GET') {
+      if (req.headers.authorization !== `Bearer ${proxyKey}`) {
+        res.writeHead(401); res.end(); return
+      }
+      state.proxyHits += 1
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ info: {
+        spend: state.proxyHits === 1 ? 1 : 1.25, max_budget: 5, budget_reset_at: new Date(Date.now() + 86_400_000).toISOString(),
+        rpm_limit: 50, tpm_limit: 2000, blocked: false, token: proxyKey,
+      } }))
+      return
+    }
     if (req.url === '/opencode/usage') {
       if (state.opencodeMode === '503') { res.writeHead(503); res.end('down'); return }
       if (state.opencodeMode === 'oversized') {
@@ -294,10 +308,11 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
   const providers = {
     'opencode-go': { displayName: 'OpenCode subscription', apiKeyEnv: 'OC_KEY', baseURL: 'https://opencode.ai/inference/go/openai/v1' },
     'openai-api': { displayName: 'OpenAI API', apiKeyEnv: 'OA_KEY', baseURL: `${upstream.url}/openai/v1` },
+    litellm: { displayName: 'LiteLLM', apiKeyEnv: 'PROXY_KEY', baseURL: `${upstream.url}/v1` },
     'local-a': { displayName: 'Local A', baseURL: 'http://127.0.0.1:18100/v1' },
     'local-b': { displayName: 'Local B', baseURL: 'http://127.0.0.1:18101/v1' },
   }
-  const refs = { OC_KEY: 'sk-oc-e2e-secret', OA_KEY: 'sk-oa-e2e-secret', OPENAI_ADMIN_API_KEY: 'sk-admin-e2e-secret' }
+  const refs = { PROXY_KEY: proxyKey, OC_KEY: 'sk-oc-e2e-secret', OA_KEY: 'sk-oa-e2e-secret', OPENAI_ADMIN_API_KEY: 'sk-admin-e2e-secret' }
   const hostCtx = {
     get(name) {
       if (name === 'settings') return { describe: () => [{ ns: 'llm-pi-ai', value: { providers } }, { ns: 'locale', value: { preference: 'en' } }] }
@@ -356,11 +371,24 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     await client.waitFor(pill, (text) => text.includes('5h 22%'))
     // Both local-a and local-b shared 1 metrics HTTP fetch!
     assert.equal(state.metricsHits, 1)
+    assert.equal(state.proxyHits, 1)
 
     // Open popover and verify live rendered data from all upstream stubs.
     const btn = client.findAll(pill, (e) => e.type === 'button' && e.props['aria-haspopup'] === 'dialog')[0]
     btn.props.onClick()
-    const popoverText = await client.waitFor(pill, (text) => text.includes('e2e-gpu-node') && text.includes('Left to limit: $279.50'))
+    const popoverText = await client.waitFor(pill, (text) => text.includes('Key spend: $1.25') && text.includes('e2e-gpu-node') && text.includes('Left to limit: $279.50'))
+    const proxyResponse = await fetch(`${hostServer.url}/api/provider-usage?provider=litellm`)
+    assert.equal(proxyResponse.status, 200)
+    const proxySnapshot = await proxyResponse.json()
+    assert.equal(JSON.stringify(proxySnapshot).includes(proxyKey), false)
+    assert.equal(proxySnapshot.providers.length, 1)
+    assert.equal(proxySnapshot.providers[0].kind, 'litellm')
+    assert.equal(proxySnapshot.providers[0].meters[0].percent, 25)
+    assert.equal(proxySnapshot.providers[0].cached, true)
+    assert.equal(state.proxyHits, 2)
+    assert.match(popoverText, /Key spend: \$1\.25/)
+    assert.match(popoverText, /Budget left: \$3\.75/)
+    assert.equal(popoverText.includes(proxyKey), false)
     assert.match(popoverText, /RTX 4090/)
     assert.match(popoverText, /RAM 16 \/ 64 GiB \(25%\)/)
     assert.match(popoverText, /Monthly spend: \$120\.50/)

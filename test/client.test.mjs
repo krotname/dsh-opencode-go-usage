@@ -1039,6 +1039,124 @@ test('Stale provider data stays visible with hollow dot, stale chip, and localiz
   }
 })
 
+function liteSnapshot(overrides = {}) {
+  const provider = {
+    id: 'gateway', displayName: 'LiteLLM', kind: 'litellm', ok: true, fetchedAt: isoFuture,
+    server: SAMPLE_SERVER, balances: [],
+    meters: [{ id: 'litellm-budget', labelKey: 'keyBudget', percent: 25, status: 'ok', resetsAt: isoFuture }],
+    stats: [
+      { id: 'keySpend', amount: 2.5, currency: 'USD' },
+      { id: 'keyBudget', amount: 10, currency: 'USD' },
+      { id: 'keyRemaining', amount: 7.5, currency: 'USD' },
+      { id: 'rpmLimit', count: 30 },
+      { id: 'tpmLimit', count: 120000 },
+    ],
+    ...overrides,
+  }
+  return { ok: true, fetchedAt: isoFuture, configuredIds: [provider.id], providers: [provider] }
+}
+
+async function openLiteDock(h) {
+  const dock = h.mount('conversation.composer.dock', dockProps({
+    projection: { lastUsed: null, next: { provider: 'gateway', model: 'm' } },
+  }))
+  await h.settle(dock)
+  findButton(h.renderTree(dock)).props.onClick()
+  await h.settle(dock)
+  dock.render()
+  await h.settle(dock)
+  return dock
+}
+
+test('LiteLLM shows key budget, reset, rate caps and both GPUs in the dock and settings', async () => {
+  const h = makeHarness({ response: liteSnapshot(), innerWidth: 390 })
+  try {
+    const dock = await openLiteDock(h)
+    const card = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true, keyConfigured: true })
+    await h.settle(card)
+    const button = findButton(h.renderTree(dock))
+    assert.match(collectText(button), /LiteLLM.*Left \$7\.50.*2×GPU 7%/)
+    assert.match(button.props.title, /Key budget: 25%.*2×GPU 7%.*VRAM/)
+    for (const view of [dock, card]) {
+      const tree = h.renderTree(view)
+      const text = collectText(tree)
+      assert.match(text, /Key spend: \$2\.50/)
+      assert.match(text, /Key budget: \$10\.00/)
+      assert.match(text, /Budget left: \$7\.50/)
+      assert.match(text, /RPM limit: 30.*TPM limit: 120,000/)
+      assert.doesNotMatch(text, /monthly|keyBudget|no quota/i)
+      assert.match(collectText(byClass(tree, 'ocg-meter')), /Key budget.*25%.*resets in/)
+      assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+    }
+    h.setLocale('ru')
+    await h.settle(dock)
+    const ru = h.renderTree(dock)
+    assert.match(collectText(findButton(ru)), /До лимита 7,50/)
+    assert.match(collectText(ru), /Бюджет ключа.*Расход по ключу.*Остаток бюджета.*Лимит RPM.*Лимит TPM/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Exhausted LiteLLM keys keep the server and overage visible', async () => {
+  const response = liteSnapshot({
+    meters: [{ id: 'litellm-budget', labelKey: 'keyBudget', percent: 100, status: 'rate-limited' }],
+    stats: [{ id: 'keyOverage', amount: 1.25, currency: 'USD' }],
+  })
+  const h = makeHarness({ response })
+  try {
+    const tree = h.renderTree(await openLiteDock(h))
+    assert.match(collectText(findButton(tree)), /Over limit \$1\.25.*2×GPU/)
+    assert.match(collectText(byClass(tree, 'ocg-stat-danger')), /Budget overage: \$1\.25/)
+    assert.equal(byClass(tree, 'ocg-provider-compact').length, 0)
+    assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('LiteLLM keeps key and server failures independent through refresh and recovery', async () => {
+  let response = liteSnapshot()
+  const h = makeHarness({ response: () => response })
+  try {
+    const dock = await openLiteDock(h)
+    const card = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true, keyConfigured: false })
+    await h.settle(card)
+    const refresh = async (overrides) => {
+      response = liteSnapshot({ meters: [], stats: [], ...overrides })
+      byClass(h.renderTree(card), 'ocg-btn')[0].props.onClick()
+      await h.settle(card)
+      await h.settle(dock)
+      return h.renderTree(dock)
+    }
+    let tree = await refresh({ ok: false, code: 'NO_PERMISSION', error: 'internal detail' })
+    assert.match(findButton(tree).props.title, /lacks permission.*2×GPU/)
+    for (const view of [tree, h.renderTree(card)]) {
+      assert.match(collectText(view), /lacks permission/)
+      assert.doesNotMatch(collectText(view), /internal detail|Key spend|Budget left|no quota/)
+      assert.equal(byClass(view, 'ocg-gpu').length, 2)
+    }
+    tree = await refresh({ server: undefined, serverError: 'internal detail', stats: [
+      { id: 'keySpend', amount: 0, currency: 'USD' }, { id: 'keyUnlimited', flag: true },
+    ] })
+    assert.match(collectText(findButton(tree)), /Key spend \$0\.00/)
+    assert.match(collectText(tree), /No key budget cap.*Server metrics unavailable/)
+    assert.doesNotMatch(collectText(tree), /internal detail|lacks permission|GPU/)
+    assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
+    tree = await refresh({ stats: [{ id: 'keyBlocked', flag: true }, { id: 'keyUnlimited', flag: true }] })
+    assert.match(collectText(findButton(tree)), /Key blocked.*2×GPU/)
+    assert.equal(byClass(tree, 'ocg-dot-err').length, 1)
+    assert.match(collectText(byClass(tree, 'ocg-stat-danger')), /Key blocked/)
+    assert.doesNotMatch(collectText(tree), /Server metrics unavailable/)
+    tree = await refresh({ stats: [{ id: 'keyRemaining', amount: null, currency: 'USD' }, { id: 'keyUnlimited', flag: true }] })
+    assert.match(collectText(findButton(tree)), /No key budget cap.*2×GPU/)
+    assert.doesNotMatch(collectText(tree), /Key blocked|Budget left|\$0\.00/)
+    assert.equal(byClass(tree, 'ocg-dot-err').length, 0)
+  } finally {
+    h.cleanup()
+  }
+})
+
 test('Local provider deadline error is shown as timeout, not as a quota-free server', async () => {
   const snap = makeSnapshot()
   const local = snap.providers.find((p) => p.id === 'local-llm-lan')
