@@ -927,7 +927,7 @@ test('Host plugin reads OpenRouter credits with the configured management key', 
   const fetchImpl = async (url, init) => {
     calls.push([String(url), init.headers.Authorization])
     if (String(url) === 'https://openrouter.ai/api/v1/credits') return jsonResponse({ data: { total_credits: 20, total_usage: 17.533960975 } })
-    if (String(url) === 'https://openrouter.ai/api/v1/key') return jsonResponse({ data: { usage: 0, limit: null, limit_reset: null } })
+    if (String(url) === 'https://openrouter.ai/api/v1/key') return jsonResponse({ data: { usage: 90, limit: 10, limit_remaining: 8, limit_reset: 'weekly' } })
     throw new Error('unexpected fetch ' + url)
   }
   const h = createHostHarness({
@@ -944,6 +944,7 @@ test('Host plugin reads OpenRouter credits with the configured management key', 
     assert.equal(item.ok, true)
     assert.equal(item.balances[0].currency, 'USD')
     assert.equal(item.balances[0].amount, 20 - 17.533960975)
+    assert.equal(item.meters[0].percent, 20)
     assert.match(out.summary, /OpenRouter \(openrouter\)/)
     assert.match(out.summary, /Куплено кредитов: \$20\.00/)
     assert.match(out.summary, /Израсходовано кредитов: \$17\.53/)

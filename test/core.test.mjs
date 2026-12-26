@@ -565,6 +565,41 @@ test('queryOpenRouter reports account credits and separates the management key f
   assert.equal(missing.code, 'MISSING_CREDENTIAL')
 })
 
+async function openRouterSnapshot(data) {
+  return queryOpenRouter({ id: 'openrouter', kind: 'openrouter', displayName: 'OpenRouter' }, {
+    apiKey: 'test-key',
+    fetchImpl: async (url) => jsonResponse({ data: url.endsWith('/credits')
+      ? { total_credits: 10, total_usage: 11.25 } : data }),
+  })
+}
+
+test('OpenRouter preserves negative account credit independently of the key cap', async () => {
+  const result = await openRouterSnapshot({ limit: null })
+  assert.equal(result.balances[0].amount, -1.25)
+})
+
+test('OpenRouter honors remaining credit and active windows, not lifetime usage', async () => {
+  for (const [data, expected] of [
+    [{ limit: 500, limit_reset: 'weekly', limit_remaining: 406.5434, usage: 420.01 }, 19],
+    [{ limit_reset: 'daily', usage_daily: 2, usage: 80 }, 20],
+    [{ limit_reset: 'weekly', usage_weekly: 4, usage: 80 }, 40],
+    [{ limit_reset: 'monthly', usage_monthly: 3, include_byok_in_limit: true, byok_usage_monthly: 2 }, 50],
+    [{ limit_remaining: '0', usage: 1 }, 100],
+    [{ usage: 2 }, 20],
+    [{ limit_reset: 'daily', usage: 50 }, undefined],
+    [{}, undefined],
+  ]) {
+    const result = await openRouterSnapshot({ limit: 10, ...data })
+    assert.equal(result.meters[0]?.percent, expected, JSON.stringify(data))
+  }
+})
+
+test('OpenRouter does not signal exhaustion while credit remains', async () => {
+  const result = await openRouterSnapshot({ limit: 10, usage: 9.99, limit_remaining: 0.01 })
+  assert.equal(result.meters[0].percent, 99)
+  assert.equal(result.meters[0].status, 'ok')
+})
+
 test('queryOpenRouter maps a per-key spend cap and reports invalid or unauthorized responses', async () => {
   const provider = {
     id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter',
@@ -572,7 +607,7 @@ test('queryOpenRouter maps a per-key spend cap and reports invalid or unauthoriz
   }
   const cappedFetch = async (url) => {
     if (url.endsWith('/credits')) return jsonResponse({ data: { total_credits: 20, total_usage: 17.5 } })
-    return jsonResponse({ data: { usage: 5, limit: 20, limit_reset: 'monthly' } })
+    return jsonResponse({ data: { usage_monthly: 5, limit: 20, limit_reset: 'monthly' } })
   }
   const capped = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: cappedFetch })
   assert.equal(capped.ok, true)
@@ -582,7 +617,7 @@ test('queryOpenRouter maps a per-key spend cap and reports invalid or unauthoriz
 
   const dailyFetch = async (url) => {
     if (url.endsWith('/credits')) return jsonResponse({ data: { total_credits: 5, total_usage: 1 } })
-    return jsonResponse({ data: { usage: 1, limit: 4, limit_reset: 'daily' } })
+    return jsonResponse({ data: { usage_daily: 1, limit: 4, limit_reset: 'daily' } })
   }
   const daily = await queryOpenRouter(provider, { apiKey: 'sk-or-api', fetchImpl: dailyFetch })
   assert.equal(daily.meters[0].labelKey, 'daily')
