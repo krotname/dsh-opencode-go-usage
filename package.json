@@ -1,6 +1,6 @@
 {
   "name": "@krt/dsh-opencode-go-usage",
-  "version": "2.11.0",
+  "version": "2.11.1",
   "description": "Provider Usage for DeepSeek Harness: monitor AI quotas, balances, spend limits and local GPU health in the composer and model settings. Eight UI locales, no runtime dependencies.",
   "type": "module",
   "main": "index.js",

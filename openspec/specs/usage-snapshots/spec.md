@@ -70,6 +70,16 @@ The service SHALL use the local provider’s `server` and `serverError` fields a
 - **WHEN** key usage is available but the configured exporter fails
 - **THEN** the item retains `ok: true` and the available key `stats` and `meters` alongside `serverError`
 
+#### Scenario: Both LiteLLM requests fail after success
+
+- **WHEN** the key API and exporter fail after a successful combined reading
+- **THEN** the previous server and key readings remain visible as stale, with the failure indicators cleared on recovery
+
+#### Scenario: Explicit local provider with a custom DNS name
+
+- **WHEN** the operator explicitly classifies a provider as `local` and its non-loopback hostname is outside automatic local detection
+- **THEN** the service derives the exporter on port 9100 without extending automatic discovery to public LiteLLM endpoints
+
 ### Requirement: Bound independent reads
 
 The service SHALL return a result for each selected provider, even when another provider fails or exceeds its deadline.
