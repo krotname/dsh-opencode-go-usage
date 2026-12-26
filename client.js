@@ -21,168 +21,706 @@ window.__ModuleLoader__.load({
     const VISIBILITY_STALE_MS = 30_000
     const FETCH_TIMEOUT_MS = 30_000
 
+    // BEGIN GENERATED LOCALES (npm run locales:sync)
     const DICT = {
-      en: {
-        title: 'Provider usage',
-        cardTitle: 'Limits and balance',
-        refresh: 'Refresh',
-        refreshing: 'Refreshing…',
-        close: 'Close',
-        rolling: '5-hour',
-        weekly: 'Weekly',
-        monthly: 'Monthly',
-        daily: 'Daily',
-        limitFallback: 'Limit',
-        weeklyInputTokens: 'Weekly · input tokens',
-        dailyInputTokens: 'Daily · input tokens',
-        dailyImages: 'Images today',
-        monthlyLimit: 'Monthly limit',
-        rateLimited: 'Limit reached',
-        resetsIn: 'resets in {countdown}',
-        resetsNow: 'resets now',
-        updatedAt: 'Updated {time}',
-        loading: 'Loading usage…',
-        noProviders: 'No providers configured.',
-        loadFailed: 'Failed to load usage',
-        localNoQuota: 'Local server — no quota',
-        localShort: 'local',
-        unknownProvider: 'No usage source for this provider',
-        noData: 'No data',
-        noDataShort: 'no data',
-        active: 'Active',
-        balance: 'Balance',
-        credits: 'Credits',
-        unlimited: 'Unlimited',
-        last30d: 'Last 30 days',
-        requestsShort: 'req.',
-        tokensShort: 'tokens',
-        monthlySpend: 'Monthly spend',
-        monthlyLimitLabel: 'Monthly limit',
-        noLimit: 'no limit',
-        pending: 'Pending',
-        overageReached: 'Overage limit reached',
-        errorMissingCredential: 'API key or OAuth credential is not configured.',
-        errorInvalidCredential: 'Saved credential is incomplete or invalid.',
-        errorUnauthorized: 'Credential rejected or expired (HTTP 401).',
-        errorForbidden: 'Access denied by the provider (HTTP 403).',
-        errorOpenAiNoUsageScope: 'This API key cannot read organization usage (requires api.usage.read).',
-        errorNoPermission: 'The key lacks permission to read usage statistics.',
-        errorInvalidResponse: 'The provider returned an unexpected response.',
-        errorInvalidUrl: 'Configured endpoint URL is invalid.',
-        errorResponseTooLarge: 'Provider response exceeded the maximum allowed size.',
-        errorHttp: 'Provider request failed (HTTP {status}).',
-        errorInternal: 'Internal error while querying the provider.',
-        errorTimeout: 'The provider did not respond in time.',
-        errorNetwork: 'Could not reach the provider.',
-        errorRateLimited: 'The provider is rate-limiting requests (HTTP 429).',
-        statusActive: 'Subscription active',
-        statusInactive: 'Subscription inactive',
-        statusDisabled: 'Key disabled',
-        server: 'Server',
-        vram: 'VRAM',
-        gibUnit: 'GiB',
-        wattUnit: 'W',
-        gpuLoad: 'Load',
-        gpuTemp: 'Temp',
-        gpuPower: 'Power',
-        loadAverage: 'Load average',
-        loadedModel: 'Loaded model',
-        geminiModels: 'Gemini models',
-        until: 'until',
-        serverMetricsUnavailable: 'Server metrics unavailable',
-        groupClaudeGpt: 'Claude and GPT models',
-        groupGemini: 'Gemini models',
-        remaining: 'Left to limit',
-        remainingPill: 'Left',
-        overLimit: 'Over limit',
-        limitNotEnforced: 'Spend limit is not enforced · credit balance only in OpenAI Platform → Billing',
-        staleData: 'Showing last successful data',
-        staleShort: 'Stale',
-        highUsage: 'High usage',
-        totalCredits: 'Credits purchased',
-        totalUsage: 'Credits used',
+      "en": {
+        "title": "Provider usage",
+        "cardTitle": "Limits and balance",
+        "refresh": "Refresh",
+        "refreshing": "Refreshing…",
+        "close": "Close",
+        "rolling": "5-hour",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "daily": "Daily",
+        "limitFallback": "Limit",
+        "weeklyInputTokens": "Weekly · input tokens",
+        "dailyInputTokens": "Daily · input tokens",
+        "dailyImages": "Images today",
+        "monthlyLimit": "Monthly limit",
+        "rateLimited": "Limit reached",
+        "resetsIn": "resets in {countdown}",
+        "resetsNow": "resets now",
+        "updatedAt": "Updated {time}",
+        "loading": "Loading usage…",
+        "noProviders": "No providers configured.",
+        "loadFailed": "Failed to load usage",
+        "localNoQuota": "Local server — no quota",
+        "localShort": "local",
+        "unknownProvider": "No usage source for this provider",
+        "noData": "No data",
+        "noDataShort": "no data",
+        "active": "Active",
+        "balance": "Balance",
+        "credits": "Credits",
+        "unlimited": "Unlimited",
+        "last30d": "Last 30 days",
+        "requestsShort": "req.",
+        "tokensShort": "tokens",
+        "monthlySpend": "Monthly spend",
+        "monthlyLimitLabel": "Monthly limit",
+        "noLimit": "no limit",
+        "pending": "Pending",
+        "overageReached": "Overage limit reached",
+        "errorMissingCredential": "API key or OAuth credential is not configured.",
+        "errorInvalidCredential": "Saved credential is incomplete or invalid.",
+        "errorUnauthorized": "Credential rejected or expired (HTTP 401).",
+        "errorForbidden": "Access denied by the provider (HTTP 403).",
+        "errorOpenAiNoUsageScope": "This API key cannot read organization usage (requires api.usage.read).",
+        "errorNoPermission": "The key lacks permission to read usage statistics.",
+        "errorInvalidResponse": "The provider returned an unexpected response.",
+        "errorInvalidUrl": "Configured endpoint URL is invalid.",
+        "errorResponseTooLarge": "Provider response exceeded the maximum allowed size.",
+        "errorHttp": "Provider request failed (HTTP {status}).",
+        "errorInternal": "Internal error while querying the provider.",
+        "errorTimeout": "The provider did not respond in time.",
+        "errorNetwork": "Could not reach the provider.",
+        "errorRateLimited": "The provider is rate-limiting requests (HTTP 429).",
+        "statusActive": "Subscription active",
+        "statusInactive": "Subscription inactive",
+        "statusDisabled": "Key disabled",
+        "server": "Server",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Load",
+        "gpuTemp": "Temp",
+        "gpuPower": "Power",
+        "loadAverage": "Load average",
+        "loadedModel": "Loaded model",
+        "geminiModels": "Gemini models",
+        "until": "until",
+        "serverMetricsUnavailable": "Server metrics unavailable",
+        "groupClaudeGpt": "Claude and GPT models",
+        "groupGemini": "Gemini models",
+        "remaining": "Left to limit",
+        "remainingPill": "Left",
+        "overLimit": "Over limit",
+        "limitNotEnforced": "Spend limit is not enforced · credit balance only in OpenAI Platform → Billing",
+        "staleData": "Showing last successful data",
+        "staleShort": "Stale",
+        "highUsage": "High usage",
+        "totalCredits": "Credits purchased",
+        "totalUsage": "Credits used",
+        "shortWeek": "wk",
+        "shortMonth": "mo",
+        "shortDay": "d",
+        "shortImage": "img",
+        "shortHour": "h",
+        "shortMinute": "m",
+        "shortCredits": "cr."
       },
-      ru: {
-        title: 'Лимиты провайдеров',
-        cardTitle: 'Лимиты и баланс',
-        refresh: 'Обновить',
-        refreshing: 'Обновление…',
-        close: 'Закрыть',
-        rolling: '5 часов',
-        weekly: 'Неделя',
-        monthly: 'Месяц',
-        daily: 'День',
-        limitFallback: 'Лимит',
-        weeklyInputTokens: 'Неделя · входные токены',
-        dailyInputTokens: 'День · входные токены',
-        dailyImages: 'Изображения сегодня',
-        monthlyLimit: 'Месячный лимит',
-        rateLimited: 'Лимит исчерпан',
-        resetsIn: 'сброс через {countdown}',
-        resetsNow: 'сброс сейчас',
-        updatedAt: 'Обновлено {time}',
-        loading: 'Загрузка лимитов…',
-        noProviders: 'Провайдеры не настроены.',
-        loadFailed: 'Не удалось загрузить данные',
-        localNoQuota: 'Локальный сервер — квота не предусмотрена',
-        localShort: 'локально',
-        unknownProvider: 'Источник статистики не настроен',
-        noData: 'Нет данных',
-        noDataShort: 'нет данных',
-        active: 'Активен',
-        balance: 'Баланс',
-        credits: 'Кредиты',
-        unlimited: 'Безлимитно',
-        last30d: 'За 30 дней',
-        requestsShort: 'запр.',
-        tokensShort: 'токенов',
-        monthlySpend: 'Расход за месяц',
-        monthlyLimitLabel: 'Лимит за месяц',
-        noLimit: 'без лимита',
-        pending: 'В ожидании',
-        overageReached: 'Достигнут лимит перерасхода',
-        errorMissingCredential: 'Не настроен API-ключ или OAuth-доступ.',
-        errorInvalidCredential: 'Сохранённые учётные данные неполны или некорректны.',
-        errorUnauthorized: 'Доступ отклонён или истёк (HTTP 401).',
-        errorForbidden: 'Провайдер запретил доступ (HTTP 403).',
-        errorOpenAiNoUsageScope: 'API-ключ не имеет права читать статистику организации (требуется право api.usage.read).',
-        errorNoPermission: 'Ключу не хватает прав на чтение статистики.',
-        errorInvalidResponse: 'Провайдер вернул неожиданный ответ.',
-        errorInvalidUrl: 'Некорректный адрес эндпоинта.',
-        errorResponseTooLarge: 'Ответ провайдера превысил допустимый размер.',
-        errorHttp: 'Ошибка запроса к провайдеру (HTTP {status}).',
-        errorInternal: 'Внутренняя ошибка при опросе провайдера.',
-        errorTimeout: 'Провайдер не ответил вовремя.',
-        errorNetwork: 'Не удалось связаться с провайдером.',
-        errorRateLimited: 'Провайдер ограничивает частоту запросов (HTTP 429).',
-        statusActive: 'Подписка активна',
-        statusInactive: 'Подписка неактивна',
-        statusDisabled: 'Ключ отключён',
-        server: 'Сервер',
-        vram: 'Видеопамять',
-        gibUnit: 'ГиБ',
-        wattUnit: 'Вт',
-        gpuLoad: 'Нагрузка',
-        gpuTemp: 'Темп.',
-        gpuPower: 'Питание',
-        loadAverage: 'Средняя нагрузка',
-        loadedModel: 'Загруженная модель',
-        geminiModels: 'Модели Gemini',
-        until: 'до',
-        serverMetricsUnavailable: 'Метрики сервера недоступны',
-        groupClaudeGpt: 'Модели Claude и GPT',
-        groupGemini: 'Модели Gemini',
-        remaining: 'До лимита расходов',
-        remainingPill: 'До лимита',
-        overLimit: 'Перерасход',
-        limitNotEnforced: 'Лимит расходов не применяется · баланс кредитов — только в OpenAI Platform → Billing',
-        staleData: 'Показаны последние успешные данные',
-        staleShort: 'Устарело',
-        highUsage: 'Высокий расход',
-        totalCredits: 'Куплено кредитов',
-        totalUsage: 'Израсходовано кредитов',
+      "ru": {
+        "title": "Лимиты провайдеров",
+        "cardTitle": "Лимиты и баланс",
+        "refresh": "Обновить",
+        "refreshing": "Обновление…",
+        "close": "Закрыть",
+        "rolling": "5 часов",
+        "weekly": "Неделя",
+        "monthly": "Месяц",
+        "daily": "День",
+        "limitFallback": "Лимит",
+        "weeklyInputTokens": "Неделя · входные токены",
+        "dailyInputTokens": "День · входные токены",
+        "dailyImages": "Изображения сегодня",
+        "monthlyLimit": "Месячный лимит",
+        "rateLimited": "Лимит исчерпан",
+        "resetsIn": "сброс через {countdown}",
+        "resetsNow": "сброс сейчас",
+        "updatedAt": "Обновлено {time}",
+        "loading": "Загрузка лимитов…",
+        "noProviders": "Провайдеры не настроены.",
+        "loadFailed": "Не удалось загрузить данные",
+        "localNoQuota": "Локальный сервер — квота не предусмотрена",
+        "localShort": "локально",
+        "unknownProvider": "Источник статистики не настроен",
+        "noData": "Нет данных",
+        "noDataShort": "нет данных",
+        "active": "Активен",
+        "balance": "Баланс",
+        "credits": "Кредиты",
+        "unlimited": "Безлимитно",
+        "last30d": "За 30 дней",
+        "requestsShort": "запр.",
+        "tokensShort": "токенов",
+        "monthlySpend": "Расход за месяц",
+        "monthlyLimitLabel": "Лимит за месяц",
+        "noLimit": "без лимита",
+        "pending": "В ожидании",
+        "overageReached": "Достигнут лимит перерасхода",
+        "errorMissingCredential": "Не настроен API-ключ или OAuth-доступ.",
+        "errorInvalidCredential": "Сохранённые учётные данные неполны или некорректны.",
+        "errorUnauthorized": "Доступ отклонён или истёк (HTTP 401).",
+        "errorForbidden": "Провайдер запретил доступ (HTTP 403).",
+        "errorOpenAiNoUsageScope": "API-ключ не имеет права читать статистику организации (требуется право api.usage.read).",
+        "errorNoPermission": "Ключу не хватает прав на чтение статистики.",
+        "errorInvalidResponse": "Провайдер вернул неожиданный ответ.",
+        "errorInvalidUrl": "Некорректный адрес эндпоинта.",
+        "errorResponseTooLarge": "Ответ провайдера превысил допустимый размер.",
+        "errorHttp": "Ошибка запроса к провайдеру (HTTP {status}).",
+        "errorInternal": "Внутренняя ошибка при опросе провайдера.",
+        "errorTimeout": "Провайдер не ответил вовремя.",
+        "errorNetwork": "Не удалось связаться с провайдером.",
+        "errorRateLimited": "Провайдер ограничивает частоту запросов (HTTP 429).",
+        "statusActive": "Подписка активна",
+        "statusInactive": "Подписка неактивна",
+        "statusDisabled": "Ключ отключён",
+        "server": "Сервер",
+        "vram": "Видеопамять",
+        "gibUnit": "ГиБ",
+        "wattUnit": "Вт",
+        "gpuLoad": "Нагрузка",
+        "gpuTemp": "Темп.",
+        "gpuPower": "Питание",
+        "loadAverage": "Средняя нагрузка",
+        "loadedModel": "Загруженная модель",
+        "geminiModels": "Модели Gemini",
+        "until": "до",
+        "serverMetricsUnavailable": "Метрики сервера недоступны",
+        "groupClaudeGpt": "Модели Claude и GPT",
+        "groupGemini": "Модели Gemini",
+        "remaining": "До лимита расходов",
+        "remainingPill": "До лимита",
+        "overLimit": "Перерасход",
+        "limitNotEnforced": "Лимит расходов не применяется · баланс кредитов — только в OpenAI Platform → Billing",
+        "staleData": "Показаны последние успешные данные",
+        "staleShort": "Устарело",
+        "highUsage": "Высокий расход",
+        "totalCredits": "Куплено кредитов",
+        "totalUsage": "Израсходовано кредитов",
+        "shortWeek": "нед",
+        "shortMonth": "мес",
+        "shortDay": "дн",
+        "shortImage": "карт",
+        "shortHour": "ч",
+        "shortMinute": "м",
+        "shortCredits": "кр."
       },
+      "de": {
+        "title": "Nutzung nach Anbieter",
+        "cardTitle": "Limits und Guthaben",
+        "refresh": "Aktualisieren",
+        "refreshing": "Wird aktualisiert…",
+        "close": "Schließen",
+        "rolling": "5 Stunden",
+        "weekly": "Wöchentlich",
+        "monthly": "Monatlich",
+        "daily": "Täglich",
+        "limitFallback": "Limit",
+        "weeklyInputTokens": "Eingabetokens pro Woche",
+        "dailyInputTokens": "Eingabetokens pro Tag",
+        "dailyImages": "Bilder heute",
+        "monthlyLimit": "Monatslimit",
+        "rateLimited": "Limit erreicht",
+        "resetsIn": "Zurücksetzung in {countdown}",
+        "resetsNow": "Wird jetzt zurückgesetzt",
+        "updatedAt": "Aktualisiert um {time}",
+        "loading": "Nutzungsdaten werden geladen…",
+        "noProviders": "Keine Anbieter konfiguriert.",
+        "loadFailed": "Nutzungsdaten konnten nicht geladen werden",
+        "localNoQuota": "Lokaler Server – kein Kontingent",
+        "localShort": "lokal",
+        "unknownProvider": "Für diesen Anbieter gibt es keine Quelle für Nutzungsdaten",
+        "noData": "Keine Daten",
+        "noDataShort": "keine Daten",
+        "active": "Aktiv",
+        "balance": "Guthaben",
+        "credits": "Credits",
+        "unlimited": "Unbegrenzt",
+        "last30d": "Letzte 30 Tage",
+        "requestsShort": "Anfr.",
+        "tokensShort": "Tokens",
+        "monthlySpend": "Monatliche Ausgaben",
+        "monthlyLimitLabel": "Monatslimit",
+        "noLimit": "kein Limit",
+        "pending": "Ausstehend",
+        "overageReached": "Limit für Mehrverbrauch erreicht",
+        "errorMissingCredential": "API-Schlüssel oder OAuth-Zugangsdaten fehlen.",
+        "errorInvalidCredential": "Die gespeicherten Zugangsdaten sind unvollständig oder ungültig.",
+        "errorUnauthorized": "Die Zugangsdaten wurden abgelehnt oder sind abgelaufen (HTTP 401).",
+        "errorForbidden": "Der Anbieter hat den Zugriff verweigert (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Mit diesem API-Schlüssel lassen sich die Nutzungsdaten der Organisation nicht abrufen. Dafür ist die Berechtigung api.usage.read erforderlich.",
+        "errorNoPermission": "Dem Schlüssel fehlt die Berechtigung zum Lesen der Nutzungsstatistik.",
+        "errorInvalidResponse": "Der Anbieter hat eine unerwartete Antwort gesendet.",
+        "errorInvalidUrl": "Die konfigurierte Endpunkt-URL ist ungültig.",
+        "errorResponseTooLarge": "Die Antwort des Anbieters überschreitet die zulässige Größe.",
+        "errorHttp": "Die Anfrage an den Anbieter ist fehlgeschlagen (HTTP {status}).",
+        "errorInternal": "Interner Fehler bei der Abfrage des Anbieters.",
+        "errorTimeout": "Der Anbieter hat nicht rechtzeitig geantwortet.",
+        "errorNetwork": "Der Anbieter ist nicht erreichbar.",
+        "errorRateLimited": "Der Anbieter begrenzt die Anfragerate (HTTP 429).",
+        "statusActive": "Abo aktiv",
+        "statusInactive": "Abo inaktiv",
+        "statusDisabled": "Schlüssel deaktiviert",
+        "server": "Server",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Auslastung",
+        "gpuTemp": "Temp.",
+        "gpuPower": "Leistungsaufnahme",
+        "loadAverage": "Durchschnittliche Systemlast",
+        "loadedModel": "Geladenes Modell",
+        "geminiModels": "Gemini-Modelle",
+        "until": "bis",
+        "serverMetricsUnavailable": "Servermetriken nicht verfügbar",
+        "groupClaudeGpt": "Claude- und GPT-Modelle",
+        "groupGemini": "Gemini-Modelle",
+        "remaining": "Bis zum Limit verbleibend",
+        "remainingPill": "Übrig",
+        "overLimit": "Über dem Limit",
+        "limitNotEnforced": "Das Ausgabenlimit wird nicht durchgesetzt. Das Guthaben ist nur unter OpenAI Platform → Billing einsehbar.",
+        "staleData": "Die letzten erfolgreich abgerufenen Daten werden angezeigt",
+        "staleShort": "Veraltet",
+        "highUsage": "Hohe Nutzung",
+        "totalCredits": "Gekaufte Credits",
+        "totalUsage": "Verbrauchte Credits",
+        "shortWeek": "Wo",
+        "shortMonth": "Mon",
+        "shortDay": "T",
+        "shortImage": "Bild",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "Cr"
+      },
+      "es": {
+        "title": "Consumo por proveedor",
+        "cardTitle": "Límites y saldo",
+        "refresh": "Actualizar",
+        "refreshing": "Actualizando…",
+        "close": "Cerrar",
+        "rolling": "5 horas",
+        "weekly": "Semanal",
+        "monthly": "Mensual",
+        "daily": "Diario",
+        "limitFallback": "Límite",
+        "weeklyInputTokens": "Semanal · tokens de entrada",
+        "dailyInputTokens": "Diario · tokens de entrada",
+        "dailyImages": "Imágenes de hoy",
+        "monthlyLimit": "Límite mensual",
+        "rateLimited": "Límite alcanzado",
+        "resetsIn": "se restablece en {countdown}",
+        "resetsNow": "se restablece ahora",
+        "updatedAt": "Actualizado a las {time}",
+        "loading": "Cargando datos de consumo…",
+        "noProviders": "No hay proveedores configurados.",
+        "loadFailed": "No se pudieron cargar los datos de consumo",
+        "localNoQuota": "Servidor local sin cuota de uso",
+        "localShort": "local",
+        "unknownProvider": "No hay una fuente de datos de consumo para este proveedor",
+        "noData": "Sin datos",
+        "noDataShort": "sin datos",
+        "active": "Activo",
+        "balance": "Saldo",
+        "credits": "Créditos",
+        "unlimited": "Ilimitado",
+        "last30d": "Últimos 30 días",
+        "requestsShort": "solic.",
+        "tokensShort": "tokens",
+        "monthlySpend": "Gasto mensual",
+        "monthlyLimitLabel": "Límite mensual",
+        "noLimit": "sin límite",
+        "pending": "Pendiente",
+        "overageReached": "Se alcanzó el límite de gasto adicional",
+        "errorMissingCredential": "Falta configurar la clave de API o la credencial de OAuth.",
+        "errorInvalidCredential": "La credencial guardada está incompleta o no es válida.",
+        "errorUnauthorized": "El proveedor rechazó la credencial o esta ha caducado (HTTP 401).",
+        "errorForbidden": "El proveedor denegó el acceso (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Esta clave de API no permite consultar el consumo de la organización. Se requiere el permiso api.usage.read.",
+        "errorNoPermission": "La clave no tiene permiso para consultar las estadísticas de consumo.",
+        "errorInvalidResponse": "El proveedor devolvió una respuesta inesperada.",
+        "errorInvalidUrl": "La URL configurada para el punto de conexión no es válida.",
+        "errorResponseTooLarge": "La respuesta del proveedor superó el tamaño máximo permitido.",
+        "errorHttp": "Falló la solicitud al proveedor (HTTP {status}).",
+        "errorInternal": "Error interno al consultar al proveedor.",
+        "errorTimeout": "El proveedor no respondió a tiempo.",
+        "errorNetwork": "No se pudo establecer la conexión con el proveedor.",
+        "errorRateLimited": "El proveedor ha limitado la frecuencia de las solicitudes (HTTP 429).",
+        "statusActive": "Suscripción activa",
+        "statusInactive": "Suscripción inactiva",
+        "statusDisabled": "Clave desactivada",
+        "server": "Servidor",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Carga",
+        "gpuTemp": "Temp.",
+        "gpuPower": "Potencia",
+        "loadAverage": "Carga media",
+        "loadedModel": "Modelo cargado",
+        "geminiModels": "Modelos de Gemini",
+        "until": "hasta",
+        "serverMetricsUnavailable": "Métricas del servidor no disponibles",
+        "groupClaudeGpt": "Modelos de Claude y GPT",
+        "groupGemini": "Modelos de Gemini",
+        "remaining": "Disponible hasta el límite",
+        "remainingPill": "Disponible:",
+        "overLimit": "Límite superado",
+        "limitNotEnforced": "El límite de gasto no bloquea el uso · El saldo de créditos solo se puede consultar en OpenAI Platform → Billing",
+        "staleData": "Se muestran los datos de la última consulta correcta",
+        "staleShort": "Sin actualizar",
+        "highUsage": "Consumo elevado",
+        "totalCredits": "Créditos comprados",
+        "totalUsage": "Créditos consumidos",
+        "shortWeek": "sem",
+        "shortMonth": "mes",
+        "shortDay": "d",
+        "shortImage": "img",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "cr"
+      },
+      "fr": {
+        "title": "Utilisation par fournisseur",
+        "cardTitle": "Limites et solde",
+        "refresh": "Actualiser",
+        "refreshing": "Actualisation…",
+        "close": "Fermer",
+        "rolling": "5 heures",
+        "weekly": "Par semaine",
+        "monthly": "Par mois",
+        "daily": "Par jour",
+        "limitFallback": "Limite",
+        "weeklyInputTokens": "Tokens d’entrée par semaine",
+        "dailyInputTokens": "Tokens d’entrée par jour",
+        "dailyImages": "Images aujourd’hui",
+        "monthlyLimit": "Limite mensuelle",
+        "rateLimited": "Limite atteinte",
+        "resetsIn": "réinitialisation dans {countdown}",
+        "resetsNow": "réinitialisation en cours",
+        "updatedAt": "Mise à jour à {time}",
+        "loading": "Chargement des données d’utilisation…",
+        "noProviders": "Aucun fournisseur configuré.",
+        "loadFailed": "Impossible de charger les données d’utilisation",
+        "localNoQuota": "Serveur local sans quota",
+        "localShort": "local",
+        "unknownProvider": "Aucune source de données d’utilisation pour ce fournisseur",
+        "noData": "Aucune donnée",
+        "noDataShort": "aucune donnée",
+        "active": "Actif",
+        "balance": "Solde",
+        "credits": "Crédits",
+        "unlimited": "Illimité",
+        "last30d": "30 derniers jours",
+        "requestsShort": "req.",
+        "tokensShort": "tokens",
+        "monthlySpend": "Dépenses mensuelles",
+        "monthlyLimitLabel": "Limite mensuelle",
+        "noLimit": "sans limite",
+        "pending": "En attente",
+        "overageReached": "Plafond de dépassement atteint",
+        "errorMissingCredential": "La clé API ou les identifiants OAuth ne sont pas configurés.",
+        "errorInvalidCredential": "Les identifiants enregistrés sont incomplets ou incorrects.",
+        "errorUnauthorized": "Identifiants refusés ou expirés (HTTP 401).",
+        "errorForbidden": "Accès refusé par le fournisseur (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Cette clé API ne permet pas de consulter les données d’utilisation de l’organisation. L’autorisation api.usage.read est requise.",
+        "errorNoPermission": "La clé ne permet pas de consulter les statistiques d’utilisation.",
+        "errorInvalidResponse": "Le fournisseur a renvoyé une réponse inattendue.",
+        "errorInvalidUrl": "L’URL du point de terminaison configuré n’est pas valide.",
+        "errorResponseTooLarge": "La réponse du fournisseur dépasse la taille maximale autorisée.",
+        "errorHttp": "Échec de la requête auprès du fournisseur (HTTP {status}).",
+        "errorInternal": "Erreur interne lors de la requête auprès du fournisseur.",
+        "errorTimeout": "Le fournisseur n’a pas répondu dans le délai imparti.",
+        "errorNetwork": "Impossible de joindre le fournisseur.",
+        "errorRateLimited": "Le fournisseur limite la fréquence des requêtes (HTTP 429).",
+        "statusActive": "Abonnement actif",
+        "statusInactive": "Abonnement inactif",
+        "statusDisabled": "Clé désactivée",
+        "server": "Serveur",
+        "vram": "VRAM",
+        "gibUnit": "Gio",
+        "wattUnit": "W",
+        "gpuLoad": "Charge",
+        "gpuTemp": "Temp.",
+        "gpuPower": "Puissance",
+        "loadAverage": "Charge moyenne",
+        "loadedModel": "Modèle chargé",
+        "geminiModels": "Modèles Gemini",
+        "until": "jusqu’à",
+        "serverMetricsUnavailable": "Métriques du serveur indisponibles",
+        "groupClaudeGpt": "Modèles Claude et GPT",
+        "groupGemini": "Modèles Gemini",
+        "remaining": "Montant disponible avant le plafond",
+        "remainingPill": "Reste",
+        "overLimit": "Dépassement",
+        "limitNotEnforced": "Le plafond de dépenses n’est pas appliqué. Le solde de crédits est visible uniquement dans OpenAI Platform → Billing.",
+        "staleData": "Affichage des dernières données obtenues",
+        "staleShort": "Périmé",
+        "highUsage": "Utilisation élevée",
+        "totalCredits": "Crédits achetés",
+        "totalUsage": "Crédits utilisés",
+        "shortWeek": "sem",
+        "shortMonth": "mois",
+        "shortDay": "j",
+        "shortImage": "img",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "cr"
+      },
+      "pt": {
+        "title": "Consumo por provedor",
+        "cardTitle": "Limites e saldo",
+        "refresh": "Atualizar",
+        "refreshing": "Atualizando…",
+        "close": "Fechar",
+        "rolling": "5 horas",
+        "weekly": "Semanal",
+        "monthly": "Mensal",
+        "daily": "Diário",
+        "limitFallback": "Limite",
+        "weeklyInputTokens": "Semanal · tokens de entrada",
+        "dailyInputTokens": "Diário · tokens de entrada",
+        "dailyImages": "Imagens de hoje",
+        "monthlyLimit": "Limite mensal",
+        "rateLimited": "Limite atingido",
+        "resetsIn": "renova em {countdown}",
+        "resetsNow": "renova agora",
+        "updatedAt": "Atualizado às {time}",
+        "loading": "Carregando dados de consumo…",
+        "noProviders": "Nenhum provedor configurado.",
+        "loadFailed": "Não foi possível carregar os dados de consumo",
+        "localNoQuota": "Servidor local sem cota de uso",
+        "localShort": "local",
+        "unknownProvider": "Não há fonte de dados de consumo para este provedor",
+        "noData": "Sem dados",
+        "noDataShort": "sem dados",
+        "active": "Ativo",
+        "balance": "Saldo",
+        "credits": "Créditos",
+        "unlimited": "Ilimitado",
+        "last30d": "Últimos 30 dias",
+        "requestsShort": "solic.",
+        "tokensShort": "tokens",
+        "monthlySpend": "Gasto mensal",
+        "monthlyLimitLabel": "Limite mensal",
+        "noLimit": "sem limite",
+        "pending": "Pendente",
+        "overageReached": "Limite de gastos adicionais atingido",
+        "errorMissingCredential": "É preciso configurar a chave de API ou a credencial do OAuth.",
+        "errorInvalidCredential": "A credencial salva está incompleta ou é inválida.",
+        "errorUnauthorized": "A credencial foi recusada ou expirou (HTTP 401).",
+        "errorForbidden": "O provedor negou o acesso (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Esta chave de API não permite consultar o consumo da organização. É necessária a permissão api.usage.read.",
+        "errorNoPermission": "A chave não tem permissão para consultar as estatísticas de consumo.",
+        "errorInvalidResponse": "O provedor retornou uma resposta inesperada.",
+        "errorInvalidUrl": "A URL configurada para o endpoint é inválida.",
+        "errorResponseTooLarge": "A resposta do provedor excedeu o tamanho máximo permitido.",
+        "errorHttp": "Falha na solicitação ao provedor (HTTP {status}).",
+        "errorInternal": "Erro interno ao consultar o provedor.",
+        "errorTimeout": "O provedor não respondeu a tempo.",
+        "errorNetwork": "Não foi possível estabelecer conexão com o provedor.",
+        "errorRateLimited": "O provedor está limitando a frequência das solicitações (HTTP 429).",
+        "statusActive": "Assinatura ativa",
+        "statusInactive": "Assinatura inativa",
+        "statusDisabled": "Chave desativada",
+        "server": "Servidor",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Carga",
+        "gpuTemp": "Temp.",
+        "gpuPower": "Potência",
+        "loadAverage": "Carga média",
+        "loadedModel": "Modelo carregado",
+        "geminiModels": "Modelos do Gemini",
+        "until": "até",
+        "serverMetricsUnavailable": "Métricas do servidor indisponíveis",
+        "groupClaudeGpt": "Modelos Claude e GPT",
+        "groupGemini": "Modelos do Gemini",
+        "remaining": "Disponível até o limite",
+        "remainingPill": "Disponível:",
+        "overLimit": "Limite excedido",
+        "limitNotEnforced": "O limite de gastos não bloqueia o uso · O saldo de créditos só pode ser consultado em OpenAI Platform → Billing",
+        "staleData": "Dados da última consulta bem-sucedida",
+        "staleShort": "Desatualizado",
+        "highUsage": "Consumo elevado",
+        "totalCredits": "Créditos comprados",
+        "totalUsage": "Créditos usados",
+        "shortWeek": "sem",
+        "shortMonth": "mês",
+        "shortDay": "d",
+        "shortImage": "img",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "cr"
+      },
+      "ja": {
+        "title": "Purobaidā-betsu no riyō jōkyō",
+        "cardTitle": "Jōgen to zandaka",
+        "refresh": "Kōshin",
+        "refreshing": "Kōshin-chū…",
+        "close": "Tojiru",
+        "rolling": "5-jikan",
+        "weekly": "Shūkan",
+        "monthly": "Gekkan",
+        "daily": "Ichinichi",
+        "limitFallback": "Jōgen",
+        "weeklyInputTokens": "Shūkan · nyūryoku tōkun",
+        "dailyInputTokens": "Ichinichi · nyūryoku tōkun",
+        "dailyImages": "Kyō no gazōsū",
+        "monthlyLimit": "Gekkan jōgen",
+        "rateLimited": "Jōgen ni tōtatsu",
+        "resetsIn": "Ato {countdown} de risetto",
+        "resetsNow": "Mamonaku risetto",
+        "updatedAt": "Saishū kōshin: {time}",
+        "loading": "Riyō jōkyō o yomikomi-chū…",
+        "noProviders": "Purobaidā ga settei sarete imasen.",
+        "loadFailed": "Riyō jōkyō o yomikomemasen deshita",
+        "localNoQuota": "Rōkaru sābā — jōgen nashi",
+        "localShort": "rōkaru",
+        "unknownProvider": "Kono purobaidā no riyō jōkyō no shutokusaki ga arimasen",
+        "noData": "Dēta nashi",
+        "noDataShort": "nashi",
+        "active": "Yūkō",
+        "balance": "Zandaka",
+        "credits": "Kurejitto",
+        "unlimited": "Museigen",
+        "last30d": "Kako 30-nichikan",
+        "requestsShort": "rikuesuto",
+        "tokensShort": "tōkun",
+        "monthlySpend": "Gekkan riyōgaku",
+        "monthlyLimitLabel": "Gekkan jōgen",
+        "noLimit": "jōgen nashi",
+        "pending": "Taiki-chū",
+        "overageReached": "Chōka riyō no jōgen ni tōtatsu",
+        "errorMissingCredential": "API kī mata wa OAuth no ninshō jōhō ga settei sarete imasen.",
+        "errorInvalidCredential": "Hozon sareta ninshō jōhō ga fukanzen ka mukō desu.",
+        "errorUnauthorized": "Ninshō jōhō ga kyohi sareta ka, yūkō kigen ga kirete imasu (HTTP 401).",
+        "errorForbidden": "Purobaidā ga akusesu o kyohi shimashita (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Kono API kī de wa soshiki no riyō jōkyō o yomitoremasen (api.usage.read ga hitsuyō desu).",
+        "errorNoPermission": "Kono kī ni wa riyō tōkei o yomitoru kengen ga arimasen.",
+        "errorInvalidResponse": "Purobaidā kara yosōgai no ōtō ga arimashita.",
+        "errorInvalidUrl": "Settei sareta endopointo no URL ga mukō desu.",
+        "errorResponseTooLarge": "Purobaidā no ōtō ga kyoka sareta saidai saizu o koemashita.",
+        "errorHttp": "Purobaidā e no rikuesuto ni shippai shimashita (HTTP {status}).",
+        "errorInternal": "Purobaidā e no toiawase-chū ni naibu erā ga hassei shimashita.",
+        "errorTimeout": "Jikan-nai ni purobaidā kara ōtō ga arimasen deshita.",
+        "errorNetwork": "Purobaidā ni setsuzoku dekimasen deshita.",
+        "errorRateLimited": "Purobaidā ga rikuesuto no hindo o seigen shite imasu (HTTP 429).",
+        "statusActive": "Keiyaku yūkō",
+        "statusInactive": "Keiyaku mukō",
+        "statusDisabled": "Kī wa mukō",
+        "server": "Sābā",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Fuka",
+        "gpuTemp": "Ondo",
+        "gpuPower": "Shōhi denryoku",
+        "loadAverage": "Heikin fuka",
+        "loadedModel": "Yomikomi-zumi no moderu",
+        "geminiModels": "Gemini moderu",
+        "until": "Kigen:",
+        "serverMetricsUnavailable": "Sābā no shihyō o shutoku dekimasen",
+        "groupClaudeGpt": "Claude to GPT no moderu",
+        "groupGemini": "Gemini moderu",
+        "remaining": "Jōgen made no nokori",
+        "remainingPill": "Nokori",
+        "overLimit": "Jōgen chōka",
+        "limitNotEnforced": "Shishutsu jōgen wa tekiyō saremasen · Kurejitto zandaka wa OpenAI Platform → Billing de nomi kakunin dekimasu",
+        "staleData": "Zenkai shutoku ni seikō shita dēta o hyōji shite imasu",
+        "staleShort": "Furui dēta",
+        "highUsage": "Riyōryō ga ōi",
+        "totalCredits": "Kōnyū-zumi kurejitto",
+        "totalUsage": "Shiyō-zumi kurejitto",
+        "shortWeek": "shū",
+        "shortMonth": "getsu",
+        "shortDay": "nichi",
+        "shortImage": "mai",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "cr"
+      },
+      "zh": {
+        "title": "Fúwùshāng yòngliàng",
+        "cardTitle": "Xiàn'é hé yú'é",
+        "refresh": "Shuāxīn",
+        "refreshing": "Zhèngzài shuāxīn…",
+        "close": "Guānbì",
+        "rolling": "5 xiǎoshí",
+        "weekly": "Měi zhōu",
+        "monthly": "Měi yuè",
+        "daily": "Měi tiān",
+        "limitFallback": "Xiàn'é",
+        "weeklyInputTokens": "Měi zhōu · shūrù lìngpái",
+        "dailyInputTokens": "Měi tiān · shūrù lìngpái",
+        "dailyImages": "Jīntiān de túpiàn shù",
+        "monthlyLimit": "Měi yuè xiàn'é",
+        "rateLimited": "Yǐ dá xiàn'é",
+        "resetsIn": "{countdown} hòu chóngzhì",
+        "resetsNow": "Lìjí chóngzhì",
+        "updatedAt": "Gēngxīn shíjiān: {time}",
+        "loading": "Zhèngzài jiāzài yòngliàng…",
+        "noProviders": "Wèi pèizhì rènhé fúwùshāng.",
+        "loadFailed": "Wúfǎ jiāzài yòngliàng",
+        "localNoQuota": "Běndì fúwùqì — wú pèi'é xiànzhì",
+        "localShort": "běndì",
+        "unknownProvider": "Gāi fúwùshāng méiyǒu yòngliàng shùjùyuán",
+        "noData": "Zàn wú shùjù",
+        "noDataShort": "wú shùjù",
+        "active": "Yǐ qǐyòng",
+        "balance": "Yú'é",
+        "credits": "Jīfēn",
+        "unlimited": "Wú xiànzhì",
+        "last30d": "Zuìjìn 30 tiān",
+        "requestsShort": "cì qǐngqiú",
+        "tokensShort": "lìngpái",
+        "monthlySpend": "Měi yuè zhīchū",
+        "monthlyLimitLabel": "Měi yuè xiàn'é",
+        "noLimit": "wú xiànzhì",
+        "pending": "Dài chǔlǐ",
+        "overageReached": "Yǐ dá chāo'é fèiyòng shàngxiàn",
+        "errorMissingCredential": "Wèi pèizhì API mìyào huò OAuth píngjù.",
+        "errorInvalidCredential": "Yǐ bǎocún de píngjù bù wánzhěng huò wúxiào.",
+        "errorUnauthorized": "Píngjù bèi jùjué huò yǐ guòqī (HTTP 401).",
+        "errorForbidden": "Fúwùshāng jùjué le fǎngwèn (HTTP 403).",
+        "errorOpenAiNoUsageScope": "Cǐ API mìyào wúfǎ dúqǔ zǔzhī de yòngliàng (xūyào api.usage.read quánxiàn).",
+        "errorNoPermission": "Cǐ mìyào wúquán dúqǔ yòngliàng tǒngjì.",
+        "errorInvalidResponse": "Fúwùshāng fǎnhuí le yùqī zhī wài de xiǎngyìng.",
+        "errorInvalidUrl": "Pèizhì de duāndiǎn URL wúxiào.",
+        "errorResponseTooLarge": "Fúwùshāng de xiǎngyìng dàxiǎo chāoguò le yǔnxǔ de shàngxiàn.",
+        "errorHttp": "Xiàng fúwùshāng fāsòng qǐngqiú shībài (HTTP {status}).",
+        "errorInternal": "Cháxún fúwùshāng shí fāshēng nèibù cuòwù.",
+        "errorTimeout": "Fúwùshāng wèi néng jíshí xiǎngyìng.",
+        "errorNetwork": "Wúfǎ liánjiē dào fúwùshāng.",
+        "errorRateLimited": "Fúwùshāng zhèngzài xiànzhì qǐngqiú pínlǜ (HTTP 429).",
+        "statusActive": "Dìngyuè yǒuxiào",
+        "statusInactive": "Dìngyuè wèi jīhuó",
+        "statusDisabled": "Mìyào yǐ tíngyòng",
+        "server": "Fúwùqì",
+        "vram": "VRAM",
+        "gibUnit": "GiB",
+        "wattUnit": "W",
+        "gpuLoad": "Fùzài",
+        "gpuTemp": "Wēndù",
+        "gpuPower": "Gōnghào",
+        "loadAverage": "Píngjūn fùzài",
+        "loadedModel": "Yǐ jiāzài de móxíng",
+        "geminiModels": "Gemini móxíng",
+        "until": "zhì",
+        "serverMetricsUnavailable": "Wúfǎ huòqǔ fúwùqì zhǐbiāo",
+        "groupClaudeGpt": "Claude hé GPT móxíng",
+        "groupGemini": "Gemini móxíng",
+        "remaining": "Shèngyú édù",
+        "remainingPill": "Shèngyú",
+        "overLimit": "Yǐ chāo'é",
+        "limitNotEnforced": "Zhīchū shàngxiàn bù qiángzhì zhíxíng · Jǐn kě zài OpenAI Platform → Billing chákàn jīfēn yú'é",
+        "staleData": "Zhèngzài xiǎnshì shàng cì chénggōng huòqǔ de shùjù",
+        "staleShort": "Yǐ guòshí",
+        "highUsage": "Yòngliàng jiào gāo",
+        "totalCredits": "Yǐ gòumǎi de jīfēn",
+        "totalUsage": "Yǐ shǐyòng de jīfēn",
+        "shortWeek": "zhōu",
+        "shortMonth": "yuè",
+        "shortDay": "tiān",
+        "shortImage": "zhāng",
+        "shortHour": "h",
+        "shortMinute": "min",
+        "shortCredits": "jīfēn"
+      }
     }
+    // END GENERATED LOCALES
 
     const CSS = [
       '.ocg-anchor{display:inline-flex;align-items:center;min-width:0;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:calc(20px + var(--dsh-content-font-delta-secondary,0px));}',
@@ -298,25 +836,25 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function languageOf(tag) {
+      const id = String(tag || '').trim().toLowerCase().split(/[-_]/)[0]
+      return Object.hasOwn(DICT, id) ? id : null
+    }
+
+    function numberLocale(lang) {
+      return ({ en: 'en-US', ru: 'ru-RU', zh: 'en-US', ja: 'en-US' })[lang] || lang
+    }
+
     function pickLocaleId(ctx) {
       try {
-        const localeService = getLocaleService(ctx)
-        const snap = localeService?.getSnapshot?.() || localeService?.getLocale?.()
-        const id = typeof snap === 'string' ? snap : snap?.active || snap?.id || snap?.locale || snap?.language
-        if (typeof id === 'string' && id.toLowerCase().startsWith('ru')) return 'ru'
-        if (typeof id === 'string' && id.toLowerCase().startsWith('en')) return 'en'
-      } catch {
-        /* fallback to navigator */
-      }
-      const languages = typeof navigator !== 'undefined'
-        ? (Array.isArray(navigator.languages) && navigator.languages.length > 0 ? navigator.languages : [navigator.language])
-        : []
-      for (const language of languages) {
-        const lower = String(language || '').toLowerCase()
-        if (lower.startsWith('ru')) return 'ru'
-        if (lower.startsWith('en')) return 'en'
-      }
-      return 'en'
+        const service = getLocaleService(ctx)
+        const snap = service?.getSnapshot?.() || service?.getLocale?.()
+        const tag = typeof snap === 'string' ? snap : snap?.active || snap?.id || snap?.locale || snap?.language
+        if (tag && tag !== 'auto') return languageOf(tag) || 'en'
+      } catch { /* Fall back to browser preferences. */ }
+      const nav = typeof navigator !== 'undefined' ? navigator : null
+      const tags = nav?.languages?.length ? nav.languages : [nav?.language]
+      return tags.map(languageOf).find(Boolean) || 'en'
     }
 
     function formatCountdown(resetsAtIso, nowMs, lang) {
@@ -324,15 +862,15 @@ window.__ModuleLoader__.load({
       const target = Date.parse(resetsAtIso)
       if (!Number.isFinite(target)) return null
       const diff = target - nowMs
-      const ru = lang === 'ru'
+      const units = DICT[lang]
       if (diff <= 0) return null
       const minsTotal = Math.ceil(diff / 60_000)
       const days = Math.floor(minsTotal / (60 * 24))
       const hours = Math.floor((minsTotal % (60 * 24)) / 60)
       const mins = minsTotal % 60
-      if (days > 0) return ru ? (hours > 0 ? `${days}д ${hours}ч` : `${days}д`) : (hours > 0 ? `${days}d ${hours}h` : `${days}d`)
-      if (hours > 0) return ru ? (mins > 0 ? `${hours}ч ${mins}м` : `${hours}ч`) : (mins > 0 ? `${hours}h ${mins}m` : `${hours}h`)
-      return ru ? `${mins}м` : `${mins}m`
+      if (days > 0) return `${days}${units.shortDay}` + (hours ? ` ${hours}${units.shortHour}` : '')
+      if (hours > 0) return `${hours}${units.shortHour}` + (mins ? ` ${mins}${units.shortMinute}` : '')
+      return `${mins}${units.shortMinute}`
     }
 
     function formatClock(iso, lang) {
@@ -340,7 +878,7 @@ window.__ModuleLoader__.load({
       const d = new Date(iso)
       if (!Number.isFinite(d.getTime())) return ''
       try {
-        return new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', {
+        return new Intl.DateTimeFormat(numberLocale(lang), {
           hour: '2-digit',
           minute: '2-digit',
           hour12: false,
@@ -359,7 +897,7 @@ window.__ModuleLoader__.load({
         && d.getMonth() === now.getMonth()
         && d.getDate() === now.getDate()
       try {
-        return new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', sameDay
+        return new Intl.DateTimeFormat(numberLocale(lang), sameDay
           ? { hour: '2-digit', minute: '2-digit', hour12: false }
           : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false },
         ).format(d)
@@ -371,7 +909,7 @@ window.__ModuleLoader__.load({
     function fmtMoney(amount, currency, lang) {
       const value = Number(amount)
       if (!Number.isFinite(value)) return String(amount ?? '')
-      const locale = lang === 'ru' ? 'ru-RU' : 'en-US'
+      const locale = numberLocale(lang)
       try {
         if (currency === 'USD') {
           return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', currencyDisplay: lang === 'ru' ? 'narrowSymbol' : 'symbol' }).format(value)
@@ -388,27 +926,28 @@ window.__ModuleLoader__.load({
     function fmtInt(value, lang) {
       const n = Number(value)
       if (!Number.isFinite(n)) return String(value ?? '')
-      try { return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 0 }).format(n) } catch { return String(n) }
+      try { return new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 0 }).format(n) } catch { return String(n) }
     }
 
     function fmtCompactTokens(value, lang) {
       const n = Number(value)
       if (!Number.isFinite(n)) return String(value ?? '')
       const ru = lang === 'ru'
-      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'млрд' : 'B'}`
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'млн' : 'M'}`
-      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'тыс.' : 'K'}`
+      const compact = divisor => new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 1 }).format(n / divisor)
+      if (n >= 1_000_000_000) return `${compact(1_000_000_000)} ${ru ? 'млрд' : 'B'}`
+      if (n >= 1_000_000) return `${compact(1_000_000)} ${ru ? 'млн' : 'M'}`
+      if (n >= 1_000) return `${compact(1_000)} ${ru ? 'тыс.' : 'K'}`
       return fmtInt(n, lang)
     }
 
     function formatBalance(balance, lang, t, short) {
       if (balance.unlimited) return t('unlimited')
-      const locale = lang === 'ru' ? 'ru-RU' : 'en-US'
+      const locale = numberLocale(lang)
       if (balance.currency === 'credits') {
         const n = Number(balance.amount)
         if (!Number.isFinite(n)) return String(balance.amount ?? '')
         try {
-          return `${new Intl.NumberFormat(locale, { maximumFractionDigits: short ? 0 : 2 }).format(n)} ${lang === 'ru' ? 'кр.' : 'cr.'}`
+          return `${new Intl.NumberFormat(locale, { maximumFractionDigits: short ? 0 : 2 }).format(n)} ${DICT[lang].shortCredits}`
         } catch {
           return `${n.toFixed(short ? 0 : 2)} cr.`
         }
@@ -444,7 +983,7 @@ window.__ModuleLoader__.load({
       if (!Number.isFinite(n)) return '—'
       const value = n / 1024 ** 3
       try {
-        return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 }).format(value)
+        return new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 1 }).format(value)
       } catch {
         return value.toFixed(1)
       }
@@ -454,7 +993,7 @@ window.__ModuleLoader__.load({
       const n = Number(value)
       if (!Number.isFinite(n)) return '—'
       try {
-        return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: digits }).format(n)
+        return new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: digits }).format(n)
       } catch {
         return n.toFixed(digits)
       }
@@ -588,11 +1127,12 @@ window.__ModuleLoader__.load({
 
     function shortMeterLabel(meter, lang) {
       const k = meter.labelKey
-      if (k === 'rolling') return lang === 'ru' ? '5ч' : '5h'
-      if (k === 'weekly' || k === 'weeklyInputTokens') return lang === 'ru' ? 'нед' : 'wk'
-      if (k === 'monthly' || k === 'monthlyLimit') return lang === 'ru' ? 'мес' : 'mo'
-      if (k === 'daily' || k === 'dailyInputTokens') return lang === 'ru' ? 'дн' : 'd'
-      if (k === 'dailyImages') return lang === 'ru' ? 'карт' : 'img'
+      const units = DICT[lang]
+      if (k === 'rolling') return `5${units.shortHour}`
+      if (k === 'weekly' || k === 'weeklyInputTokens') return units.shortWeek
+      if (k === 'monthly' || k === 'monthlyLimit') return units.shortMonth
+      if (k === 'daily' || k === 'dailyInputTokens') return units.shortDay
+      if (k === 'dailyImages') return units.shortImage
       if (meter.label) return meter.label
       return String(k || '')
     }
@@ -943,7 +1483,7 @@ window.__ModuleLoader__.load({
                 status: 'error',
                 refreshing: false,
                 lastFetchMs: Date.now(),
-                error: (data && data.error) || `HTTP ${res.status}`,
+                error: res.status === 403 || res.status === 405 ? `HTTP ${res.status}` : (data && data.error) || `HTTP ${res.status}`,
               })
               return
             }
@@ -1300,7 +1840,7 @@ window.__ModuleLoader__.load({
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
           return h(
             'div',
-            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: item.error || undefined },
+            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: errorText(item, lang, t) },
             errorText(item, lang, t),
           )
         }
@@ -1308,7 +1848,7 @@ window.__ModuleLoader__.load({
         if (item.stale) {
           out.push(h(
             'div',
-            { key: 'stale', className: 'ocg-warn-text', title: item.error || undefined },
+            { key: 'stale', className: 'ocg-warn-text', title: errorText(item, lang, t) },
             `${t('staleData')}: ${errorText(item, lang, t)}`,
           ))
         }
@@ -1318,7 +1858,7 @@ window.__ModuleLoader__.load({
         if (item.serverError) {
           out.push(h(
             'div',
-            { key: 'serverError', className: 'ocg-warn-text', title: item.serverError },
+            { key: 'serverError', className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
             t('serverMetricsUnavailable'),
           ))
         }
@@ -1335,7 +1875,7 @@ window.__ModuleLoader__.load({
       if (item.stale) {
         out.push(h(
           'div',
-          { key: 'stale', className: 'ocg-warn-text', title: item.error || undefined },
+          { key: 'stale', className: 'ocg-warn-text', title: errorText(item, lang, t) },
           `${t('staleData')}: ${errorText(item, lang, t)}`,
         ))
       }
@@ -1344,7 +1884,7 @@ window.__ModuleLoader__.load({
         out.push(
           h(
             'div',
-            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: item.error || undefined },
+            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: errorText(item, lang, t) },
             errorText(item, lang, t),
           ),
         )
@@ -1422,7 +1962,10 @@ window.__ModuleLoader__.load({
           React.useEffect(() => {
             const localeService = getLocaleService(ctx)
             if (!localeService || typeof localeService.subscribe !== 'function') return undefined
-            return localeService.subscribe(() => setLang(pickLocaleId(ctx)))
+            const sync = () => setLang(pickLocaleId(ctx))
+            const unsubscribe = localeService.subscribe(sync)
+            sync()
+            return unsubscribe
           }, [])
           return lang
         }
@@ -1764,7 +2307,7 @@ window.__ModuleLoader__.load({
           }
           const serverErrors = passiveProviders
             .filter((item) => item.kind === 'local' && item.serverError && !item.server)
-            .map((item) => ({ id: item.id, name: item.displayName || item.id, detail: item.serverError }))
+            .map((item) => ({ id: item.id, name: item.displayName || item.id }))
           const isActiveProvider = (item) => activeProviderId !== null && item.id === activeProviderId
           const passiveNodes = []
           for (const group of serverGroups) {
@@ -1809,7 +2352,7 @@ window.__ModuleLoader__.load({
                 : null,
               ...serverErrors.map((errEntry) => h(
                 'div',
-                { key: `server-error-${errEntry.id}`, className: 'ocg-warn-text', title: errEntry.detail },
+                { key: `server-error-${errEntry.id}`, className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
                 `${errEntry.name}: ${t('serverMetricsUnavailable')}`,
               )),
             ))
@@ -1989,7 +2532,7 @@ window.__ModuleLoader__.load({
             if (!item.ok) {
               return h(
                 'div',
-                { className: 'ocg-card-muted', 'data-opencode-go-usage': 'provider-card', title: item.error || undefined },
+                { className: 'ocg-card-muted', 'data-opencode-go-usage': 'provider-card', title: errorText(item, lang, t) },
                 h(GaugeIcon),
                 h('span', null, errorText(item, lang, t)),
               )
@@ -2028,10 +2571,10 @@ window.__ModuleLoader__.load({
               ),
               item.server ? renderServerMetrics(item.server, lang, t) : null,
               item.stale
-                ? h('div', { className: 'ocg-warn-text', title: item.error || undefined }, `${t('staleData')}: ${errorText(item, lang, t)}`)
+                ? h('div', { className: 'ocg-warn-text', title: errorText(item, lang, t) }, `${t('staleData')}: ${errorText(item, lang, t)}`)
                 : null,
               item.serverError
-                ? h('div', { className: 'ocg-warn-text', title: item.serverError }, t('serverMetricsUnavailable'))
+                ? h('div', { className: 'ocg-warn-text', title: t('serverMetricsUnavailable') }, t('serverMetricsUnavailable'))
                 : null,
               snap.error
                 ? h('div', { className: 'ocg-err-text' }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)

@@ -28,4 +28,4 @@
 2. Пересоберите синтетику: `python docs/marketing/tools/build_synthetic_assets.py docs/assets` (нужны Python 3.10+, Pillow, numpy, шрифты Segoe UI и Consolas).
 3. Сверьте размеры (обложки 1600×900, OG 1200×630, фичи 1200×720, файлы менее 500 КБ) и alt-тексты в README.
 
-**Статус:** [README.md](../../README.md) — основной русский README, [README.en.md](../../README.en.md) — английский. Описание GitHub и темы обновлены; Social preview при желании загружается вручную из `docs/assets/og-ru.png` или `og-en.png` (Settings → General → Social preview).
+**Статус:** [README.ru.md](../../README.ru.md) — русский перевод, [README.md](../../README.md) — английский. Описание GitHub и темы обновлены; Social preview при желании загружается вручную из `docs/assets/og-ru.png` или `og-en.png` (Settings → General → Social preview).

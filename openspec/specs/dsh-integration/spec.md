@@ -1,0 +1,96 @@
+# DSH integration
+
+## Purpose
+
+Expose the same usage service through the DSH web client, agent tools and slash commands while preserving access controls and the meaning of each reading.
+
+## Requirements
+
+### Requirement: Authorize web requests before reading usage
+
+The host SHALL register `/api/provider-usage` and `/api/opencode-go-usage` as authenticated routes, require an owner principal and reject cross-site requests.
+
+#### Scenario: Non-owner or cross-site request
+- **WHEN** the principal is not an owner, `Sec-Fetch-Site` is `cross-site`, or a supplied Origin is invalid or has a mismatched host
+- **THEN** the route returns HTTP 403 without requesting provider data
+
+#### Scenario: Unsupported method
+- **WHEN** an authorized same-origin caller sends `DELETE`
+- **THEN** the route returns HTTP 405 with `Allow: GET, POST`
+
+#### Scenario: Refresh through either route
+- **WHEN** the owner sends a same-origin POST or a GET with `refresh=1` or `refresh=true`
+- **THEN** the route passes a refresh request and any `provider` filter to the usage service
+- **AND** a successful snapshot returns HTTP 200 even when individual providers report errors
+
+### Requirement: Preserve tool and command compatibility
+
+The host SHALL support `provider_usage` and `opencode_go_usage` as equivalent tools and `/provider-usage` and `/opencode-usage` as equivalent commands.
+
+#### Scenario: Read a provider through a tool
+- **WHEN** either tool receives a `provider` ID and `refresh: true`
+- **THEN** the host requests a filtered refresh and returns `fetchedAt`, `configuredIds`, `providers` and a localized `summary`
+
+#### Scenario: Request an unknown ID through a command
+- **WHEN** either command receives an ID absent from the configured provider set
+- **THEN** it returns a localized error naming the requested ID and listing configured IDs or indicating that none are configured
+
+### Requirement: Present the selected provider in context
+
+The client SHALL distinguish the active provider in the composer from the full list in the popover and render provider-specific usage on the settings card.
+
+#### Scenario: No active provider can be resolved
+- **WHEN** the session and model directory do not identify an active provider
+- **THEN** the composer does not present an unrelated failing provider as the active model
+
+#### Scenario: Several models share a server
+- **WHEN** the popover lists multiple local models with the same server identity
+- **THEN** the client groups their server metrics rather than repeating a server panel for each model
+
+### Requirement: Distinguish exhaustion from warnings
+
+The client SHALL distinguish an exhausted quota from an advisory spend limit or a stale reading in every supported language.
+
+#### Scenario: A spending threshold does not block use
+- **WHEN** an OpenAI API spend limit reaches 100% but is not enforced
+- **THEN** the panel keeps the card expanded and warns that the limit is not enforced
+
+#### Scenario: Old usage is available after failure
+- **WHEN** a provider returns a stale reading after a failed refresh
+- **THEN** the panel retains the values, labels them stale and does not classify the account as exhausted from that reading
+
+### Requirement: Keep the most recent client request authoritative
+
+The client SHALL prevent obsolete responses from overwriting newer state and end the loading indication when a request fails.
+
+#### Scenario: A poll completes after a manual refresh
+- **WHEN** a manual refresh succeeds before an earlier poll completes
+- **THEN** the user continues to see the refresh result after the old poll returns
+
+#### Scenario: A refresh times out after a successful load
+- **WHEN** the panel request times out with a previous snapshot available
+- **THEN** the panel keeps the previous readings, reports the failure and clears the refresh indicator
+
+### Requirement: Follow DSH language changes
+
+The client SHALL follow the active DSH locale without reloading and SHALL use the same message keys and named placeholders for en, ru, de, es, fr, pt, ja and zh. Japanese and Chinese SHALL use Latin transliterations.
+
+#### Scenario: Switch while the composer is mounted
+
+- **WHEN** DSH switches from English to `pt-BR`
+- **THEN** the accessible title, quota labels and time units use Portuguese without another provider request
+
+#### Scenario: Diagnostic language follows the active panel
+
+- **WHEN** a provider returns an error with a known code and the user changes language
+- **THEN** translated messages and their tooltips use the new language and preserve the applicable HTTP status
+
+#### Scenario: Unsupported active language
+
+- **WHEN** DSH explicitly selects an unknown language but the browser prefers Russian
+- **THEN** the client uses English rather than overriding the DSH preference with the browser language
+
+#### Scenario: Distribute a standalone client
+
+- **WHEN** a contributor changes a placeholder or omits a locale from the package
+- **THEN** validation or the package test fails before the bundle can be accepted

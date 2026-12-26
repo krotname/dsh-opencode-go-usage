@@ -5,7 +5,7 @@
 
 ## GitHub
 
-**About (EN):** Every AI limit in sight: bilingual provider usage monitor for DeepSeek Harness with live quotas, plan labels, balances, spend limits and local GPU health — OpenCode Go, Codex, Antigravity, OpenAI, NanoGPT, RouterAI and more.
+**About (EN):** Every AI limit in sight: multilingual provider usage monitor for DeepSeek Harness with live quotas, plan labels, balances, spend limits and local GPU health — OpenCode Go, Codex, Antigravity, OpenAI, NanoGPT, RouterAI and more.
 
 **Описание (RU):** Все лимиты ИИ перед глазами: квоты, балансы, лимиты расходов и локальное здоровье GPU для DeepSeek Harness — OpenCode Go, Codex, Antigravity, OpenAI, NanoGPT, RouterAI и другие.
 
@@ -16,7 +16,7 @@
 - **20 слов, RU:** Все лимиты ИИ перед глазами: квоты, таймеры сброса, балансы, лимиты расходов и локальные GPU в одной спокойной строке DeepSeek Harness.
 - **40 слов, RU:** Provider Usage — открытый плагин для DeepSeek Harness. В доке композера появляется индикатор активного провайдера; по клику — квоты, тарифы, балансы, лимиты расходов OpenAI API и здоровье локальных GPU. Без телеметрии, секреты только на хосте. MIT.
 - **25 слов, EN:** Every AI limit in sight: live quotas, reset timers, balances, spend limits and local GPU health for DeepSeek Harness in one quiet composer-dock line.
-- **45 слов, EN:** Provider Usage is an open-source DeepSeek Harness plugin. Click the composer-dock pill to see quota windows, plan labels, balances, OpenAI API spend limits and local Prometheus GPU health across seven provider kinds. Host-only secrets, no telemetry, RU/EN interface. MIT.
+- **45 слов, EN:** Provider Usage is an open-source DeepSeek Harness plugin. Click the composer-dock pill to see quota windows, plan labels, balances, OpenAI API spend limits and local Prometheus GPU health across cloud and local providers. Host-only secrets, no telemetry, RU/EN interface. MIT.
 
 ### Шаблон GitHub Release
 
@@ -27,7 +27,7 @@
 - Real anonymized DSH panel capture and bilingual synthetic feature previews.
 - Refreshed gauge icon, OG cards and repository topics.
 
-Install with your DSH agent from the prompt in README.md (RU) or README.en.md (EN).
+Install with your DSH agent from the prompt in README.ru.md (RU) or README.md (EN).
 Provider logic and HTTP API are unchanged. MIT.
 ```
 

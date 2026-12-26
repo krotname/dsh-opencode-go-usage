@@ -9,6 +9,7 @@ import vm from 'node:vm'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { apply } from '../index.js'
+import { formatUsageText } from '../lib/core.js'
 
 const execFileAsync = promisify(execFile)
 const ROOT_DIR = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
@@ -152,7 +153,7 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
     }
   }
 
-  let currentLocale = locale.startsWith('ru') ? 'ru' : 'en'
+  let currentLocale = locale
   const locListeners = new Set()
   const localeService = {
     getSnapshot: () => ({ active: currentLocale, revision: 0 }),
@@ -397,6 +398,8 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     const ruText = await client.waitFor(pill, (text) => text.includes('Лимиты провайдеров'))
     assert.match(ruText, /До лимита расходов:/)
     assert.match(ruText, /Сервер · e2e-gpu-node/)
+    client.setLocale('ja-JP')
+    await client.waitFor(pill, text => text.includes('Purobaidā-betsu no riyō jōkyō'))
   } finally {
     client.cleanup()
     for (const d of disposers.reverse()) d()
@@ -415,7 +418,8 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
   const iconSvg = await fsp.readFile(path.join(ROOT_DIR, 'icon.svg'), 'utf8')
   assert.match(iconSvg, /^<svg\b/)
   assert.ok(Buffer.byteLength(iconSvg, 'utf8') <= 256 * 1024)
-  for (const locFile of ['locale/en.json', 'locale/ru.json']) {
+  const locales = ['en', 'ru', 'de', 'es', 'fr', 'pt', 'ja', 'zh'].map(id => `locale/${id}.json`)
+  for (const locFile of locales) {
     const loc = JSON.parse(await fsp.readFile(path.join(ROOT_DIR, locFile), 'utf8'))
     assert.ok(typeof loc.meta?.title === 'string' && loc.meta.title.length > 0)
     assert.ok(typeof loc.meta?.description === 'string' && loc.meta.description.length > 20)
@@ -438,7 +442,7 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
         })
     const packInfo = JSON.parse(stdout)[0]
     const packedPaths = new Set(packInfo.files.map((f) => f.path))
-    for (const required of ['package.json', 'index.js', 'client.js', 'lib/core.js', 'cordis.patch.yml', 'icon.svg', 'locale/en.json', 'locale/ru.json', 'README.md', 'LICENSE']) {
+    for (const required of ['package.json', 'index.js', 'client.js', 'lib/core.js', 'cordis.patch.yml', 'icon.svg', ...locales, 'README.md', 'LICENSE']) {
       assert.ok(packedPaths.has(required), `tarball must include ${required}`)
     }
     for (const forbiddenPrefix of ['test/', '.git/', '.github/']) {
@@ -458,6 +462,11 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
     assert.equal(typeof mod.sameOrigin, 'function')
     const core = await import(`file:///${path.join(unpackedRoot, 'lib/core.js').replace(/\\/g, '/')}`)
     assert.equal(typeof core.createUsageService, 'function')
+    for (const rel of locales) {
+      const id = path.basename(rel, '.json')
+      const empty = { providers: [] }
+      assert.equal(core.formatUsageText(empty, { locale: id }), formatUsageText(empty, { locale: id }))
+    }
 
     // Assert no private-network addresses or secret-like API keys exist in the packed files.
     const personalRegex = /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b|oc_sk_[0-9a-f]{12}_[0-9A-Za-z_-]{20,}|sk-(?:admin|proj)-[0-9A-Za-z_-]{20,}/

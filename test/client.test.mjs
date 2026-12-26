@@ -49,7 +49,7 @@ function flattenChildren(children) {
 
 const FRAGMENT = Symbol('Fragment')
 
-function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
+function makeHarness({ response, locale = 'en-US', localeAtSubscribe, navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
   const document = createDocument()
   const windowListeners = new Map()
   const window = {
@@ -229,12 +229,13 @@ function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, i
 
   const registrations = new Map()
   const disposers = []
-  let currentLocale = locale.startsWith('ru') ? 'ru' : 'en'
+  let currentLocale = locale
   const localeListeners = new Set()
   const localeService = {
     getSnapshot: () => ({ active: currentLocale, revision: 0 }),
     getLocale: () => ({ active: currentLocale }),
     subscribe: (listener) => {
+      if (localeAtSubscribe) currentLocale = localeAtSubscribe
       localeListeners.add(listener)
       return () => { localeListeners.delete(listener) }
     },
@@ -318,7 +319,7 @@ function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, i
   }
 
   function setLocale(next) {
-    currentLocale = String(next || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en'
+    currentLocale = next
     for (const listener of [...localeListeners]) listener()
   }
 
@@ -744,6 +745,47 @@ test('Exhausted Codex pill and compact card keep showing remaining credits in bo
   } finally {
     h.cleanup()
   }
+})
+
+test('Locale is reconciled when it changes between render and subscription', async () => {
+  const h = makeHarness({ response: makeSnapshot(), localeAtSubscribe: 'de' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    assert.match(findButton(h.renderTree(renderer)).props['aria-label'], /^Nutzung nach Anbieter/)
+  } finally { h.cleanup() }
+})
+
+test('Localized snapshot failure does not leak the English HTTP message', async () => {
+  for (const status of [403, 405]) {
+    const h = makeHarness({ locale: 'ru', response: { __error: true, status, error: 'Owner access required.' } })
+    try {
+      const renderer = h.mount('conversation.composer.dock', dockProps())
+      await h.settle(renderer)
+      findButton(h.renderTree(renderer)).props.onClick()
+      await h.settle(renderer)
+      const text = collectText(h.renderTree(renderer))
+      assert.ok(text.includes(`HTTP ${status}`), text)
+      assert.doesNotMatch(text, /Owner access required/)
+    } finally { h.cleanup() }
+  }
+})
+
+test('German token totals and error tooltips match the active language', async () => {
+  const response = makeSnapshot()
+  response.providers.flatMap(p => p.stats || []).find(s => s.id === 'tokens30d').count = 1_500_000
+  const h = makeHarness({ response, locale: 'de' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    assert.match(collectText(tree), /1,5 M/)
+    const warning = byClass(tree, 'ocg-warn-text').find(el => collectText(el).includes('api.usage.read'))
+    assert.ok(warning)
+    assert.equal(warning.props.title, collectText(warning))
+  } finally { h.cleanup() }
 })
 
 test('Initial fetch failure is shown in the popover without crashing', async () => {
@@ -1220,6 +1262,26 @@ test('Mobile viewport renders grouped local server once and Gemini weekly/5h win
     const popover = byClass(tree, 'ocg-popover')[0]
     const width = Number.parseFloat(String(popover.props.style.width || ''))
     assert.ok(width <= 390 - 24, `mobile popover width ${width} must fit viewport`)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Live DSH language changes update accessible labels across all bundled locales', async () => {
+  const h = makeHarness({ response: makeSnapshot(), locale: 'en', navigatorLanguage: 'ru' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    for (const tag of ['de-DE', 'es-MX', 'fr-CA', 'pt_BR', 'ja-JP', 'zh-Hant', 'ru', 'en', 'unknown']) {
+      const id = tag === 'unknown' ? 'en' : tag.slice(0, 2)
+      const { ui } = JSON.parse(fs.readFileSync(new URL(`../locale/${id}.json`, import.meta.url), 'utf8'))
+      h.setLocale(tag)
+      await h.settle(renderer)
+      const button = findButton(h.renderTree(renderer))
+      assert.equal(button.props['aria-label'], `${ui.title}: Go Main 5${ui.shortHour} 12% / ${ui.shortWeek} 40% / ${ui.shortMonth} 20%`, tag)
+      assert.ok(button.props.title.includes(ui.weekly), tag)
+    }
   } finally {
     h.cleanup()
   }

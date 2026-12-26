@@ -783,6 +783,49 @@ test('Host tool keeps last successful values marked stale when a later refresh f
   }
 })
 
+test('Command and tool share localized reports across host locale sources', async () => {
+  const cases = [
+    [{ locale: 'zh' }, '5 xiǎoshí', 'Wèi zhǎodào'],
+    [{ locale: 'zh-CN' }, '5 xiǎoshí', 'Wèi zhǎodào'],
+    [{ locale: 'en', config: { locale: ' ZH-Hant-TW ' } }, '5 xiǎoshí', 'Wèi zhǎodào'],
+    [{ locale: 'auto', configRows: [{
+      entry: { options: { name: '@deepseek-ai/dsh-client-locale' } },
+      override: { preference: 'ja-JP' },
+    }] }, '5-jikan', 'mitsukarimasen'],
+    [{ locale: 'fr-CA' }, '5 heures', 'introuvable'],
+    [{ locale: 'de-DE' }, '5 Stunden', 'nicht gefunden'],
+    [{ locale: 'pt-BR' }, '5 horas', 'não encontrado'],
+    [{ locale: 'es-MX' }, '5 horas', 'No se encontró'],
+    [{ locale: 'zhang' }, '5h', 'not found'],
+  ]
+  for (const [options, rolling, notFound] of cases) {
+    const h = createHostHarness({
+      ...options,
+      providers: { 'opencode-go': { displayName: 'Go', apiKeyEnv: 'K', baseURL: 'https://opencode.ai/inference/go/openai/v1' } },
+      refs: { K: 'sk' },
+      fetchImpl: async (url) => String(url) === 'https://opencode.ai/console/api/go/status'
+        ? jsonResponse({ product: 'go' })
+        : jsonResponse({ usage: { rolling: { status: 'ok', percent: 25 } } }),
+    })
+    try {
+      const tool = await h.tools.get('provider_usage').execute({}, {})
+      const cmd = h.commands.get('provider-usage')
+      const signal = new AbortController().signal
+      const result = await cmd.handler({ rawInput: '', signal })
+      assert.equal(result.kind, 'success')
+      assert.equal(result.text, tool.summary)
+      assert.ok(tool.summary.includes(`${rolling}: 25%`), tool.summary)
+      assert.equal(tool.providers[0].meters[0].labelKey, 'rolling')
+      const missing = await cmd.handler({ rawInput: 'missing-id', signal })
+      assert.equal(missing.kind, 'error')
+      assert.ok(missing.text.includes(notFound), missing.text)
+      assert.match(missing.text, /missing-id.*opencode-go/)
+    } finally {
+      h.cleanup()
+    }
+  }
+})
+
 test('Host locale follows DSH locale settings (EN and RU) and turn invalidation preserves stale fallback', async () => {
   let fail = false
   let calls = 0

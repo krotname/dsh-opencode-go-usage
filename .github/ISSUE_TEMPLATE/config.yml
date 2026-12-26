@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security reporting instructions
+    url: https://github.com/krotname/dsh-opencode-go-usage/blob/main/SECURITY.md
+    about: Read this before posting. Never describe a suspected vulnerability in public.

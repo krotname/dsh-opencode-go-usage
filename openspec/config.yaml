@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  This repository contains a DeepSeek Harness usage monitor, not a model gateway.
+  Use English for requirements and scenarios. Cover all eight UI languages, including Latin transliterations.
+  Keep provider I/O and credential resolution on the host. Use synthetic data in examples.
+  Distinguish implemented behavior in specs/ from proposals in changes/.

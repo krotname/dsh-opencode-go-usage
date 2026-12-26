@@ -1,100 +1,113 @@
-# <img src="icon.svg" width="52" height="52" align="absmiddle" alt=""> Provider Usage для DeepSeek Harness
+# <img src="icon.svg" width="42" height="42" align="absmiddle" alt=""> Provider Usage for DeepSeek Harness
 
-[English](README.en.md) · **Русский**
+**English** · [Русский](README.ru.md) · [Install](#install) · [Screenshots](#screenshots) · [Contribute](CONTRIBUTING.md)
 
-### Все лимиты ИИ — перед глазами.
+[![CI](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)
 
-Актуальные квоты, балансы, лимиты расходов и состояние локальных GPU для всех провайдеров DeepSeek Harness — в одной спокойной строке в доке композера.
+See how much quota is left, when it resets and what you have spent without leaving the DSH composer. Open the panel to compare providers or check local GPU load before switching models.
 
-![Provider Usage для DeepSeek Harness](docs/assets/hero-ru.png)
+![Provider Usage for DeepSeek Harness](docs/assets/hero-en.png)
 
-*Синтетический превью; названия и значения — иллюстративные.*
+*Illustrative data. The plugin reads usage, not prompts or model responses.*
 
-**DSH `^0.3.0-rc.4`** · **Node.js 20+** · **MIT** · **English / Русский**
+**Requires** DeepSeek Harness `^0.3.0-rc.4` and Node.js 20+. No runtime npm dependencies.
 
-Пакет `@krt/dsh-opencode-go-usage`, строка плагина `opencode-go-usage` и прежние псевдонимы сохранены для совместимости.
+Package `@krt/dsh-opencode-go-usage`, plugin row `opencode-go-usage` and legacy aliases keep their original names for compatibility.
 
-## Установка
+## Install
 
-<details>
-<summary>📋 Скопировать промпт для ИИ-агента</summary>
+In **Plugins → Add plugin**, add the repository URL below to your current profile and enable `opencode-go-usage`. Run `/provider-usage` to check the result.
 
 ```text
-Установи и настрой плагин Provider Usage для DeepSeek Harness:
+https://github.com/krotname/dsh-opencode-go-usage
+```
+
+Already installed? Update the existing bundle instead of adding a second copy. [Privacy and data flows](PRIVACY.md) · [Report a security issue](SECURITY.md).
+
+<details>
+<summary>📋 Copy the prompt for your AI agent</summary>
+
+```text
+Install and configure the Provider Usage plugin for DeepSeek Harness:
 https://github.com/krotname/dsh-opencode-go-usage
 
-Работай в моём текущем профиле DSH. Прочитай README репозитория и проверь, не установлен ли
-уже бандл @krt/dsh-opencode-go-usage (строка `opencode-go-usage`). Если установлен — проверь
-или обнови его без дубликата и сохрани остальные плагины.
+Work in my current DSH profile. Read the repository README and check whether bundle
+@krt/dsh-opencode-go-usage (row `opencode-go-usage`) is already installed; update or verify
+it instead of installing a duplicate, and keep my other plugins intact.
 
-Если плагина нет, добавь репозиторий как DSH-бандл (Plugins → Add plugin или аналог
-`dsh plugin --profile <profile> add ...`) и включи строку `opencode-go-usage`.
+Otherwise add this repository as a DSH bundle (Plugins → Add plugin or the equivalent
+`dsh plugin --profile <profile> add ...`) and enable row `opencode-go-usage`.
 
-Используй мои существующие провайдеры llm-pi-ai и учётные данные DSH. Не проси и не выводи
-API-ключи, OAuth-токены и другие секреты, не добавляй телеметрию. Проверь, что индикатор
-появился в доке композера и `/provider-usage` (или `provider_usage`) возвращает данные.
-URL Prometheus спрашивай только если мне нужны метрики локальных GPU. Сообщи, что установил
-или проверил, какие провайдеры вернули данные и чему ещё нужны ключи, права или URL метрик.
+Use my existing llm-pi-ai providers and DSH credentials. Do not ask for or print API keys,
+OAuth tokens or other secrets, and do not add telemetry. Verify that the usage pill appears
+in the composer dock and `/provider-usage` (or `provider_usage`) returns data. Ask for an
+optional Prometheus URL only if I want local GPU metrics. Report what you installed or
+checked, which providers returned data and what still needs credentials, permissions or a
+metrics URL.
 ```
 
 </details>
 
-Или вручную: `dsh plugin --profile <profile> add https://github.com/krotname/dsh-opencode-go-usage`, включите `opencode-go-usage`, затем выполните `/provider-usage`. Подойдёт и **Plugins → Add plugin**.
+Or install manually: run `dsh plugin --profile <profile> add https://github.com/krotname/dsh-opencode-go-usage`, enable `opencode-go-usage`, then run `/provider-usage`. Plugins → Add plugin works too.
 
-## Что вы получаете
+## Languages
 
-- **Все провайдеры в одной панели** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API и локальные LLM.
-- **Лимиты без сюрпризов** — окна 5 часов / неделя / месяц, сбросы, тарифы, балансы и лимиты расходов. Исчерпанные провайдеры сворачиваются, но оставшиеся кредиты остаются видны.
-- **Локальные GPU** — RAM, load average, видеопамять, загрузка, температура и питание; с группировкой по серверам и только активной моделью.
-- **Спокойная надёжность** — stale-while-error, тайм-ауты по провайдерам, секреты только на хосте, без телеметрии, живой интерфейс RU/EN и клавиатурная навигация.
+The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Japanese (rōmaji) and Chinese (pinyin). The last two use Latin transliterations. Regional tags such as `pt-BR` select the base language. Unknown languages fall back to English.
 
-## Скриншоты
+## What you get
+
+- **All providers in one popover** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API and local LLMs.
+- **Limits without surprises** — 5-hour, weekly and monthly windows, resets, plan labels, balances and spend limits. Exhausted providers collapse but keep remaining credits visible.
+- **Local GPU health** — RAM, load average, VRAM, GPU utilization, temperature and power; grouped by server, active model only.
+- **Quiet reliability** — stale-while-error, per-provider timeouts, Host-only secrets, no telemetry, live RU/EN interface, keyboard access.
+
+## Screenshots
 
 <p align="center">
-  <img src="docs/assets/screenshots/real-panel-ru-anonymized.png" width="350" alt="Реальная панель Provider Usage в DeepSeek Harness">
+  <img src="docs/assets/screenshots/real-panel-ru-anonymized.png" width="350" alt="Real Provider Usage popover in DeepSeek Harness">
 </p>
 
-*Реальный снимок DSH, русский интерфейс. Названия аккаунтов, хоста и модели, уточнение в названии подписки и денежные суммы заменены вымышленными значениями.*
+*Real DSH capture, Russian UI. Account labels, host and model names, the subscription label and monetary values were replaced with fictional placeholders.*
 
 <details>
-<summary>Четыре синтетических превью возможностей</summary>
+<summary>Four synthetic feature previews</summary>
 
-![Исчерпанные квоты и оставшиеся кредиты](docs/assets/screenshots/feature-exhausted-ru.png)
-*Исчерпанные провайдеры сворачиваются; кредиты и балансы остаются видны.*
+![Exhausted quotas and remaining credits](docs/assets/screenshots/feature-exhausted-en.png)
+*Exhausted providers collapse; remaining credits and balances stay visible.*
 
-![Лимит расходов OpenAI API](docs/assets/screenshots/feature-spend-ru.png)
-*Расход за месяц, лимит, остаток и честное предупреждение, если лимит не применяется.*
+![OpenAI API spend limit](docs/assets/screenshots/feature-spend-en.png)
+*Monthly spend, limit, amount left and an honest warning when the limit is not enforced.*
 
-![Метрики локальных GPU и сервера](docs/assets/screenshots/feature-gpu-ru.png)
-*RAM, load average и метрики каждого GPU из Prometheus в той же панели.*
+![Local GPU and server metrics](docs/assets/screenshots/feature-gpu-en.png)
+*RAM, load average and per-GPU metrics from Prometheus in the same popover.*
 
-![Stale-while-error](docs/assets/screenshots/feature-stale-ru.png)
-*Неудачное обновление оставляет последние удачные цифры с предупреждением.*
+![Stale-while-error](docs/assets/screenshots/feature-stale-en.png)
+*A failed refresh keeps the last good numbers with a warning.*
 
 </details>
 
 <details>
-<summary>Поддерживаемые провайдеры и локальные метрики</summary>
+<summary>Supported providers and local metrics</summary>
 
-| Провайдер | Что показывается |
+| Provider | What is shown |
 | --- | --- |
-| **OpenCode Go** (`opencode.ai/.../go`) | Окна 5 часов / неделя / месяц со сбросами; Go, Go Plus или Go Teams |
-| **OpenAI Codex** (`openai-codex`) | Тариф, 5-часовое и недельное окна, кредиты; обновляет истекающий OAuth |
-| **Antigravity / Cloud Code** (`antigravity-cpa`, loopback `antigravity`) | Группы Gemini и Claude/GPT, детали по моделям Gemini; тарифы Google AI Pro / Plus / Ultra / Free |
-| **NanoGPT** (`nano-gpt.com`) | Недельные входные токены, изображения сегодня, баланс, расход/запросы/токены за 30 дней |
-| **RouterAI** (`routerai.ru`) | Баланс в рублях, расход за месяц и необязательный месячный лимит |
-| **OpenRouter** (`openrouter.ai`) | Остаток кредитов (разница `total_credits` и `total_usage` из `/credits`), всего куплено и израсходовано; лимит ключа, если он задан |
-| **OpenAI API** (`api.openai.com`) | Стоимость с начала месяца и за 30 дней, месячный лимит, остаток или перерасход, предупреждение о неприменении лимита |
-| **Локальные / приватные LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, имя узла, VRAM, загрузка, температура, питание и лимит каждого GPU; одна карточка на сервер, только активная модель |
+| **OpenCode Go** (`opencode.ai/.../go`) | 5-hour / weekly / monthly windows with resets; Go, Go Plus or Go Teams |
+| **OpenAI Codex** (`openai-codex`) | Plan, 5-hour/weekly windows, credits balance; refreshes expiring OAuth |
+| **Antigravity / Cloud Code** (`antigravity-cpa`, loopback `antigravity`) | Gemini and Claude/GPT groups, per-model Gemini details; Google AI Pro / Plus / Ultra / Free tiers |
+| **NanoGPT** (`nano-gpt.com`) | Weekly input tokens, images today, cash balance, 30-day spend/requests/tokens |
+| **RouterAI** (`routerai.ru`) | RUB balance, monthly spend and optional monthly limit |
+| **OpenRouter** (`openrouter.ai`) | Remaining credits (`total_credits` minus `total_usage` from `/credits`), credits purchased and used; optional per-key limit |
+| **OpenAI API** (`api.openai.com`) | Month-to-date and 30-day cost, monthly spend limit, amount left or over limit, enforcement warning |
+| **Local / private LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, node name, per-GPU VRAM, utilization, temperature, power and cap; one card per server, active model only |
 
-Локальные метрики поддерживают NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) и `node_exporter` (память, нагрузка, uname). Для loopback- и HTTPS-эндпоинтов метрик нужен явный `localMetricsUrls`.
+Local metrics support NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) and `node_exporter` memory/load/uname. Loopback and HTTPS metrics endpoints need an explicit `localMetricsUrls` entry.
 
 </details>
 
 <details>
-<summary>Настройка</summary>
+<summary>Configuration</summary>
 
-Идентификатор строки плагина: `opencode-go-usage`. Все поля необязательны; значения по умолчанию безопасны.
+Plugin row id: `opencode-go-usage`. All fields are optional; defaults are safe for public use.
 
 ```yaml
 - id: opencode-go-usage
@@ -105,7 +118,7 @@ URL Prometheus спрашивай только если мне нужны мет
     timeoutMs: 10000
     # minRefreshGapMs: 1500
     # providerDeadlineMs: 20250
-    # locale: auto        # 'en' | 'ru' | 'auto', по умолчанию следует locale.preference DSH
+    # locale: auto        # auto | en | ru | de | es | fr | pt | ja | zh, default follows DSH locale.preference
     # providers: [my-opencode, my-nanogpt]
     # providerKinds:
     #   my-custom-gateway: antigravity
@@ -122,20 +135,24 @@ URL Prometheus спрашивай только если мне нужны мет
     #   my-local-box: http://monitoring-host:9100/metrics
 ```
 
-Учётные данные берутся из DSH и `apiKeyEnv` провайдеров в `llm-pi-ai`. ID провайдеров, хосты, модели и URL метрик — данные конкретной установки, они не поставляются в репозитории.
+Credentials are resolved from DSH and the provider `apiKeyEnv` values in `llm-pi-ai`. Provider ids, hosts, model names and metrics URLs are installation data and are not shipped here.
 
 </details>
 
 <details>
-<summary>Тесты, runbook и источники идей</summary>
+<summary>Tests, runbook and references</summary>
 
-- `npm run check` и `npm test` — 75 проходящих тестов: адаптеры провайдеров, Host API, клиентский интерфейс, fuzz, реальный TCP E2E и stress.
-- Добавление ещё одного аккаунта OpenCode Go: [RUNBOOK.md](RUNBOOK.md).
-- Идеи переосмыслены из MIT/Apache community-проектов: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
-- Маркетинговый комплект для мейнтейнера: [docs/marketing](docs/marketing/README.md).
+- `npm run check` and `npm test` — provider adapters, Host API, client UI, fuzz, real TCP E2E and stress.
+- Adding another OpenCode Go account: [RUNBOOK.md](RUNBOOK.md).
+- Ideas reimplemented from MIT/Apache community projects: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
+- Maintainer launch kit: [docs/marketing](docs/marketing/README.md).
 
 </details>
 
-## Лицензия
+## License
 
 MIT
+
+## Development
+
+Run `npm run check` and `npm test` from a checkout. See the [contribution guide](CONTRIBUTING.md), [AI coding rules](AGENTS.md), [OpenSpec contracts](openspec/README.md), [Reversa review map](docs/reversa/README.md) and [changelog](CHANGELOG.md).
