@@ -7,12 +7,14 @@ import path from 'node:path'
 import os from 'node:os'
 import vm from 'node:vm'
 import { execFile } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { apply } from '../index.js'
 import { formatUsageText } from '../lib/core.js'
 
 const execFileAsync = promisify(execFile)
-const ROOT_DIR = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
 const CLIENT_CODE = fs.readFileSync(path.join(ROOT_DIR, 'client.js'), 'utf8')
 
 function listenServer(handler) {
@@ -451,17 +453,29 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
       }
     }
 
-    const extractDir = path.join(tmpDir, 'extracted')
+    const extractDir = path.join(tmpDir, 'extracted #1')
     await fsp.mkdir(extractDir, { recursive: true })
     const tarPath = path.join(tmpDir, packInfo.filename)
     await execFileAsync('tar', ['-xzf', tarPath, '-C', extractDir], { timeout: 30_000 })
 
     const unpackedRoot = path.join(extractDir, 'package')
-    const mod = await import(`file:///${path.join(unpackedRoot, 'index.js').replace(/\\/g, '/')}`)
+    const mod = await import(pathToFileURL(path.join(unpackedRoot, 'index.js')).href)
     assert.equal(typeof mod.apply, 'function')
     assert.equal(typeof mod.sameOrigin, 'function')
-    const core = await import(`file:///${path.join(unpackedRoot, 'lib/core.js').replace(/\\/g, '/')}`)
+    const core = await import(pathToFileURL(path.join(unpackedRoot, 'lib/core.js')).href)
     assert.equal(typeof core.createUsageService, 'function')
+    const manifest = JSON.parse(await fsp.readFile(path.join(unpackedRoot, 'package.json'), 'utf8'))
+    assert.equal(manifest.version, pkg.version)
+    assert.equal(core.USER_AGENT, `deepseek-harness-provider-usage/${manifest.version}`)
+    const resolve = createRequire(path.join(unpackedRoot, 'package.json')).resolve
+    for (const [entry, file] of [['', 'index.js'], ['/client', 'client.js'], ...locales.map(f => [`/${f}`, f])]) {
+      assert.equal(resolve(manifest.name + entry), path.join(unpackedRoot, file))
+    }
+    for (const file of ['README.md', 'README.ru.md']) {
+      const doc = await fsp.readFile(path.join(unpackedRoot, file), 'utf8')
+      const local = [...doc.matchAll(/(?:\]\(|src=")(?!https?:|#)([^)"#]+)/g)].map(m => m[1])
+      assert.deepEqual(local.filter(p => !packedPaths.has(p)), [], `${file} refers to missing files`)
+    }
     for (const rel of locales) {
       const id = path.basename(rel, '.json')
       const empty = { providers: [] }

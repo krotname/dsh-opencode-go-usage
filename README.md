@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)
 
+[Latest stable release](https://github.com/krotname/dsh-opencode-go-usage/releases/latest) · [Changelog](CHANGELOG.md)
+
 See how much quota is left, when it resets and what you have spent without leaving the DSH composer. Open the panel to compare providers or check local GPU load before switching models.
 
 ![Provider Usage for DeepSeek Harness](docs/assets/hero-en.png)
@@ -145,7 +147,7 @@ Credentials are resolved from DSH and the provider `apiKeyEnv` values in `llm-pi
 - `npm run check` and `npm test` — provider adapters, Host API, client UI, fuzz, real TCP E2E and stress.
 - Adding another OpenCode Go account: [RUNBOOK.md](RUNBOOK.md).
 - Ideas reimplemented from MIT/Apache community projects: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
-- Maintainer launch kit: [docs/marketing](docs/marketing/README.md).
+- Maintainer launch kit: [docs/marketing](https://github.com/krotname/dsh-opencode-go-usage/blob/main/docs/marketing/README.md).
 
 </details>
 

@@ -94,3 +94,17 @@ The client SHALL follow the active DSH locale without reloading and SHALL use th
 
 - **WHEN** a contributor changes a placeholder or omits a locale from the package
 - **THEN** validation or the package test fails before the bundle can be accepted
+
+### Requirement: Distribute a consistent release bundle
+
+The installable archive SHALL identify the same version as its manifest in the default provider User-Agent and include the files referenced locally from both user guides.
+
+#### Scenario: Install in a directory with spaces or a number sign
+
+- **WHEN** the release archive is unpacked under a path containing spaces and `#`
+- **THEN** the host loads, the client and locale exports resolve, and the version suffix in the default User-Agent matches the installed manifest
+
+#### Scenario: Read the packaged guides without a checkout
+
+- **WHEN** a user opens either guide from the unpacked release
+- **THEN** every relative file link and screenshot in that guide resolves inside the archive

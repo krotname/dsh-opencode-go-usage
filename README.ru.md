@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krotname/dsh-opencode-go-usage/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)
 
+[Стабильная версия](https://github.com/krotname/dsh-opencode-go-usage/releases/latest) · [Что изменилось](CHANGELOG.md)
+
 Узнайте, сколько осталось запросов, когда обновится лимит и сколько уже потрачено, прямо в строке ввода DSH. Откройте панель, чтобы сравнить провайдеров или проверить загрузку GPU перед сменой модели.
 
 ![Provider Usage для DeepSeek Harness](docs/assets/hero-ru.png)
@@ -144,7 +146,7 @@ URL Prometheus спрашивай только если мне нужны мет
 - `npm run check` и `npm test` — адаптеры провайдеров, Host API, клиентский интерфейс, fuzz, реальный TCP E2E и stress.
 - Добавление ещё одного аккаунта OpenCode Go: [RUNBOOK.md](RUNBOOK.md).
 - Идеи переосмыслены из MIT/Apache community-проектов: [dsh-quota-panel](https://github.com/brittanistrehlowll-oss/dsh-quota-panel), [dsh-quotacat](https://github.com/merrily01/dsh-quotacat), [dsh-usage-stats](https://github.com/Ychris12138/dsh-usage-stats), [dsh-ocgu](https://github.com/3575-Z/dsh-ocgu), [opencode-go-usage-plugin](https://github.com/ionutale/opencode-go-usage-plugin), [dsh-usage](https://github.com/Aisland-SJL/dsh-usage), [dsh-subscription-antigravity](https://github.com/shaomingbo/dsh-subscription-antigravity).
-- Маркетинговый комплект для мейнтейнера: [docs/marketing](docs/marketing/README.md).
+- Маркетинговый комплект для мейнтейнера: [docs/marketing](https://github.com/krotname/dsh-opencode-go-usage/blob/main/docs/marketing/README.md).
 
 </details>
 

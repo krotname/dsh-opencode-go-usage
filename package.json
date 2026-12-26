@@ -56,7 +56,18 @@
     "README.md",
     "README.ru.md",
     "RUNBOOK.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "PRIVACY.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "AGENTS.md",
+    "openspec/README.md",
+    "openspec/specs/*/spec.md",
+    "docs/reversa/README.md",
+    "docs/assets/hero-*.png",
+    "docs/assets/screenshots/*.png"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.4",
