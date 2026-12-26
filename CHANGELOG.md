@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1 — 2026-12-26
+
+- Preserve automatic metrics discovery for custom DNS names explicitly classified as local.
+- Keep the last successful LiteLLM GPU and RAM snapshot marked stale when both the key API and exporter fail. Clear warnings on recovery.
+
 ## 2.11.0 — 2026-12-26
 
 - Read LiteLLM virtual key spend, budget, overage, reset time, RPM/TPM caps and blocked status from the configured proxy. No management key is needed.
