@@ -31,6 +31,17 @@ made-up values and provider IDs. See [Privacy](PRIVACY.md) before sharing output
    test. Allow loopback connections and temporary files. Use synthetic responses,
    not a personal DSH profile or live provider credentials.
 
+## DSH upgrade checks
+
+Run the same isolated check as CI, using a new temporary directory as `<prefix>`:
+
+```sh
+npm install --prefix <prefix> --ignore-scripts --no-audit --no-fund --no-save @deepseek-ai/dsh-app-boot@0.4.0-rc.1
+node scripts/check-dsh.mjs <prefix>
+```
+
+When testing a newer host, also run the probe with that release of app-boot and verify both client slots and a host command. The probe tests version admission, not runtime API behavior.
+
 ## Translation workflow
 
 Edit `meta` and `ui` in `locale/<language>.json`, preserving placeholders. Run

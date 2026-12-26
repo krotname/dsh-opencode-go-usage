@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.1 — 2026-12-26
+
+- Fix a startup compatibility check that hid the entire bundle on DeepSeek Harness 0.4.0-rc.1. Keep the existing minimum and admit later 0.x releases without exemptions.
+- Check the manifest with the official DSH boot evaluator in CI, including prerelease and major-version boundaries.
+
 ## 2.10.0 — 2026-12-26
 
 - Follow eight DSH interface languages, including Latin transliterations for Japanese and Chinese. Check translation keys and placeholders before packaging.
