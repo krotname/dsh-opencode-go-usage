@@ -452,17 +452,18 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
         assert.equal(p.startsWith(forbiddenPrefix), false, `tarball must not ship ${p}`)
       }
     }
+
     const extractDir = path.join(tmpDir, 'extracted #1')
-    const extractDir = path.join(tmpDir, 'extracted')
     await fsp.mkdir(extractDir, { recursive: true })
     const tarPath = path.join(tmpDir, packInfo.filename)
     await execFileAsync('tar', ['-xzf', tarPath, '-C', extractDir], { timeout: 30_000 })
 
+    const unpackedRoot = path.join(extractDir, 'package')
     const mod = await import(pathToFileURL(path.join(unpackedRoot, 'index.js')).href)
-    const mod = await import(`file:///${path.join(unpackedRoot, 'index.js').replace(/\\/g, '/')}`)
     assert.equal(typeof mod.apply, 'function')
+    assert.equal(typeof mod.sameOrigin, 'function')
     const core = await import(pathToFileURL(path.join(unpackedRoot, 'lib/core.js')).href)
-    const core = await import(`file:///${path.join(unpackedRoot, 'lib/core.js').replace(/\\/g, '/')}`)
+    assert.equal(typeof core.createUsageService, 'function')
     const manifest = JSON.parse(await fsp.readFile(path.join(unpackedRoot, 'package.json'), 'utf8'))
     assert.equal(manifest.version, pkg.version)
     assert.equal(core.USER_AGENT, `deepseek-harness-provider-usage/${manifest.version}`)
@@ -475,7 +476,6 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
       const local = [...doc.matchAll(/(?:\]\(|src=")(?!https?:|#)([^)"#]+)/g)].map(m => m[1])
       assert.deepEqual(local.filter(p => !packedPaths.has(p)), [], `${file} refers to missing files`)
     }
-    assert.equal(typeof core.createUsageService, 'function')
     for (const rel of locales) {
       const id = path.basename(rel, '.json')
       const empty = { providers: [] }
