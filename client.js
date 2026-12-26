@@ -79,6 +79,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Subscription active",
         "statusInactive": "Subscription inactive",
         "statusDisabled": "Key disabled",
+        "keySpend": "Key spend",
+        "keyBudget": "Key budget",
+        "keyRemaining": "Budget left",
+        "keyOverage": "Budget overage",
+        "keyUnlimited": "No key budget cap",
+        "keyBlocked": "Key blocked",
+        "rpmLimit": "RPM limit",
+        "tpmLimit": "TPM limit",
         "server": "Server",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -166,6 +174,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Подписка активна",
         "statusInactive": "Подписка неактивна",
         "statusDisabled": "Ключ отключён",
+        "keySpend": "Расход по ключу",
+        "keyBudget": "Бюджет ключа",
+        "keyRemaining": "Остаток бюджета",
+        "keyOverage": "Перерасход",
+        "keyUnlimited": "Ключ без лимита расходов",
+        "keyBlocked": "Ключ заблокирован",
+        "rpmLimit": "Лимит RPM",
+        "tpmLimit": "Лимит TPM",
         "server": "Сервер",
         "vram": "Видеопамять",
         "gibUnit": "ГиБ",
@@ -253,6 +269,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Abo aktiv",
         "statusInactive": "Abo inaktiv",
         "statusDisabled": "Schlüssel deaktiviert",
+        "keySpend": "Ausgaben pro Schlüssel",
+        "keyBudget": "Schlüsselbudget",
+        "keyRemaining": "Restbudget",
+        "keyOverage": "Budgetüberschreitung",
+        "keyUnlimited": "Kein Budgetlimit für den Schlüssel",
+        "keyBlocked": "Schlüssel gesperrt",
+        "rpmLimit": "RPM-Limit",
+        "tpmLimit": "TPM-Limit",
         "server": "Server",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -340,6 +364,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Suscripción activa",
         "statusInactive": "Suscripción inactiva",
         "statusDisabled": "Clave desactivada",
+        "keySpend": "Gasto de la clave",
+        "keyBudget": "Presupuesto de la clave",
+        "keyRemaining": "Presupuesto restante",
+        "keyOverage": "Exceso de gasto",
+        "keyUnlimited": "Clave sin límite de gasto",
+        "keyBlocked": "Clave bloqueada",
+        "rpmLimit": "Límite de RPM",
+        "tpmLimit": "Límite de TPM",
         "server": "Servidor",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -427,6 +459,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Abonnement actif",
         "statusInactive": "Abonnement inactif",
         "statusDisabled": "Clé désactivée",
+        "keySpend": "Dépenses de la clé",
+        "keyBudget": "Budget de la clé",
+        "keyRemaining": "Budget restant",
+        "keyOverage": "Dépassement du budget",
+        "keyUnlimited": "Clé sans plafond de dépenses",
+        "keyBlocked": "Clé bloquée",
+        "rpmLimit": "Limite RPM",
+        "tpmLimit": "Limite TPM",
         "server": "Serveur",
         "vram": "VRAM",
         "gibUnit": "Gio",
@@ -514,6 +554,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Assinatura ativa",
         "statusInactive": "Assinatura inativa",
         "statusDisabled": "Chave desativada",
+        "keySpend": "Gasto da chave",
+        "keyBudget": "Orçamento da chave",
+        "keyRemaining": "Orçamento restante",
+        "keyOverage": "Gasto excedente",
+        "keyUnlimited": "Chave sem limite de gastos",
+        "keyBlocked": "Chave bloqueada",
+        "rpmLimit": "Limite de RPM",
+        "tpmLimit": "Limite de TPM",
         "server": "Servidor",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -601,6 +649,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Keiyaku yūkō",
         "statusInactive": "Keiyaku mukō",
         "statusDisabled": "Kī wa mukō",
+        "keySpend": "Kī no riyōgaku",
+        "keyBudget": "Kī no yosan",
+        "keyRemaining": "Yosan no nokori",
+        "keyOverage": "Yosan chōkagaku",
+        "keyUnlimited": "Kī no yosan jōgen nashi",
+        "keyBlocked": "Kī wa burokku-zumi",
+        "rpmLimit": "RPM jōgen",
+        "tpmLimit": "TPM jōgen",
         "server": "Sābā",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -688,6 +744,14 @@ window.__ModuleLoader__.load({
         "statusActive": "Dìngyuè yǒuxiào",
         "statusInactive": "Dìngyuè wèi jīhuó",
         "statusDisabled": "Mìyào yǐ tíngyòng",
+        "keySpend": "Mìyào zhīchū",
+        "keyBudget": "Mìyào yùsuàn",
+        "keyRemaining": "Shèngyú yùsuàn",
+        "keyOverage": "Chāozhī jīn'é",
+        "keyUnlimited": "Mìyào yùsuàn wú shàngxiàn",
+        "keyBlocked": "Mìyào yǐ bèi suǒdìng",
+        "rpmLimit": "RPM shàngxiàn",
+        "tpmLimit": "TPM shàngxiàn",
         "server": "Fúwùqì",
         "vram": "VRAM",
         "gibUnit": "GiB",
@@ -999,14 +1063,14 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function serverCompactValue(server, lang, t) {
+    function serverCompactValue(server, lang, t, brief = false) {
       const gpus = Array.isArray(server?.gpus) ? server.gpus : []
       if (gpus.length > 0) {
         const util = gpus.map((g) => Number(g.utilizationPercent)).filter(Number.isFinite)
         const used = gpus.map((g) => Number(g.memoryUsedBytes)).filter(Number.isFinite).reduce((a, b) => a + b, 0)
         const total = gpus.map((g) => Number(g.memoryTotalBytes)).filter(Number.isFinite).reduce((a, b) => a + b, 0)
         const load = util.length > 0 ? `${Math.round(Math.max(...util))}%` : '—'
-        return total > 0
+        return !brief && total > 0
           ? `${gpus.length}×GPU ${load} · VRAM ${fmtGiB(used, lang)}/${fmtGiB(total, lang)} ${t('gibUnit')}`
           : `${gpus.length}×GPU ${load}`
       }
@@ -1113,7 +1177,8 @@ window.__ModuleLoader__.load({
         return item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL' ? 'warn' : 'err'
       }
       if (item.code === 'RATE_LIMITED') return 'err'
-      let worst = 'ok'
+      if (item.kind === 'litellm' && item.stats?.some((s) => s.id === 'keyBlocked' && s.flag === true)) return 'err'
+      let worst = item.kind === 'litellm' && item.serverError ? 'warn' : 'ok'
       const meters = Array.isArray(item.meters) ? item.meters : []
       const barMeters = meters.filter((m) => m && m.labelKey !== 'geminiModel')
       const checkMeters = barMeters.length > 0 ? barMeters : meters
@@ -1169,7 +1234,26 @@ window.__ModuleLoader__.load({
       return String(name).replace(/\s*\([^)]*\)\s*$/, '').trim() || item.id
     }
 
+    function keyCompactValue(item, lang, t) {
+      if (!item.ok) return t('noDataShort')
+      const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
+      if (stats.keyBlocked?.flag) return t('keyBlocked')
+      if (stats.keyOverage?.amount > 0) return `${t('overLimit')} ${fmtMoney(stats.keyOverage.amount, stats.keyOverage.currency, lang)}`
+      if (Number.isFinite(stats.keyRemaining?.amount)) return `${t('remainingPill')} ${fmtMoney(stats.keyRemaining.amount, stats.keyRemaining.currency, lang)}`
+      const meter = item.meters?.find((m) => m.id === 'litellm-budget')
+      if (Number.isFinite(meter?.percent)) return `${t('keyBudget')} ${meter.percent}%`
+      if (Number.isFinite(stats.keySpend?.amount)) return `${t('keySpend')} ${fmtMoney(stats.keySpend.amount, stats.keySpend.currency, lang)}`
+      if (stats.keyUnlimited?.flag) return t('keyUnlimited')
+      if (Number.isFinite(stats.keyBudget?.amount)) return `${t('keyBudget')} ${fmtMoney(stats.keyBudget.amount, stats.keyBudget.currency, lang)}`
+      return t('noDataShort')
+    }
+
     function compactValue(item, lang, t) {
+      if (item.kind === 'litellm') {
+        const key = keyCompactValue(item, lang, t)
+        const server = serverCompactValue(item.server, lang, t, true)
+        return server ? `${key} · ${server}` : key
+      }
       if (item.kind === 'local') {
         if (!item.ok) return t('noDataShort')
         if (item.server) {
@@ -1244,6 +1328,17 @@ window.__ModuleLoader__.load({
           return `${head}: ${item.serverError ? t('serverMetricsUnavailable') : t('localNoQuota')}${staleSuffix}`
         }
         if (item.kind === 'unknown') return `${head}: ${t('unknownProvider')}`
+        if (item.kind === 'litellm') {
+          const bits = item.ok ? statParts(item, lang, t).map((part) => part.text) : [errorText(item, lang, t)]
+          if (item.ok) {
+            for (const m of item.meters || []) bits.push(`${meterLabel(m, lang, t)}: ${m.percent}%`)
+          }
+          if (!bits.length) bits.push(t('noDataShort'))
+          const server = serverCompactValue(item.server, lang, t)
+          if (server) bits.push(server)
+          if (item.serverError) bits.push(t('serverMetricsUnavailable'))
+          return `${head}: ${bits.join(' / ')}${item.stale ? ` (${t('staleShort')})` : ''}`
+        }
         if (!item.ok) return `${head}: ${errorText(item, lang, t)}`
         const bits = []
         const meters = Array.isArray(item.meters) ? item.meters : []
@@ -1292,6 +1387,7 @@ window.__ModuleLoader__.load({
         return formatTemplate(t('errorHttp'), { status: item.statusCode })
       }
       if (code === 'INTERNAL_ERROR' || code === 'ADAPTER_ERROR') return t('errorInternal')
+      if (item.kind === 'litellm') return t('loadFailed')
       return item.error || t('loadFailed')
     }
 
@@ -1309,6 +1405,21 @@ window.__ModuleLoader__.load({
       const stat = {}
       for (const s of item.stats || []) stat[s.id] = s
       const parts = []
+      if (item.kind === 'litellm') {
+        if (!item.ok) return parts
+        if (stat.keyBlocked?.flag) parts.push({ id: 'keyBlocked', text: t('keyBlocked'), strong: true, danger: true })
+        for (const id of ['keySpend', 'keyBudget', 'keyRemaining', 'keyOverage']) {
+          const value = stat[id]
+          if (!Number.isFinite(value?.amount)) continue
+          const danger = id === 'keyOverage' && value.amount > 0
+          parts.push({ id, text: `${t(id)}: ${fmtMoney(value.amount, value.currency, lang)}`, strong: danger || id === 'keyRemaining', danger })
+        }
+        if (stat.keyUnlimited?.flag) parts.push({ id: 'keyUnlimited', text: t('keyUnlimited') })
+        for (const id of ['rpmLimit', 'tpmLimit']) {
+          if (Number.isFinite(stat[id]?.count)) parts.push({ id, text: `${t(id)}: ${fmtInt(stat[id].count, lang)}` })
+        }
+        return parts
+      }
       if (stat.spend30d && !stat.monthlySpend) {
         const bits = [fmtMoney(stat.spend30d.amount, stat.spend30d.currency, lang)]
         if (stat.requests30d) bits.push(`${fmtInt(stat.requests30d.count, lang)} ${t('requestsShort')}`)
@@ -1834,6 +1945,21 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function serverDetails(item, lang, t) {
+      const out = []
+      if (item.server) {
+        out.push(h('div', { key: 'server', className: 'ocg-server-wrap' }, renderServerMetrics(item.server, lang, t)))
+      }
+      if (item.serverError) {
+        out.push(h(
+          'div',
+          { key: 'serverError', className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
+          t('serverMetricsUnavailable'),
+        ))
+      }
+      return out
+    }
+
     function renderBody(item, lang, t, nowMs) {
       if (item.kind === 'local') {
         if (!item.ok) {
@@ -1852,16 +1978,7 @@ window.__ModuleLoader__.load({
             `${t('staleData')}: ${errorText(item, lang, t)}`,
           ))
         }
-        if (item.server) {
-          out.push(h('div', { key: 'server', className: 'ocg-server-wrap' }, renderServerMetrics(item.server, lang, t)))
-        }
-        if (item.serverError) {
-          out.push(h(
-            'div',
-            { key: 'serverError', className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
-            t('serverMetricsUnavailable'),
-          ))
-        }
+        out.push(...serverDetails(item, lang, t))
         if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('localNoQuota'))
         return out.length === 1 ? out[0] : out
       }
@@ -1913,6 +2030,7 @@ window.__ModuleLoader__.load({
           ),
         )
       }
+      if (item.kind === 'litellm') out.push(...serverDetails(item, lang, t))
       if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
       return out
     }
@@ -1926,8 +2044,9 @@ window.__ModuleLoader__.load({
         routerai: 5,
         openrouter: 6,
         'openai-api': 7,
-        unknown: 8,
-        local: 9,
+        litellm: 8,
+        unknown: 9,
+        local: 10,
       }
       return [...providers].sort((a, b) => {
         if (a.id === activeProviderId && b.id !== activeProviderId) return -1
@@ -2245,7 +2364,8 @@ window.__ModuleLoader__.load({
           const renderProviderCard = (item) => {
             const isCurrent = activeProviderId !== null && item.id === activeProviderId
             const displayName = item.displayName || item.id
-            const exhausted = isExhaustedProvider(item, lang, t, nowMs)
+            // A full key budget must not hide the server, spend or overage.
+            const exhausted = item.kind !== 'litellm' && isExhaustedProvider(item, lang, t, nowMs)
             if (exhausted) {
               // Exhausted providers collapse to a two-line card to keep the whole popover inside the viewport.
               // The compact state is derived from the live snapshot, so the card expands again after reset.
