@@ -49,7 +49,7 @@ function flattenChildren(children) {
 
 const FRAGMENT = Symbol('Fragment')
 
-function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
+function makeHarness({ response, locale = 'en-US', localeAtSubscribe, navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
   const document = createDocument()
   const windowListeners = new Map()
   const window = {
@@ -235,6 +235,7 @@ function makeHarness({ response, locale = 'en-US', navigatorLanguage = locale, i
     getSnapshot: () => ({ active: currentLocale, revision: 0 }),
     getLocale: () => ({ active: currentLocale }),
     subscribe: (listener) => {
+      if (localeAtSubscribe) currentLocale = localeAtSubscribe
       localeListeners.add(listener)
       return () => { localeListeners.delete(listener) }
     },
@@ -744,6 +745,47 @@ test('Exhausted Codex pill and compact card keep showing remaining credits in bo
   } finally {
     h.cleanup()
   }
+})
+
+test('Locale is reconciled when it changes between render and subscription', async () => {
+  const h = makeHarness({ response: makeSnapshot(), localeAtSubscribe: 'de' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    assert.match(findButton(h.renderTree(renderer)).props['aria-label'], /^Nutzung nach Anbieter/)
+  } finally { h.cleanup() }
+})
+
+test('Localized snapshot failure does not leak the English HTTP message', async () => {
+  for (const status of [403, 405]) {
+    const h = makeHarness({ locale: 'ru', response: { __error: true, status, error: 'Owner access required.' } })
+    try {
+      const renderer = h.mount('conversation.composer.dock', dockProps())
+      await h.settle(renderer)
+      findButton(h.renderTree(renderer)).props.onClick()
+      await h.settle(renderer)
+      const text = collectText(h.renderTree(renderer))
+      assert.ok(text.includes(`HTTP ${status}`), text)
+      assert.doesNotMatch(text, /Owner access required/)
+    } finally { h.cleanup() }
+  }
+})
+
+test('German token totals and error tooltips match the active language', async () => {
+  const response = makeSnapshot()
+  response.providers.flatMap(p => p.stats || []).find(s => s.id === 'tokens30d').count = 1_500_000
+  const h = makeHarness({ response, locale: 'de' })
+  try {
+    const renderer = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(renderer)
+    findButton(h.renderTree(renderer)).props.onClick()
+    await h.settle(renderer)
+    const tree = h.renderTree(renderer)
+    assert.match(collectText(tree), /1,5 M/)
+    const warning = byClass(tree, 'ocg-warn-text').find(el => collectText(el).includes('api.usage.read'))
+    assert.ok(warning)
+    assert.equal(warning.props.title, collectText(warning))
+  } finally { h.cleanup() }
 })
 
 test('Initial fetch failure is shown in the popover without crashing', async () => {

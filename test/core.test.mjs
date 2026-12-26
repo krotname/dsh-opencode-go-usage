@@ -1388,6 +1388,8 @@ test('createUsageService isolates a hanging provider on refresh, bounds it by de
   assert.equal(remote.code, null)
   assert.equal(remote.meters[0].percent, 12)
   assert.match(remote.error, /HTTP 503/)
+  assert.equal(remote.statusCode, 503)
+  assert.match(formatUsageText(staleRemote, { locale: 'de' }), /HTTP 503/)
 
   // Recovery clears the stale flag.
   hangMetrics = false
@@ -1668,7 +1670,7 @@ test('formatCountdown and formatUsageText format all provider families cleanly',
   assert.equal((text.match(/Модели Gemini \(2\): 8%/g) || []).length, 1)
   assert.equal(text.includes('gemini-2.5-flash'), false)
   assert.equal(text.includes('gemini-3-flash'), false)
-  assert.match(text, /OpenAI API \(openai-api\):\n  - ошибка \[NO_PERMISSION\] — Missing scopes: api\.usage\.read/)
+  assert.match(text, /OpenAI API \(openai-api\):\n  - ошибка \[NO_PERMISSION\] — API-ключ .*api\.usage\.read/)
   assert.match(text, /Local LLM \(SSH\) \(local-llm-ssh\):\n  - локальный сервер — квота не предусмотрена/)
   const english = formatUsageText(snapshot, { locale: 'en', nowMs })
   assert.match(english, /OpenCode подписка Team \(opencode-go\)/)
@@ -1720,4 +1722,11 @@ test('invalidate detaches old in-flight work so new callers use fresh credential
   const after = await service.getSnapshot()
   assert.equal(after.providers[0].meters[0].percent, 22)
   assert.deepEqual(seenAuth, ['Bearer key-A', 'Bearer key-B'])
+})
+
+test('Localized reports do not append English parser failures to local metrics warnings', () => {
+  const item = { kind: 'local', id: 'local', ok: true, serverError: 'Prometheus metrics response contains neither GPU nor host memory metrics.' }
+  const summary = formatUsageText({ providers: [item] }, { locale: 'fr' })
+  assert.doesNotMatch(summary, /contains neither/)
+  assert.match(summary, /serveur/i)
 })
