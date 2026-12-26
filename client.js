@@ -933,9 +933,10 @@ window.__ModuleLoader__.load({
       const n = Number(value)
       if (!Number.isFinite(n)) return String(value ?? '')
       const ru = lang === 'ru'
-      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'млрд' : 'B'}`
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'млн' : 'M'}`
-      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '').replace('.', ru ? ',' : '.')} ${ru ? 'тыс.' : 'K'}`
+      const compact = divisor => new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 1 }).format(n / divisor)
+      if (n >= 1_000_000_000) return `${compact(1_000_000_000)} ${ru ? 'млрд' : 'B'}`
+      if (n >= 1_000_000) return `${compact(1_000_000)} ${ru ? 'млн' : 'M'}`
+      if (n >= 1_000) return `${compact(1_000)} ${ru ? 'тыс.' : 'K'}`
       return fmtInt(n, lang)
     }
 
@@ -1482,7 +1483,7 @@ window.__ModuleLoader__.load({
                 status: 'error',
                 refreshing: false,
                 lastFetchMs: Date.now(),
-                error: (data && data.error) || `HTTP ${res.status}`,
+                error: res.status === 403 || res.status === 405 ? `HTTP ${res.status}` : (data && data.error) || `HTTP ${res.status}`,
               })
               return
             }
@@ -1839,7 +1840,7 @@ window.__ModuleLoader__.load({
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
           return h(
             'div',
-            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: item.error || undefined },
+            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: errorText(item, lang, t) },
             errorText(item, lang, t),
           )
         }
@@ -1847,7 +1848,7 @@ window.__ModuleLoader__.load({
         if (item.stale) {
           out.push(h(
             'div',
-            { key: 'stale', className: 'ocg-warn-text', title: item.error || undefined },
+            { key: 'stale', className: 'ocg-warn-text', title: errorText(item, lang, t) },
             `${t('staleData')}: ${errorText(item, lang, t)}`,
           ))
         }
@@ -1857,7 +1858,7 @@ window.__ModuleLoader__.load({
         if (item.serverError) {
           out.push(h(
             'div',
-            { key: 'serverError', className: 'ocg-warn-text', title: item.serverError },
+            { key: 'serverError', className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
             t('serverMetricsUnavailable'),
           ))
         }
@@ -1874,7 +1875,7 @@ window.__ModuleLoader__.load({
       if (item.stale) {
         out.push(h(
           'div',
-          { key: 'stale', className: 'ocg-warn-text', title: item.error || undefined },
+          { key: 'stale', className: 'ocg-warn-text', title: errorText(item, lang, t) },
           `${t('staleData')}: ${errorText(item, lang, t)}`,
         ))
       }
@@ -1883,7 +1884,7 @@ window.__ModuleLoader__.load({
         out.push(
           h(
             'div',
-            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: item.error || undefined },
+            { key: 'error', className: isWarning ? 'ocg-warn-text' : 'ocg-err-text', title: errorText(item, lang, t) },
             errorText(item, lang, t),
           ),
         )
@@ -1961,7 +1962,10 @@ window.__ModuleLoader__.load({
           React.useEffect(() => {
             const localeService = getLocaleService(ctx)
             if (!localeService || typeof localeService.subscribe !== 'function') return undefined
-            return localeService.subscribe(() => setLang(pickLocaleId(ctx)))
+            const sync = () => setLang(pickLocaleId(ctx))
+            const unsubscribe = localeService.subscribe(sync)
+            sync()
+            return unsubscribe
           }, [])
           return lang
         }
@@ -2303,7 +2307,7 @@ window.__ModuleLoader__.load({
           }
           const serverErrors = passiveProviders
             .filter((item) => item.kind === 'local' && item.serverError && !item.server)
-            .map((item) => ({ id: item.id, name: item.displayName || item.id, detail: item.serverError }))
+            .map((item) => ({ id: item.id, name: item.displayName || item.id }))
           const isActiveProvider = (item) => activeProviderId !== null && item.id === activeProviderId
           const passiveNodes = []
           for (const group of serverGroups) {
@@ -2348,7 +2352,7 @@ window.__ModuleLoader__.load({
                 : null,
               ...serverErrors.map((errEntry) => h(
                 'div',
-                { key: `server-error-${errEntry.id}`, className: 'ocg-warn-text', title: errEntry.detail },
+                { key: `server-error-${errEntry.id}`, className: 'ocg-warn-text', title: t('serverMetricsUnavailable') },
                 `${errEntry.name}: ${t('serverMetricsUnavailable')}`,
               )),
             ))
@@ -2528,7 +2532,7 @@ window.__ModuleLoader__.load({
             if (!item.ok) {
               return h(
                 'div',
-                { className: 'ocg-card-muted', 'data-opencode-go-usage': 'provider-card', title: item.error || undefined },
+                { className: 'ocg-card-muted', 'data-opencode-go-usage': 'provider-card', title: errorText(item, lang, t) },
                 h(GaugeIcon),
                 h('span', null, errorText(item, lang, t)),
               )
@@ -2567,10 +2571,10 @@ window.__ModuleLoader__.load({
               ),
               item.server ? renderServerMetrics(item.server, lang, t) : null,
               item.stale
-                ? h('div', { className: 'ocg-warn-text', title: item.error || undefined }, `${t('staleData')}: ${errorText(item, lang, t)}`)
+                ? h('div', { className: 'ocg-warn-text', title: errorText(item, lang, t) }, `${t('staleData')}: ${errorText(item, lang, t)}`)
                 : null,
               item.serverError
-                ? h('div', { className: 'ocg-warn-text', title: item.serverError }, t('serverMetricsUnavailable'))
+                ? h('div', { className: 'ocg-warn-text', title: t('serverMetricsUnavailable') }, t('serverMetricsUnavailable'))
                 : null,
               snap.error
                 ? h('div', { className: 'ocg-err-text' }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)

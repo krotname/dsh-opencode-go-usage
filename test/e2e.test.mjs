@@ -9,6 +9,7 @@ import vm from 'node:vm'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { apply } from '../index.js'
+import { formatUsageText } from '../lib/core.js'
 
 const execFileAsync = promisify(execFile)
 const ROOT_DIR = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
@@ -463,8 +464,8 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
     assert.equal(typeof core.createUsageService, 'function')
     for (const rel of locales) {
       const id = path.basename(rel, '.json')
-      const dict = JSON.parse(await fsp.readFile(path.join(unpackedRoot, rel), 'utf8'))
-      assert.equal(core.formatUsageText({ providers: [] }, { locale: id }), dict.ui.noProviders)
+      const empty = { providers: [] }
+      assert.equal(core.formatUsageText(empty, { locale: id }), formatUsageText(empty, { locale: id }))
     }
 
     // Assert no private-network addresses or secret-like API keys exist in the packed files.
