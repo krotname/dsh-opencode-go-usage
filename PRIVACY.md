@@ -25,6 +25,8 @@ refreshing the panel is not necessarily an offline operation.
   blocked status, not organization-wide usage. Neither the key nor the raw
   response is included in the snapshot. The separate metrics request never
   carries the LiteLLM key, even when `localMetricsUrls` points to another host.
+  Only an HTTP 404 triggers a request for `/v1/models` on that proxy. The plugin
+  retains the number of distinct models, not their identifiers or metadata.
 - **Local servers.** The host can query a configured metrics URL or derive an
   exporter address from a local provider URL. The default derived URL uses
   plain HTTP on port 9100. Use a trusted network. Metrics can identify the host,

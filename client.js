@@ -116,7 +116,9 @@ window.__ModuleLoader__.load({
         "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "m",
-        "shortCredits": "cr."
+        "shortCredits": "cr.",
+        "modelCount": "Available models",
+        "keyBudgetUnavailable": "Key budget unavailable"
       },
       "ru": {
         "title": "Лимиты провайдеров",
@@ -211,7 +213,9 @@ window.__ModuleLoader__.load({
         "shortImage": "карт",
         "shortHour": "ч",
         "shortMinute": "м",
-        "shortCredits": "кр."
+        "shortCredits": "кр.",
+        "modelCount": "Доступно моделей",
+        "keyBudgetUnavailable": "Бюджет ключа недоступен"
       },
       "de": {
         "title": "Nutzung nach Anbieter",
@@ -306,7 +310,9 @@ window.__ModuleLoader__.load({
         "shortImage": "Bild",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "Cr"
+        "shortCredits": "Cr",
+        "modelCount": "Verfügbare Modelle",
+        "keyBudgetUnavailable": "Schlüsselbudget nicht verfügbar"
       },
       "es": {
         "title": "Consumo por proveedor",
@@ -401,7 +407,9 @@ window.__ModuleLoader__.load({
         "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "cr"
+        "shortCredits": "cr",
+        "modelCount": "Modelos disponibles",
+        "keyBudgetUnavailable": "Presupuesto de la clave no disponible"
       },
       "fr": {
         "title": "Utilisation par fournisseur",
@@ -496,7 +504,9 @@ window.__ModuleLoader__.load({
         "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "cr"
+        "shortCredits": "cr",
+        "modelCount": "Modèles disponibles",
+        "keyBudgetUnavailable": "Budget de la clé indisponible"
       },
       "pt": {
         "title": "Consumo por provedor",
@@ -591,7 +601,9 @@ window.__ModuleLoader__.load({
         "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "cr"
+        "shortCredits": "cr",
+        "modelCount": "Modelos disponíveis",
+        "keyBudgetUnavailable": "Orçamento da chave indisponível"
       },
       "ja": {
         "title": "Purobaidā-betsu no riyō jōkyō",
@@ -686,7 +698,9 @@ window.__ModuleLoader__.load({
         "shortImage": "mai",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "cr"
+        "shortCredits": "cr",
+        "modelCount": "Riyō kanō na moderu",
+        "keyBudgetUnavailable": "Kī no yosan o shutoku dekimasen"
       },
       "zh": {
         "title": "Fúwùshāng yòngliàng",
@@ -781,7 +795,9 @@ window.__ModuleLoader__.load({
         "shortImage": "zhāng",
         "shortHour": "h",
         "shortMinute": "min",
-        "shortCredits": "jīfēn"
+        "shortCredits": "jīfēn",
+        "modelCount": "Kěyòng móxíng",
+        "keyBudgetUnavailable": "Mìyào yùsuàn bù kěyòng"
       }
     }
     // END GENERATED LOCALES
@@ -1238,6 +1254,7 @@ window.__ModuleLoader__.load({
       if (!item.ok) return t('noDataShort')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
       if (stats.keyBlocked?.flag) return t('keyBlocked')
+      if (Number.isFinite(stats.modelCount?.count)) return `${t('modelCount')}: ${fmtInt(stats.modelCount.count, lang)}`
       if (stats.keyOverage?.amount > 0) return `${t('overLimit')} ${fmtMoney(stats.keyOverage.amount, stats.keyOverage.currency, lang)}`
       if (Number.isFinite(stats.keyRemaining?.amount)) return `${t('remainingPill')} ${fmtMoney(stats.keyRemaining.amount, stats.keyRemaining.currency, lang)}`
       const meter = item.meters?.find((m) => m.id === 'litellm-budget')
@@ -1407,6 +1424,8 @@ window.__ModuleLoader__.load({
       const parts = []
       if (item.kind === 'litellm') {
         if (!item.ok) return parts
+        if (Number.isFinite(stat.modelCount?.count)) parts.push({ id: 'modelCount', text: `${t('modelCount')}: ${fmtInt(stat.modelCount.count, lang)}` })
+        if (stat.keyBudgetUnavailable?.flag) parts.push({ id: 'keyBudgetUnavailable', text: t('keyBudgetUnavailable') })
         if (stat.keyBlocked?.flag) parts.push({ id: 'keyBlocked', text: t('keyBlocked'), strong: true, danger: true })
         for (const id of ['keySpend', 'keyBudget', 'keyRemaining', 'keyOverage']) {
           const value = stat[id]

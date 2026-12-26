@@ -96,6 +96,8 @@
     "shortImage": "карт",
     "shortHour": "ч",
     "shortMinute": "м",
-    "shortCredits": "кр."
+    "shortCredits": "кр.",
+    "modelCount": "Доступно моделей",
+    "keyBudgetUnavailable": "Бюджет ключа недоступен"
   }
 }

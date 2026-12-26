@@ -96,6 +96,8 @@
     "shortImage": "zhāng",
     "shortHour": "h",
     "shortMinute": "min",
-    "shortCredits": "jīfēn"
+    "shortCredits": "jīfēn",
+    "modelCount": "Kěyòng móxíng",
+    "keyBudgetUnavailable": "Mìyào yùsuàn bù kěyòng"
   }
 }

@@ -141,6 +141,30 @@ test('LiteLLM coalesces 100 reads and keeps live server data independent of key 
   assert.equal(missing.server.ram.percent, 40)
 })
 
+test('LiteLLM inference-only routes report a distinct model count, never a fabricated budget', async () => {
+  for (const [data, count] of [[[], 0], [[{ id: 'internal-a' }, { id: 'internal-b' }, { id: 'internal-a' }], 2]]) {
+    const calls = []
+    const item = await readKey(null, { fetchImpl: async (url, init) => {
+      calls.push([url, init.headers.Authorization, init.redirect])
+      return calls.length === 1 ? jsonResponse('not found', 404) : jsonResponse({ data })
+    } })
+    assert.deepEqual(calls, ['key/info', 'v1/models'].map(p => [`https://proxy.example/team/${p}`, 'Bearer test-token', 'error']))
+    assert.equal(item.ok, true)
+    assert.equal(item.meters.length, 0)
+    assert.deepEqual(item.stats, [{ id: 'modelCount', count }, { id: 'keyBudgetUnavailable', flag: true }])
+    assert.doesNotMatch(JSON.stringify(item), /internal-|test-token/)
+    assert.match(formatUsageText({ providers: [item] }, { locale: 'ru' }), /Бюджет ключа недоступен/)
+  }
+  for (const status of [401, 403, 429, 503]) {
+    let calls = 0
+    await readKey(null, { fetchImpl: async () => { calls++; return jsonResponse('no', status) } })
+    assert.equal(calls, 1)
+  }
+  const malformed = await readKey(null, { fetchImpl: async url => url.endsWith('/key/info')
+    ? jsonResponse({}, 404) : jsonResponse({ data: [{}] }) })
+  assert.equal(malformed.code, 'INVALID_RESPONSE')
+})
+
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go/openai/v1'), true)
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go'), true)

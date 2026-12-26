@@ -96,6 +96,8 @@
     "shortImage": "img",
     "shortHour": "h",
     "shortMinute": "min",
-    "shortCredits": "cr"
+    "shortCredits": "cr",
+    "modelCount": "Modelos disponíveis",
+    "keyBudgetUnavailable": "Orçamento da chave indisponível"
   }
 }

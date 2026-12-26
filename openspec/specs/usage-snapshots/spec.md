@@ -51,6 +51,12 @@ The host SHALL report `kind: litellm` using the standard provider item. It SHALL
 - **WHEN** the proxy reports a blocked key and per-minute request and token limits
 - **THEN** `stats` includes `keyBlocked` with `flag: true` (“Key blocked”) and `rpmLimit` and `tpmLimit` with their respective `count` values
 
+#### Scenario: Inference-only deployment hides the management API
+
+- **WHEN** the same proxy returns HTTP 404 for `GET /key/info`
+- **THEN** the host may read `GET /v1/models` with the same prefix and credentials, report only a distinct model count and label the key budget unavailable
+- **AND** missing budget information is neither a zero balance nor an unlimited key; authorization and rate errors do not trigger the fallback
+
 ### Requirement: Keep LiteLLM server metrics independent of the key lookup
 
 The service SHALL use the local provider’s `server` and `serverError` fields and honor `localMetricsUrls` for the same provider ID. It SHALL NOT send the LiteLLM key to the metrics exporter.

@@ -96,6 +96,8 @@
     "shortImage": "img",
     "shortHour": "h",
     "shortMinute": "min",
-    "shortCredits": "cr"
+    "shortCredits": "cr",
+    "modelCount": "Modelos disponibles",
+    "keyBudgetUnavailable": "Presupuesto de la clave no disponible"
   }
 }
