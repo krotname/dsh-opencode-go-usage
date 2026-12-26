@@ -17,6 +17,7 @@ import {
   parseNodeExporterServerMetrics,
   queryAntigravity,
   queryCodex,
+  queryLiteLLM,
   queryLocal,
   queryNanoGpt,
   queryOpenAIApi,
@@ -36,6 +37,109 @@ function jsonResponse(body, status = 200) {
     async text() { return text },
   }
 }
+
+const lite = { id: 'litellm', kind: 'litellm', displayName: 'LiteLLM', baseURL: 'https://proxy.example/team/v1/', apiKeyEnv: 'LITE' }
+const liteMetrics = 'node_memory_MemTotal_bytes 1000\nnode_memory_MemAvailable_bytes 600'
+const readKey = (info, options = {}) => queryLiteLLM(lite, {
+  apiKey: 'test-token', fetchImpl: async () => jsonResponse({ info }), ...options,
+})
+
+test('LiteLLM discovery is explicit and does not assume every local model or port 4000 is a proxy', () => {
+  const providers = discoverProviders({
+    litellm: lite, 'litellm-team': { baseURL: 'http://proxy.lan:4000/v1' },
+    other: { baseURL: 'http://proxy.lan:4000/v1' }, custom: lite,
+  }, { providerKinds: { custom: 'litellm' } })
+  const byId = Object.fromEntries(providers.map(p => [p.id, p]))
+  assert.equal(byId.litellm.kind, 'litellm')
+  assert.equal(byId.litellm.metricsUrl, null)
+  assert.equal(byId['litellm-team'].metricsUrl, 'http://proxy.lan:9100/metrics')
+  assert.equal(byId.other.kind, 'local')
+  assert.equal(byId.custom.kind, 'litellm')
+  assert.equal(discoverProviders({ litellm: lite }, { providerKinds: { litellm: 'local' } })[0].kind, 'local')
+})
+
+test('LiteLLM asks only for the calling key and never returns private key metadata', async () => {
+  const calls = []
+  const result = await readKey(null, { fetchImpl: async (url, init) => {
+    calls.push([url, init.headers.Authorization, init.redirect])
+    return jsonResponse({ key: 'test-token', info: { token: 'private', user_id: 'private', metadata: { email: 'private' },
+      spend: '1.5', max_budget: '5', rpm_limit: 50, tpm_limit: 1200, budget_reset_at: '2027-01-01T00:00:00Z' } })
+  } })
+  assert.deepEqual(calls, [['https://proxy.example/team/key/info', 'Bearer test-token', 'error']])
+  assert.equal(result.ok, true)
+  assert.equal(result.meters[0].percent, 30)
+  assert.equal(result.meters[0].resetsAt, '2027-01-01T00:00:00.000Z')
+  assert.equal(result.stats.find(s => s.id === 'keyRemaining').amount, 3.5)
+  assert.doesNotMatch(JSON.stringify(result), /private|test-token/)
+  const report = formatUsageText({ providers: [result] }, { locale: 'en' })
+  assert.match(report, /Key spend: \$1\.50/)
+  assert.match(report, /TPM limit: 1200/)
+  assert.doesNotMatch(report, /monthly/i)
+})
+
+test('LiteLLM distinguishes missing values, no cap, zero, near-limit, overage and blocked keys', async () => {
+  for (const info of [null, {}, [], { spend: 'NaN', max_budget: -1, tpm_limit: -1 }]) {
+    assert.equal((await readKey(info)).code, 'INVALID_RESPONSE')
+  }
+  const free = await readKey({ spend: 0, max_budget: null, blocked: true })
+  assert.deepEqual(free.stats.map(s => s.id), ['keySpend', 'keyUnlimited', 'keyBlocked'])
+  const missing = await readKey({ spend: 0 })
+  assert.deepEqual(missing.stats.map(s => s.id), ['keySpend'])
+  const zero = await readKey({ max_budget: 0 })
+  assert.deepEqual(zero.stats.map(s => s.id), ['keyBudget'])
+  assert.equal(zero.meters.length, 0)
+  assert.equal((await readKey({ spend: 9.999, max_budget: 10 })).meters[0].percent, 99)
+  const over = await readKey({ spend: 11, max_budget: 10, budget_reset_at: 'unknown' })
+  assert.equal(over.meters[0].status, 'rate-limited')
+  assert.equal(over.meters[0].resetsAt, null)
+  assert.equal(over.stats.find(s => s.id === 'keyOverage').amount, 1)
+})
+
+test('LiteLLM does not send keys to invalid endpoints or include error bodies', async () => {
+  let requests = 0
+  for (const baseURL of ['http://proxy.example/v1', 'http://10.proxy.example', 'https://proxy.example?x=y', 'https://user@proxy.example', 'not-url']) {
+    const result = await queryLiteLLM({ ...lite, baseURL }, { apiKey: 'test-token', fetchImpl: async () => { requests++ } })
+    assert.equal(result.code, 'INVALID_URL')
+  }
+  assert.equal(requests, 0)
+  for (const status of [401, 403, 429, 503]) {
+    const result = await readKey(null, { fetchImpl: async () => jsonResponse('private test-token', status) })
+    assert.equal(result.statusCode, status)
+    assert.doesNotMatch(JSON.stringify(result), /private|test-token/)
+  }
+})
+
+test('LiteLLM coalesces 100 reads and keeps live server data independent of key failures', async () => {
+  let keys = 0, metrics = 0, down = false
+  const service = createUsageService({
+    discover: () => [{ ...lite, metricsUrl: 'http://monitor.lan/metrics' }],
+    resolveCredential: async () => 'test-token', config: { minRefreshGapMs: 0 },
+    fetchImpl: async (url, init) => {
+      if (url.endsWith('/metrics')) {
+        metrics++
+        assert.equal(init.headers.Authorization, undefined)
+        return down ? jsonResponse('', 503) : jsonResponse(liteMetrics.replace('600', '200'))
+      }
+      keys++
+      return down ? jsonResponse({ info: { spend: 2, max_budget: 4 } }) : jsonResponse('private', 403)
+    },
+  })
+  down = true
+  const results = await Promise.all(Array.from({ length: 100 }, () => service.getSnapshot()))
+  assert.equal(keys, 1)
+  assert.equal(metrics, 1)
+  assert.equal(results[0].providers[0].meters[0].percent, 50)
+  assert.ok(results[0].providers[0].serverError)
+  down = false
+  const [stale] = (await service.getSnapshot({ refresh: true })).providers
+  assert.equal(stale.staleCode, 'FORBIDDEN')
+  assert.equal(stale.server.ram.percent, 80)
+  assert.equal(stale.serverError, undefined)
+  assert.equal(stale.meters[0].percent, 50)
+  const missing = await queryLiteLLM({ ...lite, metricsUrl: 'http://monitor.lan/metrics' }, { fetchImpl: async () => jsonResponse(liteMetrics) })
+  assert.equal(missing.code, 'MISSING_CREDENTIAL')
+  assert.equal(missing.server.ram.percent, 40)
+})
 
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go/openai/v1'), true)

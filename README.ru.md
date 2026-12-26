@@ -59,7 +59,7 @@ URL Prometheus спрашивай только если мне нужны мет
 
 ## Что вы получаете
 
-- **Все провайдеры в одной панели** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API и локальные LLM.
+- **Все провайдеры в одной панели** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API, LiteLLM и локальные LLM.
 - **Лимиты без сюрпризов** — окна 5 часов / неделя / месяц, сбросы, тарифы, балансы и лимиты расходов. Исчерпанные провайдеры сворачиваются, но оставшиеся кредиты остаются видны.
 - **Локальные GPU** — RAM, load average, видеопамять, загрузка, температура и питание; с группировкой по серверам и только активной моделью.
 - **Спокойная надёжность** — stale-while-error, тайм-ауты по провайдерам, секреты только на хосте, без телеметрии, живой интерфейс RU/EN и клавиатурная навигация.
@@ -101,9 +101,16 @@ URL Prometheus спрашивай только если мне нужны мет
 | **RouterAI** (`routerai.ru`) | Баланс в рублях, расход за месяц и необязательный месячный лимит |
 | **OpenRouter** (`openrouter.ai`) | Остаток кредитов (разница `total_credits` и `total_usage` из `/credits`), всего куплено и израсходовано; лимит ключа, если он задан |
 | **OpenAI API** (`api.openai.com`) | Стоимость с начала месяца и за 30 дней, месячный лимит, остаток или перерасход, предупреждение о неприменении лимита |
+| **LiteLLM** | Расход, бюджет, остаток или перерасход в USD, время сброса, блокировка ключа, лимиты запросов и токенов в минуту, метрики сервера при наличии |
 | **Локальные / приватные LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, имя узла, VRAM, загрузка, температура, питание и лимит каждого GPU; одна карточка на сервер, только активная модель |
 
 Локальные метрики поддерживают NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) и `node_exporter` (память, нагрузка, uname). Для loopback- и HTTPS-эндпоинтов метрик нужен явный `localMetricsUrls`.
+
+**LiteLLM (с версии 2.11.0).** Плагин автоматически распознаёт ID `litellm` и `litellm-*`. Для другого ID, например `team-proxy`, укажите `providerKinds`, как в примере ниже. Расходы относятся только к настроенному виртуальному ключу, а не ко всей организации. Период бюджета задаёт прокси. Если у ключа нет собственного ограничения бюджета, другие лимиты всё равно могут действовать. Панель отдельно показывает блокировку ключа.
+
+Хост берёт существующий ключ из переменной, указанной в `apiKeyEnv` провайдера, и передаёт его в заголовке `Authorization` по схеме Bearer. Не указывайте мастер-ключ. Запрос `GET /key/info` без параметров идёт на тот же прокси: хост убирает конечный `/v1`, сохраняя префикс пути. Например, `https://proxy.example/team/v1` превращается в `https://proxy.example/team/key/info`. Разрешён HTTPS или локальный HTTP, без переходов по перенаправлениям.
+
+Для метрик сервера укажите тот же ID в `localMetricsUrls`. Если ключ недоступен или прокси отказал в доступе, панель покажет ошибку вместе с доступными метриками. Сбой сбора метрик не скрывает данные о расходах по ключу.
 
 </details>
 
@@ -125,6 +132,7 @@ URL Prometheus спрашивай только если мне нужны мет
     # providers: [my-opencode, my-nanogpt]
     # providerKinds:
     #   my-custom-gateway: antigravity
+    #   team-proxy: litellm
     #   my-local-box: local
     # cpaAuthDir: C:\Users\<user>\AppData\Local\ClaudeSubscriptionGateway\auth
     # antigravityUserAgent: antigravity/hub/2.42.0 (aidev_client; os_type=windows; arch=amd64; cl=1021296516)
@@ -135,6 +143,7 @@ URL Prometheus спрашивай только если мне нужны мет
     # openrouterManagementKeyEnvs:
     #   my-openrouter: MY_OPENROUTER_MANAGEMENT_KEY
     # localMetricsUrls:
+    #   team-proxy: https://monitoring.example/metrics
     #   my-local-box: http://monitoring-host:9100/metrics
 ```
 

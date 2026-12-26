@@ -16,6 +16,15 @@ refreshing the panel is not necessarily an offline operation.
   an expiring Codex grant, the host can update the DSH credential record. For
   Antigravity, it reads local authentication files and uses an access token and
   project ID for Google Cloud Code requests.
+- **LiteLLM virtual keys.** The host sends the key referenced by the provider’s
+  `apiKeyEnv` only to the configured proxy for this lookup, as a Bearer token
+  on `GET /key/info`. It keeps the proxy path prefix, removes a final `/v1`
+  and sends no query parameters. It uses HTTPS or local HTTP and does not
+  follow redirects. Use a trusted proxy and network: HTTP is unencrypted.
+  Do not provide a master key. This reads one key’s spend, budget, limits and
+  blocked status, not organization-wide usage. Neither the key nor the raw
+  response is included in the snapshot. The separate metrics request never
+  carries the LiteLLM key, even when `localMetricsUrls` points to another host.
 - **Local servers.** The host can query a configured metrics URL or derive an
   exporter address from a local provider URL. The default derived URL uses
   plain HTTP on port 9100. Use a trusted network. Metrics can identify the host,

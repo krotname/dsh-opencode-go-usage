@@ -18,6 +18,52 @@ The service SHALL discover configured providers, apply the configured ID allowli
 - **WHEN** a nonblank provider filter matches no eligible ID
 - **THEN** the service returns an empty `providers` array without querying any adapter
 
+### Requirement: Read LiteLLM usage for the configured virtual key
+
+The host SHALL report `kind: litellm` using the standard provider item. It SHALL read only the configured key’s usage, without a master key or an organization-wide query.
+
+#### Scenario: Recognize a proxy by provider ID
+- **WHEN** the provider ID is `litellm` or matches `litellm-*` and no recognized override applies
+- **THEN** the service selects LiteLLM even for a local proxy
+- **AND** other IDs require an explicit `providerKinds` mapping to `litellm`
+
+#### Scenario: Read the current key behind a path prefix
+- **WHEN** the proxy base URL is `https://proxy.example/team/v1` and the provider’s `apiKeyEnv` resolves to a key
+- **THEN** the host sends `GET https://proxy.example/team/key/info` with the existing key as a Bearer token in the `Authorization` header and no query parameters
+- **AND** only a terminal `/v1` is removed; the origin and path prefix are preserved
+- **AND** the key and raw response are excluded from public results and errors
+
+#### Scenario: Reject unsafe destinations
+- **WHEN** the key lookup would use anything other than HTTPS or local HTTP, or the proxy returns a redirect
+- **THEN** the host does not send credentials to the unsafe URL or follow the redirect
+
+#### Scenario: Report a key with a positive budget and known spend
+- **WHEN** the proxy reports spend and a positive budget for the configured key
+- **THEN** `stats` includes `keySpend`, `keyBudget` and the applicable `keyRemaining` or `keyOverage`, each with `amount` and `currency: USD`
+- **AND** `meters` includes `id: litellm-budget`, `labelKey: keyBudget`, usage `percent`, `status` and `resetsAt` when known, without assuming a monthly period
+
+#### Scenario: Distinguish an uncapped key from missing data
+- **WHEN** the proxy explicitly reports no key budget cap
+- **THEN** `stats` includes `keyUnlimited` with `flag: true` (“No key budget cap”) without a budget meter or an invented remaining amount
+- **AND** missing data alone does not imply an uncapped key
+
+#### Scenario: Report key restrictions
+- **WHEN** the proxy reports a blocked key and per-minute request and token limits
+- **THEN** `stats` includes `keyBlocked` with `flag: true` (“Key blocked”) and `rpmLimit` and `tpmLimit` with their respective `count` values
+
+### Requirement: Keep LiteLLM server metrics independent of the key lookup
+
+The service SHALL use the local provider’s `server` and `serverError` fields and honor `localMetricsUrls` for the same provider ID. It SHALL NOT send the LiteLLM key to the metrics exporter.
+
+#### Scenario: The key is unavailable but the exporter responds
+- **WHEN** the key is missing or its lookup fails and the exporter returns metrics
+- **THEN** the adapter returns `ok: false`, an error `code` and `server` on the same item
+- **AND** with no prior success to reuse, the panel shows both the key error and the server metrics
+
+#### Scenario: Only the exporter fails
+- **WHEN** key usage is available but the configured exporter fails
+- **THEN** the item retains `ok: true` and the available key `stats` and `meters` alongside `serverError`
+
 ### Requirement: Bound independent reads
 
 The service SHALL return a result for each selected provider, even when another provider fails or exceeds its deadline.
