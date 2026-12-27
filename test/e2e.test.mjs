@@ -368,7 +368,7 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
       useDocumentPortal: () => null,
     })
 
-    await client.waitFor(pill, (text) => text.includes('5h 22%'))
+    await client.waitFor(pill, (text) => text.includes('5h 78%'))
     // Both local-a and local-b shared 1 metrics HTTP fetch!
     assert.equal(state.metricsHits, 1)
     assert.equal(state.proxyHits, 1)
@@ -402,7 +402,7 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     const refreshBtn = client.findAll(pill, (e) => e.type === 'button' && String(e.props.className).includes('ocg-btn'))[0]
     refreshBtn.props.onClick()
     const staleText = await client.waitFor(pill, (text) => text.includes('Showing last successful data'))
-    assert.match(staleText, /5h 22%/, 'old OpenCode value must stay visible when stale')
+    assert.match(staleText, /5h 78%/, 'old OpenCode value must stay visible when stale')
     assert.match(staleText, /RTX 4090/, 'old GPU server data must stay visible when oversized response rejected')
     assert.match(staleText, /Stale/)
 
@@ -420,7 +420,7 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     state.opencodePercent = 66
     const refreshBtn2 = client.findAll(pill, (e) => e.type === 'button' && String(e.props.className).includes('ocg-btn'))[0]
     refreshBtn2.props.onClick()
-    const recoveredText = await client.waitFor(pill, (text) => text.includes('5h 66%') && !text.includes('Showing last successful data'))
+    const recoveredText = await client.waitFor(pill, (text) => text.includes('5h 34%') && !text.includes('Showing last successful data'))
     assert.doesNotMatch(recoveredText, /\bstale\b/)
 
     // Live locale switch to Russian re-renders immediately.

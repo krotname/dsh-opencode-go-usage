@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0 — 2026-12-27
+
+- Show quota remaining and reset times by account, including pools behind LiteLLM. Keep API usage percentages compatible.
+- Separate confirmed payment dates, subscription expiry and expected renewal. Hide model counts and missing proxy budget notices.
+
 ## 2.11.2 — 2026-12-27
 
 - Collapse LiteLLM routes that share one proxy endpoint, credential reference and metrics target into one panel card and one usage read; preserve every configured route ID in `providerIds` for filters, active-card highlighting and settings.

@@ -153,7 +153,7 @@ test('LiteLLM inference-only routes report a distinct model count, never a fabri
     assert.equal(item.meters.length, 0)
     assert.deepEqual(item.stats, [{ id: 'modelCount', count }, { id: 'keyBudgetUnavailable', flag: true }])
     assert.doesNotMatch(JSON.stringify(item), /internal-|test-token/)
-    assert.match(formatUsageText({ providers: [item] }, { locale: 'ru' }), /Бюджет ключа недоступен/)
+    assert.doesNotMatch(formatUsageText({ providers: [item] }, { locale: 'ru' }), /Бюджет ключа недоступен|Доступно моделей/)
   }
   for (const status of [401, 403, 429, 503]) {
     let calls = 0
@@ -305,6 +305,21 @@ test('LiteLLM report prefers fresh server readings and marks an all-stale server
   const staleServer = allStale.split('\nServer:\n')[1] || ''
   assert.match(staleServer, /\(90%\)/)
   assert.match(staleServer, /showing last successful data/)
+})
+
+test('Missing quota is not an unused window; NanoGPT renewal is independent of reset', async () => {
+  assert.equal(normalizeWindow({ resetsAt: '2028-01-01T00:00:00Z' }), null)
+  const provider = { id: 'nano', kind: 'nanogpt' }
+  for (const [cancelAtPeriodEnd, status] of [[true,'cancelled'], [false,'scheduled'], [undefined,'unknown']]) {
+    const result = await queryNanoGpt(provider, { apiKey: 'fake', fetchImpl: async url => jsonResponse(url.includes('/subscription/') ? {
+      state: 'active', providerStatus: 'active', cancelAtPeriodEnd, period: { currentPeriodEnd: '2028-01-07T12:00:00Z' },
+      weeklyInputTokens: { percentUsed: 1.1, resetAt: 1798416000000 },
+    } : {}) })
+    assert.equal(result.periodEndsAt, '2028-01-07T12:00:00.000Z')
+    assert.equal(result.renewalStatus, status)
+    assert.equal(result.meters[0].percent, 100)
+    assert.notEqual(result.meters[0].resetsAt, result.periodEndsAt)
+  }
 })
 
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {

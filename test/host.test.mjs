@@ -1039,6 +1039,57 @@ test('LiteLLM reports a rejected key alongside server metrics, then recovers the
   }
 })
 
+test('Monitor two upstream Go accounts without exposing proxy keys or creating model routes', async () => {
+  const proxy = 'https://gateway.example/v1'
+  const routes = ['litellm', 'litellm-high']
+  const usageAccounts = ['a','b'].map(id => ({ id, kind: 'opencode-go', routes, proxy, apiKeyEnv: `SOURCE_${id.toUpperCase()}` }))
+  const calls = []
+  const h = createHostHarness({
+    providers: Object.fromEntries(routes.map(id => [id, { baseURL: proxy, apiKeyEnv: 'PROXY' }])),
+    refs: { SOURCE_A: 'alpha', SOURCE_B: 'beta', PROXY: 'private' }, config: { usageAccounts },
+    fetchImpl: async (url, init) => {
+      calls.push([new URL(url).hostname, init.headers.Authorization])
+      return jsonResponse(url.endsWith('/status')
+        ? { product: 'go', termEndsAt: '2030-02-01T12:00:00Z', cancelAtPeriodEnd: true }
+        : { usage: { weekly: { percent: 73, resetsAt: '2029-12-01T00:00:00Z' } } })
+    },
+  })
+  try {
+    const tool = h.tools.get('provider_usage')
+    const read = () => tool.execute({ provider: routes[1] }, {})
+    const result = await read()
+    assert.deepEqual(result.providers.map(p => p.id), ['a','b'])
+    assert.ok(result.providers.every(p => p.renewalStatus === 'cancelled' && p.periodEndsAt === '2030-02-01T12:00:00.000Z'))
+    assert.match(result.summary, /Осталось: 27%/)
+    assert.match(result.summary, /Автопродление отключено/)
+    assert.doesNotMatch(JSON.stringify(result), /private|SOURCE_|alpha|beta|modelCount/)
+    assert.ok(calls.every(([host, auth]) => host === 'opencode.ai' && ['Bearer alpha','Bearer beta'].includes(auth)))
+    assert.equal(calls.length, 4)
+    h.emit('session/event', {}, { type: 'assistant/message', data: { message: { source: { provider: routes[0] } } } })
+    await read()
+    assert.equal(calls.length, 8)
+  } finally { h.cleanup() }
+})
+
+test('Reporting maps respect the proxy origin and ignore expired payment dates', async () => {
+  const proxy = 'https://different.example/v1'
+  const h = createHostHarness({
+    providers: { litellm: { baseURL: 'https://gateway.example/v1' }, 'openai-codex': {} },
+    config: { usageAccounts: [
+      { id: 'hidden', kind: 'nanogpt', routes: ['litellm'], proxy, apiKeyEnv: 'TEST_UPSTREAM' },
+      { id: 'litellm', nextPaymentAt: '2000-01-01' },
+      { id: 'openai-codex', nextPaymentAt: '2099-01-15' },
+    ] },
+    fetchImpl: async () => { throw Error('Unexpected network request') },
+  })
+  try {
+    const result = await h.tools.get('provider_usage').execute({}, {})
+    assert.deepEqual(result.configuredIds, ['litellm', 'openai-codex'])
+    assert.equal(result.providers[0].nextPaymentAt, undefined)
+    assert.equal(result.providers[1].nextPaymentAt, '2099-01-15')
+  } finally { h.cleanup() }
+})
+
 test('Host tool groups LiteLLM route aliases and filters by any group member', async () => {
   const key = 'synthetic-proxy-credential'
   const origin = 'http://127.0.0.1:18103'

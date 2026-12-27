@@ -97,7 +97,12 @@
     "shortHour": "h",
     "shortMinute": "min",
     "shortCredits": "cr",
-    "modelCount": "Modelos disponibles",
-    "keyBudgetUnavailable": "Presupuesto de la clave no disponible"
+    "quotaLeft": "Restante",
+    "pool": "Grupo",
+    "nextPayment": "Próximo pago",
+    "cancelled": "Renovación desactivada · activo hasta",
+    "scheduled": "Renovación prevista",
+    "prepaid": "Próximo período pagado · el actual termina",
+    "periodEnd": "Fin del período"
   }
 }

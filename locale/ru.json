@@ -97,7 +97,12 @@
     "shortHour": "ч",
     "shortMinute": "м",
     "shortCredits": "кр.",
-    "modelCount": "Доступно моделей",
-    "keyBudgetUnavailable": "Бюджет ключа недоступен"
+    "quotaLeft": "Осталось",
+    "pool": "Пул",
+    "nextPayment": "Следующая оплата",
+    "cancelled": "Автопродление отключено · действует до",
+    "scheduled": "Ожидаемое продление",
+    "prepaid": "Следующий период оплачен · текущий до",
+    "periodEnd": "Конец периода"
   }
 }

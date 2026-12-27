@@ -6,6 +6,15 @@ Let callers compare usage across configured accounts without confusing missing d
 
 ## Requirements
 
+### Requirement: Monitor upstream subscriptions separately from inference
+
+An explicitly mapped proxy route SHALL report each configured upstream subscription, not a catalog count. Without a mapping direct providers SHALL continue to work.
+
+#### Scenario: Shared route and disabled renewal
+- **WHEN** two Go accounts serve one LiteLLM route and automatic renewal is disabled
+- **THEN** filtering or invalidating that route covers both accounts and their access end is not presented as a payment
+- **AND** remaining quota is calculated from reported usage, never from a missing percentage
+
 ### Requirement: Select only configured providers
 
 The service SHALL discover configured providers, apply the configured ID allowlist when nonempty and prefer a recognized `providerKinds` override to automatic classification.

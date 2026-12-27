@@ -97,7 +97,12 @@
     "shortHour": "h",
     "shortMinute": "min",
     "shortCredits": "Cr",
-    "modelCount": "Verfügbare Modelle",
-    "keyBudgetUnavailable": "Schlüsselbudget nicht verfügbar"
+    "quotaLeft": "Verbleibend",
+    "pool": "Pool",
+    "nextPayment": "Nächste Zahlung",
+    "cancelled": "Verlängerung aus · gültig bis",
+    "scheduled": "Voraussichtliche Verlängerung",
+    "prepaid": "Folgezeitraum bezahlt · aktueller endet",
+    "periodEnd": "Zeitraum endet"
   }
 }

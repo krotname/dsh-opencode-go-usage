@@ -117,8 +117,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "m",
         "shortCredits": "cr.",
-        "modelCount": "Available models",
-        "keyBudgetUnavailable": "Key budget unavailable"
+        "quotaLeft": "Remaining",
+        "pool": "Pool",
+        "nextPayment": "Next payment",
+        "cancelled": "Auto-renewal off · active until",
+        "scheduled": "Expected renewal",
+        "prepaid": "Next period paid · current period ends",
+        "periodEnd": "Period ends"
       },
       "ru": {
         "title": "Лимиты провайдеров",
@@ -214,8 +219,13 @@ window.__ModuleLoader__.load({
         "shortHour": "ч",
         "shortMinute": "м",
         "shortCredits": "кр.",
-        "modelCount": "Доступно моделей",
-        "keyBudgetUnavailable": "Бюджет ключа недоступен"
+        "quotaLeft": "Осталось",
+        "pool": "Пул",
+        "nextPayment": "Следующая оплата",
+        "cancelled": "Автопродление отключено · действует до",
+        "scheduled": "Ожидаемое продление",
+        "prepaid": "Следующий период оплачен · текущий до",
+        "periodEnd": "Конец периода"
       },
       "de": {
         "title": "Nutzung nach Anbieter",
@@ -311,8 +321,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "Cr",
-        "modelCount": "Verfügbare Modelle",
-        "keyBudgetUnavailable": "Schlüsselbudget nicht verfügbar"
+        "quotaLeft": "Verbleibend",
+        "pool": "Pool",
+        "nextPayment": "Nächste Zahlung",
+        "cancelled": "Verlängerung aus · gültig bis",
+        "scheduled": "Voraussichtliche Verlängerung",
+        "prepaid": "Folgezeitraum bezahlt · aktueller endet",
+        "periodEnd": "Zeitraum endet"
       },
       "es": {
         "title": "Consumo por proveedor",
@@ -408,8 +423,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
-        "modelCount": "Modelos disponibles",
-        "keyBudgetUnavailable": "Presupuesto de la clave no disponible"
+        "quotaLeft": "Restante",
+        "pool": "Grupo",
+        "nextPayment": "Próximo pago",
+        "cancelled": "Renovación desactivada · activo hasta",
+        "scheduled": "Renovación prevista",
+        "prepaid": "Próximo período pagado · el actual termina",
+        "periodEnd": "Fin del período"
       },
       "fr": {
         "title": "Utilisation par fournisseur",
@@ -505,8 +525,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
-        "modelCount": "Modèles disponibles",
-        "keyBudgetUnavailable": "Budget de la clé indisponible"
+        "quotaLeft": "Reste",
+        "pool": "Groupe",
+        "nextPayment": "Prochain paiement",
+        "cancelled": "Renouvellement désactivé · actif jusqu’au",
+        "scheduled": "Renouvellement prévu",
+        "prepaid": "Période suivante payée · fin de la période actuelle",
+        "periodEnd": "Fin de période"
       },
       "pt": {
         "title": "Consumo por provedor",
@@ -602,8 +627,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
-        "modelCount": "Modelos disponíveis",
-        "keyBudgetUnavailable": "Orçamento da chave indisponível"
+        "quotaLeft": "Restante",
+        "pool": "Grupo",
+        "nextPayment": "Próximo pagamento",
+        "cancelled": "Renovação desativada · ativo até",
+        "scheduled": "Renovação prevista",
+        "prepaid": "Próximo período pago · fim do atual",
+        "periodEnd": "Fim do período"
       },
       "ja": {
         "title": "Purobaidā-betsu no riyō jōkyō",
@@ -699,8 +729,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
-        "modelCount": "Riyō kanō na moderu",
-        "keyBudgetUnavailable": "Kī no yosan o shutoku dekimasen"
+        "quotaLeft": "Nokori",
+        "pool": "Pūru",
+        "nextPayment": "Tsugi no shiharai",
+        "cancelled": "Jidō kōshin nashi · yūkō kigen",
+        "scheduled": "Kōshin yotei",
+        "prepaid": "Jikai shiharai-zumi · konki matsu",
+        "periodEnd": "Kikan shūryō"
       },
       "zh": {
         "title": "Fúwùshāng yòngliàng",
@@ -796,8 +831,13 @@ window.__ModuleLoader__.load({
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "jīfēn",
-        "modelCount": "Kěyòng móxíng",
-        "keyBudgetUnavailable": "Mìyào yùsuàn bù kěyòng"
+        "quotaLeft": "Shèngyú",
+        "pool": "Zhànghù chí",
+        "nextPayment": "Xià cì fùkuǎn",
+        "cancelled": "Yǐ guānbì zìdòng xùfèi · yǒuxiào qī zhì",
+        "scheduled": "Yùjì xùfèi",
+        "prepaid": "Xià qī yǐ fùkuǎn · běn qī jiéshù",
+        "periodEnd": "Běn qī jiéshù"
       }
     }
     // END GENERATED LOCALES
@@ -968,22 +1008,46 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function formatResetShort(iso, lang, nowMs = Date.now()) {
-      if (!iso) return ''
-      const d = new Date(iso)
-      if (!Number.isFinite(d.getTime())) return ''
-      const now = new Date(nowMs)
-      const sameDay = d.getFullYear() === now.getFullYear()
-        && d.getMonth() === now.getMonth()
-        && d.getDate() === now.getDate()
-      try {
-        return new Intl.DateTimeFormat(numberLocale(lang), sameDay
-          ? { hour: '2-digit', minute: '2-digit', hour12: false }
-          : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false },
-        ).format(d)
-      } catch {
-        return ''
+    function formatUsageDate(iso, lang) {
+      if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(iso)) return ''
+      const date = new Date(iso)
+      if (!Number.isFinite(date.getTime())) return ''
+      // A billing day is a calendar date, not midnight in the viewer's zone.
+      const dayOnly = iso.length === 10
+      if (dayOnly && !date.toISOString().startsWith(iso)) return ''
+      return new Intl.DateTimeFormat(numberLocale(lang), {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        ...(dayOnly ? { timeZone: 'UTC' } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+      }).format(date)
+    }
+
+    function resetText(meter, lang, t, nowMs) {
+      const clock = formatUsageDate(meter.resetsAt, lang)
+      if (!clock) return ''
+      const countdown = formatCountdown(meter.resetsAt, nowMs, lang)
+      return `${countdown ? formatTemplate(t('resetsIn'), { countdown }) : t('resetsNow')} · ${clock}`
+    }
+
+    function billingLine(item, lang, t) {
+      const payment = formatUsageDate(item.nextPaymentAt, lang)
+      const end = formatUsageDate(item.periodEndsAt, lang)
+      const status = ['cancelled', 'scheduled', 'prepaid'].includes(item.renewalStatus) ? item.renewalStatus : 'periodEnd'
+      const lines = []
+      if (payment) lines.push(`${t('nextPayment')}: ${payment}`)
+      if (end) lines.push(`${t(status)}: ${end}`)
+      if (!lines.length && ['opencode-go', 'nanogpt', 'openai-codex', 'antigravity'].includes(item.kind)) {
+        lines.push(`${t('nextPayment')}: ${t('noDataShort')}`)
       }
+      return lines.length ? h('div', { key: 'billing', className: 'ocg-meter-reset' }, lines.join(' · ')) : null
+    }
+
+    function remainingPercent(used) {
+      return Number.isFinite(used) ? Math.max(0, Math.min(100, Number((100 - used).toFixed(6)))) : null
+    }
+
+    function quotaText(used, t) {
+      const left = remainingPercent(used)
+      return left === null ? t('noDataShort') : `${t('quotaLeft')} ${left}%`
     }
 
     function fmtMoney(amount, currency, lang) {
@@ -1164,13 +1228,8 @@ window.__ModuleLoader__.load({
       if (chosen.length === 0) return ''
       const shown = chosen.slice(0, 2)
       const parts = shown.map((meter) => {
-        const hasValidReset = typeof meter.resetsAt === 'string' && Number.isFinite(Date.parse(meter.resetsAt))
-        let reset = ''
-        if (hasValidReset) {
-          const countdown = formatCountdown(meter.resetsAt, nowMs, lang)
-          reset = countdown ? formatTemplate(t('resetsIn'), { countdown }) : t('resetsNow')
-        }
-        return `${meterLabel(meter, lang, t)}: ${meter.percent}%${reset ? ` · ${reset}` : ''}`
+        const reset = resetText(meter, lang, t, nowMs)
+        return `${meterLabel(meter, lang, t)}: ${quotaText(meter.percent, t)}${reset ? ` · ${reset}` : ''}`
       })
       if (chosen.length > shown.length) parts.push(`+${chosen.length - shown.length}`)
       return parts.join(' · ')
@@ -1280,23 +1339,42 @@ window.__ModuleLoader__.load({
       if (!item.ok) return t('noDataShort')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
       if (stats.keyBlocked?.flag) return t('keyBlocked')
-      if (Number.isFinite(stats.modelCount?.count)) return `${t('modelCount')}: ${fmtInt(stats.modelCount.count, lang)}`
       if (stats.keyOverage?.amount > 0) return `${t('overLimit')} ${fmtMoney(stats.keyOverage.amount, stats.keyOverage.currency, lang)}`
       if (Number.isFinite(stats.keyRemaining?.amount)) return `${t('remainingPill')} ${fmtMoney(stats.keyRemaining.amount, stats.keyRemaining.currency, lang)}`
       const meter = item.meters?.find((m) => m.id === 'litellm-budget')
-      if (Number.isFinite(meter?.percent)) return `${t('keyBudget')} ${meter.percent}%`
+      if (Number.isFinite(meter?.percent)) return `${t('keyBudget')} ${quotaText(meter.percent, t)}`
       if (Number.isFinite(stats.keySpend?.amount)) return `${t('keySpend')} ${fmtMoney(stats.keySpend.amount, stats.keySpend.currency, lang)}`
       if (stats.keyUnlimited?.flag) return t('keyUnlimited')
       if (Number.isFinite(stats.keyBudget?.amount)) return `${t('keyBudget')} ${fmtMoney(stats.keyBudget.amount, stats.keyBudget.currency, lang)}`
       return t('noDataShort')
     }
 
-    function compactValue(item, lang, t) {
-      if (item.kind === 'litellm') {
-        const key = keyCompactValue(item, lang, t)
-        const server = serverCompactValue(item.server, lang, t, true)
-        return server ? `${key} · ${server}` : key
+    function poolValue(items, lang, t) {
+      const windows = new Map()
+      for (const item of items) {
+        if (!item.ok) continue
+        for (const meter of item.meters || []) {
+          const left = remainingPercent(meter.percent)
+          if (left === null) continue
+          const key = JSON.stringify([meter.group, meter.labelKey, meter.label])
+          if (!windows.has(key)) windows.set(key, { meter, values: [] })
+          windows.get(key).values.push(left)
+        }
       }
+      const parts = []
+      for (const { meter, values } of windows.values()) {
+        const min = Math.min(...values)
+        const max = Math.max(...values)
+        const range = min === max ? `${min}%` : `${min}–${max}%`
+        const coverage = values.length === items.length ? '' : ` (${values.length}/${items.length})`
+        const group = meter.group ? `${shortGroupLabel(meter.group)} ` : ''
+        parts.push(`${group}${shortMeterLabel(meter, lang)} ${range}${coverage}`)
+      }
+      return parts.length ? `${t('quotaLeft')} ${parts.join(' / ')}` : t('noDataShort')
+    }
+
+    function compactValue(item, lang, t) {
+      if (item.kind === 'litellm') return keyCompactValue(item, lang, t)
       if (item.kind === 'local') {
         if (!item.ok) return t('noDataShort')
         if (item.server) {
@@ -1328,14 +1406,15 @@ window.__ModuleLoader__.load({
         }
         for (const [groupName, groupMeters] of [...byGroup.entries()].slice(0, 2)) {
           const tag = shortGroupLabel(groupName)
-          const meterText = groupMeters.slice(0, 2).map((m) => `${shortMeterLabel(m, lang)} ${m.percent}%`).join(' ')
+          const meterText = groupMeters.slice(0, 2).map((m) => `${shortMeterLabel(m, lang)} ${Number.isFinite(m.percent) ? `${remainingPercent(m.percent)}%` : '—'}`).join(' ')
           parts.push(tag ? `${tag} ${meterText}` : meterText)
         }
       } else {
         for (const m of primaryMeters.slice(0, 3)) {
-          parts.push(`${shortMeterLabel(m, lang)} ${m.percent}%`)
+          parts.push(`${shortMeterLabel(m, lang)} ${Number.isFinite(m.percent) ? `${remainingPercent(m.percent)}%` : '—'}`)
         }
       }
+      if (parts.length) parts[0] = `${t('quotaLeft')} ${parts[0]}`
       const balances = Array.isArray(item.balances) ? item.balances.filter((b) => b && typeof b === 'object') : []
       if (parts.length === 0 && balances.length > 0) {
         // Never round balances/credits to whole units in the pill: small real
@@ -1355,14 +1434,13 @@ window.__ModuleLoader__.load({
         const gemini = meters.filter((m) => m.labelKey === 'geminiModel')
         if (gemini.length > 0) {
           const maxPercent = Math.max(...gemini.map((m) => Number.isFinite(Number(m.percent)) ? Number(m.percent) : 0))
-          parts.push(`${gemini.length} Gemini · ${maxPercent}%`)
+          parts.push(`${gemini.length} Gemini · ${quotaText(maxPercent, t)}`)
         }
       }
       return parts.length > 0 ? parts.join(' / ') : t('noDataShort')
     }
 
     function hoverSummary(providers, lang, t) {
-      const seenServerHints = new Set()
       return providers.map((item) => {
         const head = item.displayName || item.id
         if (item.kind === 'local') {
@@ -1375,23 +1453,9 @@ window.__ModuleLoader__.load({
         if (item.kind === 'litellm') {
           const bits = item.ok ? statParts(item, lang, t).map((part) => part.text) : [errorText(item, lang, t)]
           if (item.ok) {
-            for (const m of item.meters || []) bits.push(`${meterLabel(m, lang, t)}: ${m.percent}%`)
+            for (const m of item.meters || []) bits.push(`${meterLabel(m, lang, t)}: ${quotaText(m.percent, t)}`)
           }
           if (!bits.length) bits.push(t('noDataShort'))
-          if (item.server) {
-            const key = `${item.server.name || ''}|${item.server.host || ''}`
-            if (!seenServerHints.has(key)) {
-              seenServerHints.add(key)
-              const server = serverCompactValue(item.server, lang, t)
-              if (server) bits.push(server)
-            }
-          } else if (item.serverError) {
-            const key = `error:${item.serverError}`
-            if (!seenServerHints.has(key)) {
-              seenServerHints.add(key)
-              bits.push(t('serverMetricsUnavailable'))
-            }
-          }
           return `${head}: ${bits.join(' / ')}${item.stale ? ` (${t('staleShort')})` : ''}`
         }
         if (!item.ok) return `${head}: ${errorText(item, lang, t)}`
@@ -1399,7 +1463,7 @@ window.__ModuleLoader__.load({
         const meters = Array.isArray(item.meters) ? item.meters : []
         for (const m of meters) {
           if (m.labelKey === 'geminiModel') continue
-          bits.push(`${meterLabel(m, lang, t)}: ${m.percent}%`)
+          bits.push(`${meterLabel(m, lang, t)}: ${quotaText(m.percent, t)}`)
         }
         for (const b of item.balances || []) bits.push(`${balanceLabel(b, t)}: ${formatBalance(b, lang, t, false)}`)
         const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
@@ -1414,7 +1478,7 @@ window.__ModuleLoader__.load({
           const gemini = meters.filter((m) => m.labelKey === 'geminiModel')
           if (gemini.length > 0) {
             const maxPercent = Math.max(...gemini.map((m) => Number.isFinite(Number(m.percent)) ? Number(m.percent) : 0))
-            bits.push(`${t('geminiModels')}: ${gemini.length} · ${maxPercent}%`)
+            bits.push(`${t('geminiModels')}: ${gemini.length} · ${quotaText(maxPercent, t)}`)
           }
         }
         return `${head}: ${bits.join(' / ') || t('noDataShort')}${item.stale ? ` (${t('staleShort')})` : ''}`
@@ -1462,8 +1526,6 @@ window.__ModuleLoader__.load({
       const parts = []
       if (item.kind === 'litellm') {
         if (!item.ok) return parts
-        if (Number.isFinite(stat.modelCount?.count)) parts.push({ id: 'modelCount', text: `${t('modelCount')}: ${fmtInt(stat.modelCount.count, lang)}` })
-        if (stat.keyBudgetUnavailable?.flag) parts.push({ id: 'keyBudgetUnavailable', text: t('keyBudgetUnavailable') })
         if (stat.keyBlocked?.flag) parts.push({ id: 'keyBlocked', text: t('keyBlocked'), strong: true, danger: true })
         for (const id of ['keySpend', 'keyBudget', 'keyRemaining', 'keyOverage']) {
           const value = stat[id]
@@ -1751,14 +1813,9 @@ window.__ModuleLoader__.load({
 
     function MeterRow({ meter, item, lang, t, nowMs }) {
       const sev = meterSeverity(meter, item)
-      const hasValidReset = typeof meter.resetsAt === 'string' && Number.isFinite(Date.parse(meter.resetsAt))
-      const countdown = hasValidReset ? formatCountdown(meter.resetsAt, nowMs, lang) : null
-      const clock = hasValidReset ? formatResetShort(meter.resetsAt, lang, nowMs) : ''
-      const resetLabel = hasValidReset
-        ? (countdown
-            ? `${formatTemplate(t('resetsIn'), { countdown })}${clock ? ` · ${clock}` : ''}`
-            : t('resetsNow'))
-        : ''
+      const left = remainingPercent(meter.percent)
+      const value = quotaText(meter.percent, t)
+      const resetLabel = resetText(meter, lang, t, nowMs)
       const fillClass = sev === 'err' ? 'ocg-fill ocg-fill-err' : sev === 'warn' ? 'ocg-fill ocg-fill-warn' : 'ocg-fill'
       const label = meterLabel(meter, lang, t)
       const detailsTitle = Array.isArray(meter.details) && meter.details.length > 0 ? meter.details.join('\n') : undefined
@@ -1770,25 +1827,21 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'ocg-meter-row' },
           h('span', { className: 'ocg-meter-label' }, label),
-          h(
-            'span',
-            { className: 'ocg-meter-val' },
-            `${meter.percent}%`,
-            resetLabel ? h('span', { className: 'ocg-meter-reset' }, resetLabel) : null,
-          ),
+          h('span', { className: 'ocg-meter-val' }, value),
         ),
-        h(
+        left === null ? null : h(
           'div',
           {
             className: 'ocg-track',
             role: 'progressbar',
             'aria-valuemin': 0,
             'aria-valuemax': 100,
-            'aria-valuenow': meter.percent,
-            'aria-label': `${label}: ${meter.percent}%`,
+            'aria-valuenow': left,
+            'aria-label': `${label}: ${value}`,
           },
-          h('div', { className: fillClass, style: { width: `${Math.max(0, Math.min(100, meter.percent))}%` } }),
+          h('div', { className: fillClass, style: { width: `${left}%` } }),
         ),
+        resetLabel ? h('div', { className: 'ocg-meter-reset' }, resetLabel) : null,
       )
     }
 
@@ -1960,8 +2013,8 @@ window.__ModuleLoader__.load({
         const raw = Number(m.percent)
         const percent = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0
         const reset = typeof m.resetsAt === 'string' && m.resetsAt !== '' ? m.resetsAt : null
-        const clock = reset ? formatResetShort(reset, lang, nowMs) : ''
-        return `${m.label || m.id}: ${percent}%${clock ? ` · ${t('until')} ${clock}` : ''}`
+        const clock = reset ? formatUsageDate(reset, lang) : ''
+        return `${m.label || m.id}: ${quotaText(m.percent, t)}${clock ? ` · ${t('until')} ${clock}` : ''}`
       })
     }
 
@@ -1987,8 +2040,8 @@ window.__ModuleLoader__.load({
           maxPercent = percent
           worst = m
         }
-        const clock = reset ? formatResetShort(reset, lang, nowMs) : ''
-        details.push(`${m.label || m.id}: ${percent}%${clock ? ` · ${t('until')} ${clock}` : ''}`)
+        const clock = reset ? formatUsageDate(reset, lang) : ''
+        details.push(`${m.label || m.id}: ${quotaText(m.percent, t)}${clock ? ` · ${t('until')} ${clock}` : ''}`)
       }
       const worstReset = worst && typeof worst.resetsAt === 'string' && worst.resetsAt !== '' ? worst.resetsAt : null
       return {
@@ -2017,7 +2070,7 @@ window.__ModuleLoader__.load({
       return out
     }
 
-    function renderBody(item, lang, t, nowMs, options = {}) {
+    function renderBody(item, lang, t, nowMs) {
       if (item.kind === 'local') {
         if (!item.ok) {
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
@@ -2087,7 +2140,8 @@ window.__ModuleLoader__.load({
           ),
         )
       }
-      if (item.kind === 'litellm' && options.includeServer === true) out.push(...serverDetails(item, lang, t))
+      const billing = billingLine(item, lang, t)
+      if (billing) out.push(billing)
       if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
       return out
     }
@@ -2208,8 +2262,8 @@ window.__ModuleLoader__.load({
             const prev = wasRunning.current
             wasRunning.current = isRunning
             if (prev && !isRunning && activeProviderId) {
-            const active = providersRef.current.find((p) => matchesProvider(p, activeProviderId))
-              if (active && active.kind !== 'local' && active.kind !== 'unknown') {
+            const active = providersRef.current.some((p) => matchesProvider(p, activeProviderId) && p.kind !== 'local' && p.kind !== 'unknown')
+              if (active) {
                 const timer = setTimeout(() => { void store.refresh() }, 1200)
                 return () => clearTimeout(timer)
               }
@@ -2360,19 +2414,19 @@ window.__ModuleLoader__.load({
 
           if (snap.status === 'ready' && snap.providers.length === 0) return null
 
-          const activeItem = activeProviderId
-            ? snap.providers.find((p) => matchesProvider(p, activeProviderId)) || null
-            : null
-          const featured = activeItem
+          const matches = snap.providers.filter((p) => matchesProvider(p, activeProviderId))
+          const pooled = matches.length > 1
+          const featured = matches[0]
             || snap.providers.find((p) => p.kind !== 'local' && p.kind !== 'unknown')
             || snap.providers[0]
             || null
 
+          const severities = matches.map(worstSeverity)
           const sev = snap.status === 'error' && snap.providers.length === 0
             ? 'err'
-            : featured
-              ? worstSeverity(featured)
-              : 'idle'
+            : pooled
+              ? severities.every(level => level === 'err') ? 'err' : severities.some(level => level !== 'ok') ? 'warn' : 'ok'
+              : worstSeverity(featured)
 
           let pillText = null
           let pillAriaLabel = t('title')
@@ -2380,8 +2434,10 @@ window.__ModuleLoader__.load({
             pillText = snap.status === 'error' ? `${t('title')} !` : `${t('title')} …`
             pillAriaLabel = snap.status === 'error' ? `${t('title')}: ${t('loadFailed')}` : t('loading')
           } else {
-            const prefix = shortProviderName(featured, lang)
-            const value = compactValue(featured, lang, t)
+            const prefix = pooled
+              ? `${matches.every((p) => p.kind === 'opencode-go') ? 'Go ' : ''}${t('pool')} ×${matches.length}`
+              : shortProviderName(featured, lang)
+            const value = pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t)
             pillAriaLabel = `${t('title')}: ${prefix} ${value}`
             pillText = h(
               React.Fragment,
@@ -2392,7 +2448,7 @@ window.__ModuleLoader__.load({
             )
           }
 
-          const dotClass = (featured?.stale || (snap.error && snap.providers.length > 0))
+          const dotClass = ((pooled ? matches.some((p) => p.stale) : featured?.stale) || (snap.error && snap.providers.length > 0))
             ? 'ocg-dot ocg-dot-stale'
             : sev === 'err'
               ? 'ocg-dot ocg-dot-err'
@@ -2422,7 +2478,7 @@ window.__ModuleLoader__.load({
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
-            const exhausted = item.kind !== 'litellm' && isExhaustedProvider(item, lang, t, nowMs)
+            const exhausted = item.kind !== 'litellm' && !item.periodEndsAt && isExhaustedProvider(item, lang, t, nowMs)
             if (exhausted) {
               // Exhausted providers collapse to a two-line card to keep the whole popover inside the viewport.
               // The compact state is derived from the live snapshot, so the card expands again after reset.
@@ -2445,6 +2501,7 @@ window.__ModuleLoader__.load({
                 ),
                 compactText ? h('div', { className: 'ocg-compact-line' }, compactText) : null,
                 renderBalances(item, lang, t, { compact: true }),
+                billingLine(item, lang, t),
               )
             }
             const body = renderBody(item, lang, t, nowMs)
@@ -2505,7 +2562,7 @@ window.__ModuleLoader__.load({
           const isActiveProvider = (item) => activeProviderId !== null && matchesProvider(item, activeProviderId)
           const passiveNodes = []
           for (const group of serverGroups) {
-            const groupActive = group.items.some(isActiveProvider)
+            const groupActive = group.items.some((p) => p.kind === 'local' && isActiveProvider(p))
             passiveNodes.push(h(
               'div',
               {
@@ -2687,7 +2744,8 @@ window.__ModuleLoader__.load({
           }, [providerId, props?.configured, hasItem, snap.status])
 
           if (!providerId || props?.configured === false) return null
-          const item = snap.providers.find((p) => matchesProvider(p, providerId))
+          const items = snap.providers.filter((p) => matchesProvider(p, providerId))
+          const [item] = items
           if (!item) {
             if (snap.status === 'loading' || snap.refreshing) {
               return h(
@@ -2785,7 +2843,15 @@ window.__ModuleLoader__.load({
           }
 
           const nowMs = Date.now()
-          const body = renderBody(item, lang, t, nowMs, { includeServer: true })
+          const pooled = items.length > 1
+          const body = pooled ? items.map((member) => h(
+            'div', { key: member.id, className: 'ocg-provider' },
+            h('div', { className: 'ocg-provider-head' },
+              h('span', { className: 'ocg-provider-name' }, member.displayName || member.id),
+              renderChips(member, lang, t, false, null, nowMs),
+            ),
+            renderBody(member, lang, t, nowMs),
+          )) : renderBody(item, lang, t, nowMs)
 
           return h(
             'div',
@@ -2802,7 +2868,7 @@ window.__ModuleLoader__.load({
               h(
                 'span',
                 { className: 'ocg-chips' },
-                ...buildChips(item, lang, t, false, null, nowMs),
+                ...(pooled ? [] : buildChips(item, lang, t, false, null, nowMs)),
                 h(
                   'button',
                   {

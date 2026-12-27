@@ -61,6 +61,21 @@ The client SHALL distinguish the active provider in the composer from the full l
 - **WHEN** the popover lists multiple local models with the same server identity
 - **THEN** the client groups their server metrics rather than repeating a server panel for each model
 
+#### Scenario: A route represents a subscription pool
+
+- **WHEN** multiple accounts list the selected route in `providerIds`
+- **THEN** the popover highlights all matching accounts and settings lists each account
+- **AND** the composer shows the pool size and the range of remaining percentages per window, marking partial coverage without inventing readings for failed accounts
+- **AND** cloud accounts and proxy pills do not include local GPUs or substitute model counts for quotas
+
+#### Scenario: Remaining quota, reset and billing have independent meanings
+
+- **WHEN** a direct or proxied subscription reports usage
+- **THEN** the client labels remaining quota, including zero, and fills the accessible bar by the remaining percentage while coloring it by consumption
+- **AND** it shows the reset date and time separately from a confirmed `nextPaymentAt` (calendar dates never shift with the viewer’s time zone)
+- **AND** `periodEndsAt` describes expiry with renewal disabled, expected renewal, a prepaid next period or simply the period end according to `renewalStatus`, never an inferred payment
+- **AND** absent billing dates show no data, not an inferred reset or charge
+
 ### Requirement: Distinguish exhaustion from warnings
 
 The client SHALL distinguish an exhausted quota from an advisory spend limit or a stale reading in every supported language.

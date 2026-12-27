@@ -97,7 +97,12 @@
     "shortHour": "h",
     "shortMinute": "m",
     "shortCredits": "cr.",
-    "modelCount": "Available models",
-    "keyBudgetUnavailable": "Key budget unavailable"
+    "quotaLeft": "Remaining",
+    "pool": "Pool",
+    "nextPayment": "Next payment",
+    "cancelled": "Auto-renewal off · active until",
+    "scheduled": "Expected renewal",
+    "prepaid": "Next period paid · current period ends",
+    "periodEnd": "Period ends"
   }
 }

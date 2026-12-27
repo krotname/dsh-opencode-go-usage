@@ -486,7 +486,7 @@ test('Composer pill resolves the active provider from the real {lastUsed,next} p
     renderer.render()
     text = collectText(h.renderTree(renderer))
     assert.match(text, /Go Main/)
-    assert.match(text, /5h 12% \/ wk 40% \/ mo 20%/)
+    assert.match(text, /5h 88% \/ wk 60% \/ mo 80%/)
   } finally {
     h.cleanup()
   }
@@ -571,12 +571,12 @@ test('Popover shows all providers, highlights the active one, groups local serve
     // Gemini exposes both weekly and 5-hour group windows; per-model details stay in the 5h tooltip.
     const geminiWeeklyMeters = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Gemini models · Weekly'))
     assert.equal(geminiWeeklyMeters.length, 1)
-    assert.match(collectText(geminiWeeklyMeters[0]), /80%/)
+    assert.match(collectText(geminiWeeklyMeters[0]), /Remaining 20%/)
     const gemini5hMeters = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Gemini models · 5-hour'))
     assert.equal(gemini5hMeters.length, 1)
-    assert.match(collectText(gemini5hMeters[0]), /70%/)
-    assert.match(gemini5hMeters[0].props.title, /gemini-2\.5-flash: 5%/)
-    assert.match(gemini5hMeters[0].props.title, /gemini-3-flash: 50%/)
+    assert.match(collectText(gemini5hMeters[0]), /Remaining 30%/)
+    assert.match(gemini5hMeters[0].props.title, /gemini-2\.5-flash: Remaining 95%/)
+    assert.match(gemini5hMeters[0].props.title, /gemini-3-flash: Remaining 50%/)
     assert.equal(text.includes('Gemini models · 2'), false)
     assert.equal(text.includes('gemini-2.5-flash'), false)
     // Server metrics carry semantic color classes and progress bars for RAM and GPUs.
@@ -634,7 +634,7 @@ test('Exhausted providers collapse dynamically and the popover stays inside the 
     const compactText = collectText(compactCards[0])
     assert.match(compactText, /OpenAI подписка/)
     assert.match(compactText, /Limit reached/)
-    assert.match(compactText, /Weekly: 100% · resets in /)
+    assert.match(compactText, /Weekly: Remaining 0% · resets in /)
     assert.equal(findAll(compactCards[0], (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter')).length, 0)
     // Quota is exhausted, but Codex credits still keep the subscription working
     // and must remain visible at a glance in the compact card.
@@ -721,7 +721,7 @@ test('Exhausted Codex pill and compact card keep showing remaining credits in bo
     let button = findButton(tree)
     let text = collectText(tree)
     assert.match(text, /Codex/)
-    assert.match(text, /wk 100%/)
+    assert.match(text, /wk 0%/)
     assert.match(text, /Credits 3,573\.91 cr\./)
     assert.match(button.props['aria-label'], /Credits 3,573\.91 cr\./)
     assert.match(button.props.title, /Credits: 3,573\.91 cr\./)
@@ -735,7 +735,7 @@ test('Exhausted Codex pill and compact card keep showing remaining credits in bo
     await h.settle(renderer)
     tree = h.renderTree(renderer)
     button = findButton(tree)
-    assert.match(collectText(button), /нед 100%/)
+    assert.match(collectText(button), /нед 0%/)
     assert.match(collectText(button), /Кредиты 3[\u00A0 ]573,91 кр\./)
     const compact = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider-compact'))[0]
     assert.ok(compact)
@@ -923,9 +923,9 @@ test('Stats-only OpenAI API and Gemini-only Antigravity states still summarize i
     tree = h.renderTree(renderer)
     text = collectText(tree)
     assert.match(text, /Antigravity/)
-    assert.match(text, /2 Gemini · 50%/)
+    assert.match(text, /2 Gemini · Remaining 50%/)
     const button2 = findAll(tree, (el) => el.type === 'button' && el.props['aria-haspopup'] === 'dialog')[0]
-    assert.match(button2.props.title, /Gemini models: 2 · 50%/)
+    assert.match(button2.props.title, /Gemini models: 2 · Remaining 50%/)
   } finally {
     h.cleanup()
   }
@@ -959,7 +959,7 @@ test('OpenAI API budget shows explicit remaining, limit-not-enforced warning, an
     assert.match(text, /Left \$73\.17/)
     assert.doesNotMatch(text, /No data/)
     let button = findButton(tree)
-    assert.match(button.props.title, /Monthly limit: 82%/)
+    assert.match(button.props.title, /Monthly limit: Remaining 18%/)
     assert.match(button.props.title, /Left to limit: \$73\.17/)
     assert.match(button.props.title, /Spend limit is not enforced/)
     assert.match(button.props.title, /credit balance only in OpenAI Platform → Billing/)
@@ -1009,11 +1009,11 @@ test('Stale provider data stays visible with hollow dot, stale chip, and localiz
     await h.settle(renderer)
     let tree = h.renderTree(renderer)
     let text = collectText(tree)
-    assert.match(text, /5h 12%/)
+    assert.match(text, /5h 88%/)
     assert.equal(byClass(tree, 'ocg-dot-stale').length, 1)
     assert.equal(byClass(tree, 'ocg-dot-warn').length, 0)
     let button = findButton(tree)
-    assert.match(button.props.title, /OpenCode подписка Main: .*5-hour: 12%.*\(Stale\)/)
+    assert.match(button.props.title, /OpenCode подписка Main: .*5-hour: Remaining 88%.*\(Stale\)/)
 
     button.props.onClick()
     await h.settle(renderer)
@@ -1021,7 +1021,7 @@ test('Stale provider data stays visible with hollow dot, stale chip, and localiz
     await h.settle(renderer)
     tree = h.renderTree(renderer)
     text = collectText(tree)
-    assert.match(text, /5h 12%/)
+    assert.match(text, /5h 88%/)
     assert.match(text, /Showing last successful data: The provider did not respond in time\./)
     assert.equal(byClass(tree, 'ocg-chip-warn').some((n) => collectText(n) === 'Stale'), true)
     assert.equal(byClass(tree, 'ocg-err-text').length, 0)
@@ -1068,27 +1068,27 @@ async function openLiteDock(h) {
   return dock
 }
 
-test('LiteLLM inference-only panel shows model count with GPUs and no fabricated quota', async () => {
-  const h = makeHarness({ response: liteSnapshot({ meters: [], stats: [
-    { id: 'modelCount', count: 4 }, { id: 'keyBudgetUnavailable', flag: true },
-  ] }) })
+test('Inference-only LiteLLM shows no fabricated usage and leaves GPUs in a separate card', async () => {
+  const h = makeHarness({ response: liteSnapshot({ meters: [], stats: [] }) })
   try {
     const tree = h.renderTree(await openLiteDock(h))
-    assert.match(collectText(findButton(tree)), /Available models: 4.*2×GPU/)
-    assert.match(collectText(tree), /Key budget unavailable/)
+    assert.match(collectText(findButton(tree)), /no data/)
+    assert.doesNotMatch(collectText(findButton(tree)) + findButton(tree).props.title, /GPU|VRAM/)
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.equal(byClass(tree, 'ocg-gpu').length, 2)
     assert.doesNotMatch(collectText(tree), /No key budget cap|Key spend/)
   } finally { h.cleanup() }
 })
 
-test('LiteLLM shows key budget, reset, rate caps and both GPUs in the dock and settings', async () => {
+test('LiteLLM shows key budget, reset, rate caps with GPUs only in the dock server card', async () => {
   const h = makeHarness({ response: liteSnapshot(), innerWidth: 390 })
   try {
     const dock = await openLiteDock(h)
     const card = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true, keyConfigured: true })
     await h.settle(card)
     const button = findButton(h.renderTree(dock))
-    assert.match(collectText(button), /LiteLLM.*Left \$7\.50.*2×GPU 7%/)
-    assert.match(button.props.title, /Key budget: 25%.*2×GPU 7%.*VRAM/)
+    assert.match(collectText(button), /LiteLLM.*Left \$7\.50/)
+    assert.match(button.props.title, /Key budget: Remaining 75%/)
     for (const view of [dock, card]) {
       const tree = h.renderTree(view)
       const text = collectText(tree)
@@ -1097,8 +1097,8 @@ test('LiteLLM shows key budget, reset, rate caps and both GPUs in the dock and s
       assert.match(text, /Budget left: \$7\.50/)
       assert.match(text, /RPM limit: 30.*TPM limit: 120,000/)
       assert.doesNotMatch(text, /monthly|keyBudget|no quota/i)
-      assert.match(collectText(byClass(tree, 'ocg-meter')), /Key budget.*25%.*resets in/)
-      assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+      assert.match(collectText(byClass(tree, 'ocg-meter')), /Key budget.*Remaining 75%.*resets in/)
+      assert.equal(byClass(tree, 'ocg-gpu').length, view === dock ? 2 : 0)
     }
     h.setLocale('ru')
     await h.settle(dock)
@@ -1118,7 +1118,7 @@ test('Exhausted LiteLLM keys keep the server and overage visible', async () => {
   const h = makeHarness({ response })
   try {
     const tree = h.renderTree(await openLiteDock(h))
-    assert.match(collectText(findButton(tree)), /Over limit \$1\.25.*2×GPU/)
+    assert.match(collectText(findButton(tree)), /Over limit \$1\.25/)
     assert.match(collectText(byClass(tree, 'ocg-stat-danger')), /Budget overage: \$1\.25/)
     assert.equal(byClass(tree, 'ocg-provider-compact').length, 0)
     assert.equal(byClass(tree, 'ocg-gpu').length, 2)
@@ -1142,11 +1142,11 @@ test('LiteLLM keeps key and server failures independent through refresh and reco
       return h.renderTree(dock)
     }
     let tree = await refresh({ ok: false, code: 'NO_PERMISSION', error: 'internal detail' })
-    assert.match(findButton(tree).props.title, /lacks permission.*2×GPU/)
+    assert.match(findButton(tree).props.title, /lacks permission/)
     for (const view of [tree, h.renderTree(card)]) {
       assert.match(collectText(view), /lacks permission/)
       assert.doesNotMatch(collectText(view), /internal detail|Key spend|Budget left|no quota/)
-      assert.equal(byClass(view, 'ocg-gpu').length, 2)
+      assert.equal(byClass(view, 'ocg-gpu').length, view === tree ? 2 : 0)
     }
     tree = await refresh({ server: undefined, serverError: 'internal detail', stats: [
       { id: 'keySpend', amount: 0, currency: 'USD' }, { id: 'keyUnlimited', flag: true },
@@ -1156,17 +1156,56 @@ test('LiteLLM keeps key and server failures independent through refresh and reco
     assert.doesNotMatch(collectText(tree), /internal detail|lacks permission|GPU/)
     assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
     tree = await refresh({ stats: [{ id: 'keyBlocked', flag: true }, { id: 'keyUnlimited', flag: true }] })
-    assert.match(collectText(findButton(tree)), /Key blocked.*2×GPU/)
+    assert.match(collectText(findButton(tree)), /Key blocked/)
     assert.equal(byClass(tree, 'ocg-dot-err').length, 1)
     assert.match(collectText(byClass(tree, 'ocg-stat-danger')), /Key blocked/)
     assert.doesNotMatch(collectText(tree), /Server metrics unavailable/)
     tree = await refresh({ stats: [{ id: 'keyRemaining', amount: null, currency: 'USD' }, { id: 'keyUnlimited', flag: true }] })
-    assert.match(collectText(findButton(tree)), /No key budget cap.*2×GPU/)
+    assert.match(collectText(findButton(tree)), /No key budget cap/)
     assert.doesNotMatch(collectText(tree), /Key blocked|Budget left|\$0\.00/)
     assert.equal(byClass(tree, 'ocg-dot-err').length, 0)
   } finally {
     h.cleanup()
   }
+})
+
+test('Shared Go route presents every account, range by window, billing status and partial coverage', async () => {
+  const response = liteSnapshot()
+  response.providers = Array.from({ length: 6 }, (_, i) => ({
+    id: `go-${i}`, displayName: `Account ${i}`, kind: 'opencode-go', providerIds: ['gateway', 'alternate'],
+    ok: i !== 5, code: i === 5 ? 'NO_PERMISSION' : undefined,
+    meters: [
+      { labelKey: 'rolling', percent: i * 25, resetsAt: '2031-01-05T09:30:00Z' },
+      { labelKey: 'weekly', percent: 90 - i },
+    ],
+    nextPaymentAt: i === 0 ? '2031-01-01' : undefined,
+    periodEndsAt: i > 0 && i < 5 ? '2031-01-04T12:00:00Z' : undefined,
+    renewalStatus: ['unknown', 'cancelled', 'scheduled', 'prepaid', 'unknown'][i],
+  }))
+  const h = makeHarness({ response })
+  try {
+    const dock = await openLiteDock(h)
+    const tree = h.renderTree(dock)
+    const pill = collectText(findButton(tree))
+    assert.match(pill, /Go Pool ×6.*Remaining 5h 0–100% \(5\/6\) \/ wk 10–14% \(5\/6\)/)
+    assert.doesNotMatch(pill, /Account|GPU/)
+    assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
+    assert.equal(byClass(tree, 'ocg-track').length, 10)
+    assert.equal(byClass(tree, 'ocg-provider-active').length, 6)
+    const card = h.mount('settings.models.provider-card', { provider: { provider: 'alternate' }, configured: true })
+    await h.settle(card)
+    for (const root of [tree, h.renderTree(card)]) {
+      const text = collectText(root)
+      assert.match(text, /Next payment: 01\/01\/2031/)
+      assert.match(text, /Auto-renewal off.*Expected renewal.*Next period paid.*Period ends/)
+      assert.match(text, /lacks permission.*Next payment: no data/)
+      assert.match(text, /resets in .*2031.*\d\d:\d\d/)
+      const track = byClass(root, 'ocg-track')[1]
+      assert.equal(track.props['aria-valuenow'], 10)
+      assert.match(track.props['aria-label'], /Weekly: Remaining 10%/)
+      assert.equal(byClass(track, 'ocg-fill-warn')[0].props.style.width, '10%')
+    }
+  } finally { h.cleanup() }
 })
 
 test('LiteLLM aliases share one server card while any route stays active and configurable', async () => {
@@ -1203,7 +1242,7 @@ test('LiteLLM aliases share one server card while any route stays active and con
     const cards = byClass(tree, 'ocg-provider').filter((node) => !String(node.props.className).includes('ocg-server-group'))
     assert.equal(cards.length, 2)
     const active = byClass(tree, 'ocg-provider-active')
-    assert.ok(active.some((node) => String(node.props.className).includes('ocg-server-group')))
+    assert.equal(active.some((node) => String(node.props.className).includes('ocg-server-group')), false)
     assert.match(collectText(active), /LiteLLM Go High/)
 
     const card = h.mount('settings.models.provider-card', {
@@ -1212,7 +1251,7 @@ test('LiteLLM aliases share one server card while any route stays active and con
     await h.settle(card)
     const cardTree = h.renderTree(card)
     assert.match(collectText(cardTree), /Key spend: \$2\.50/)
-    assert.equal(byClass(cardTree, 'ocg-gpu').length, 2)
+    assert.equal(byClass(cardTree, 'ocg-gpu').length, 0)
   } finally {
     h.cleanup()
   }
@@ -1345,13 +1384,13 @@ test('Stale poll response does not overwrite a newer manual refresh', async () =
     btn.props.onClick()
     await h.settle(renderer)
     let text = collectText(h.renderTree(renderer))
-    assert.match(text, /5h 77%/)
+    assert.match(text, /5h 23%/)
 
     resolveFirst()
     await h.settle(renderer)
     text = collectText(h.renderTree(renderer))
-    assert.match(text, /5h 77%/)
-    assert.doesNotMatch(text, /5h 12%/)
+    assert.match(text, /5h 23%/)
+    assert.doesNotMatch(text, /5h 88%/)
   } finally {
     h.cleanup()
   }
@@ -1383,7 +1422,7 @@ test('Manual refresh shows partial provider timeout without losing healthy provi
       projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
     }))
     await h.settle(renderer)
-    assert.match(collectText(h.renderTree(renderer)), /5h 12%/)
+    assert.match(collectText(h.renderTree(renderer)), /5h 88%/)
     findButton(h.renderTree(renderer)).props.onClick()
     await h.settle(renderer)
     renderer.render()
@@ -1400,13 +1439,13 @@ test('Manual refresh shows partial provider timeout without losing healthy provi
     let text = collectText(tree)
     assert.match(text, /Refreshing…/)
     assert.equal(byClass(tree, 'ocg-btn')[0].props.disabled, true)
-    assert.match(text, /5h 12%/, 'old data stays visible while a refresh is pending')
+    assert.match(text, /5h 88%/, 'old data stays visible while a refresh is pending')
 
     resolveRefresh()
     await h.settle(renderer)
     tree = h.renderTree(renderer)
     text = collectText(tree)
-    assert.match(text, /5h 64%/)
+    assert.match(text, /5h 36%/)
     assert.match(text, /The provider did not respond in time/)
     assert.doesNotMatch(text, /Refreshing…/)
     refreshBtn = byClass(tree, 'ocg-btn')[0]
@@ -1523,7 +1562,7 @@ test('Live DSH language changes update accessible labels across all bundled loca
       h.setLocale(tag)
       await h.settle(renderer)
       const button = findButton(h.renderTree(renderer))
-      assert.equal(button.props['aria-label'], `${ui.title}: Go Main 5${ui.shortHour} 12% / ${ui.shortWeek} 40% / ${ui.shortMonth} 20%`, tag)
+      assert.equal(button.props['aria-label'], `${ui.title}: Go Main ${ui.quotaLeft} 5${ui.shortHour} 88% / ${ui.shortWeek} 60% / ${ui.shortMonth} 80%`, tag)
       assert.ok(button.props.title.includes(ui.weekly), tag)
     }
   } finally {
@@ -1539,19 +1578,19 @@ test('Locale follows ctx.locale active snapshot even when browser language diffe
     }))
     await h.settle(renderer)
     let button = findButton(h.renderTree(renderer))
-    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main 5ч 12% / нед 40% / мес 20%')
-    assert.match(button.props.title, /OpenCode подписка Main: 5 часов: 12% \/ Неделя: 40% \/ Месяц: 20%/)
+    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main Осталось 5ч 88% / нед 60% / мес 80%')
+    assert.match(button.props.title, /OpenCode подписка Main: 5 часов: Осталось 88% \/ Неделя: Осталось 60% \/ Месяц: Осталось 80%/)
 
     h.setLocale('en')
     await h.settle(renderer)
     button = findButton(h.renderTree(renderer))
-    assert.equal(button.props['aria-label'], 'Provider usage: Go Main 5h 12% / wk 40% / mo 20%')
-    assert.match(button.props.title, /OpenCode подписка Main: 5-hour: 12% \/ Weekly: 40% \/ Monthly: 20%/)
+    assert.equal(button.props['aria-label'], 'Provider usage: Go Main Remaining 5h 88% / wk 60% / mo 80%')
+    assert.match(button.props.title, /OpenCode подписка Main: 5-hour: Remaining 88% \/ Weekly: Remaining 60% \/ Monthly: Remaining 80%/)
 
     h.setLocale('ru')
     await h.settle(renderer)
     button = findButton(h.renderTree(renderer))
-    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main 5ч 12% / нед 40% / мес 20%')
+    assert.equal(button.props['aria-label'], 'Лимиты провайдеров: Go Main Осталось 5ч 88% / нед 60% / мес 80%')
     assert.match(button.props.title, /OpenCode подписка Main/)
   } finally {
     h.cleanup()
@@ -1569,7 +1608,7 @@ test('Multi-group Antigravity pill labels each group and invalid reset date neve
     await h.settle(renderer)
     let text = collectText(h.renderTree(renderer))
     assert.match(text, /Antigravity/)
-    assert.match(text, /Gemini wk 80% 5h 70% \/ Claude\/GPT wk 50% 5h 0%/)
+    assert.match(text, /Gemini wk 20% 5h 30% \/ Claude\/GPT wk 50% 5h 100%/)
 
     findButton(h.renderTree(renderer)).props.onClick()
     await h.settle(renderer)
@@ -1612,7 +1651,7 @@ test('Russian locale, local active provider, and narrow viewport clamping', asyn
     assert.doesNotMatch(text, /Модели Gemini · 2/)
     const gemini5hRow = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-meter') && collectText(el).includes('Модели Gemini · 5 часов'))
     assert.equal(gemini5hRow.length, 1)
-    assert.match(gemini5hRow[0].props.title, /gemini-2\.5-flash: 5%/)
+    assert.match(gemini5hRow[0].props.title, /gemini-2\.5-flash: Осталось 95%/)
     assert.match(text, /Сервер · gpu-node-1/)
     assert.equal(byClass(tree, 'ocg-server-member').length, 0)
     for (const localName of ['Local LLM (SSH)', 'Local GLM (вместо Alt)', 'Local Alt (LAN)']) {

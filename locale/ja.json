@@ -97,7 +97,12 @@
     "shortHour": "h",
     "shortMinute": "min",
     "shortCredits": "cr",
-    "modelCount": "Riyō kanō na moderu",
-    "keyBudgetUnavailable": "Kī no yosan o shutoku dekimasen"
+    "quotaLeft": "Nokori",
+    "pool": "Pūru",
+    "nextPayment": "Tsugi no shiharai",
+    "cancelled": "Jidō kōshin nashi · yūkō kigen",
+    "scheduled": "Kōshin yotei",
+    "prepaid": "Jikai shiharai-zumi · konki matsu",
+    "periodEnd": "Kikan shūryō"
   }
 }
