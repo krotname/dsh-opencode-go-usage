@@ -41,6 +41,10 @@ The host SHALL accept credit only from an explicit reporting source, never calcu
 - **THEN** the balance preserves zero or negative values separately from spend and enforced limits
 - **AND** the collector receives neither an OpenAI credential nor a redirected request
 
+#### Scenario: Independent failures
+- **WHEN** the costs API is down but fresh credit is available
+- **THEN** the host retains the current credit and labels cached costs stale; a later credit failure never resurrects an old balance
+
 #### Scenario: Missing or expired credit
 - **WHEN** the reading is expired, mismatched or unavailable
 - **THEN** no current credit is shown and known costs remain visible

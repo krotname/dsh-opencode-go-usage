@@ -104,7 +104,6 @@ window.__ModuleLoader__.load({
         "remaining": "Left to limit",
         "remainingPill": "Left",
         "overLimit": "Over limit",
-        "creditUnavailable": "Balance unavailable · check Billing",
         "limitNotEnforced": "Spend limit is not enforced",
         "staleData": "Showing last successful data",
         "staleShort": "Stale",
@@ -207,7 +206,6 @@ window.__ModuleLoader__.load({
         "remaining": "До лимита расходов",
         "remainingPill": "До лимита",
         "overLimit": "Перерасход",
-        "creditUnavailable": "Баланс недоступен · проверьте Billing",
         "limitNotEnforced": "Лимит расходов не применяется",
         "staleData": "Показаны последние успешные данные",
         "staleShort": "Устарело",
@@ -310,7 +308,6 @@ window.__ModuleLoader__.load({
         "remaining": "Bis zum Limit verbleibend",
         "remainingPill": "Übrig",
         "overLimit": "Über dem Limit",
-        "creditUnavailable": "Guthaben nicht verfügbar · Billing prüfen",
         "limitNotEnforced": "Ausgabenlimit wird nicht durchgesetzt",
         "staleData": "Die letzten erfolgreich abgerufenen Daten werden angezeigt",
         "staleShort": "Veraltet",
@@ -413,7 +410,6 @@ window.__ModuleLoader__.load({
         "remaining": "Disponible hasta el límite",
         "remainingPill": "Disponible:",
         "overLimit": "Límite superado",
-        "creditUnavailable": "Saldo no disponible · revisa Billing",
         "limitNotEnforced": "El límite de gasto no bloquea el uso",
         "staleData": "Se muestran los datos de la última consulta correcta",
         "staleShort": "Sin actualizar",
@@ -516,7 +512,6 @@ window.__ModuleLoader__.load({
         "remaining": "Montant disponible avant le plafond",
         "remainingPill": "Reste",
         "overLimit": "Dépassement",
-        "creditUnavailable": "Solde indisponible · vérifier Billing",
         "limitNotEnforced": "La limite de dépenses ne bloque pas l’utilisation",
         "staleData": "Affichage des dernières données obtenues",
         "staleShort": "Périmé",
@@ -619,7 +614,6 @@ window.__ModuleLoader__.load({
         "remaining": "Disponível até o limite",
         "remainingPill": "Disponível:",
         "overLimit": "Limite excedido",
-        "creditUnavailable": "Saldo indisponível · verifique Billing",
         "limitNotEnforced": "O limite de gastos não bloqueia o uso",
         "staleData": "Dados da última consulta bem-sucedida",
         "staleShort": "Desatualizado",
@@ -722,7 +716,6 @@ window.__ModuleLoader__.load({
         "remaining": "Jōgen made no nokori",
         "remainingPill": "Nokori",
         "overLimit": "Jōgen chōka",
-        "creditUnavailable": "Zandaka fumei · Billing o kakunin",
         "limitNotEnforced": "Shishutsu jōgen wa tekiyō saremasen",
         "staleData": "Zenkai shutoku ni seikō shita dēta o hyōji shite imasu",
         "staleShort": "Furui dēta",
@@ -825,7 +818,6 @@ window.__ModuleLoader__.load({
         "remaining": "Shèngyú édù",
         "remainingPill": "Shèngyú",
         "overLimit": "Yǐ chāo'é",
-        "creditUnavailable": "Balance unavailable · check Billing",
         "limitNotEnforced": "Zhīchū shàngxiàn bù qiángzhì zhíxíng",
         "staleData": "Zhèngzài xiǎnshì shàng cì chénggōng huòqǔ de shùjù",
         "staleShort": "Yǐ guòshí",
@@ -1398,13 +1390,13 @@ window.__ModuleLoader__.load({
         return t('localShort')
       }
       if (item.kind === 'unknown') return t('noDataShort')
+      const credit = item.kind === 'openai-api' && item.balances?.find(b => b.id === 'openai-credit')
+      if (credit) return `${t('balance')} ${formatBalance(credit, lang, t, false)}`
       if (!item.ok) return t('noDataShort')
       const meters = Array.isArray(item.meters) ? item.meters : []
       const primaryMeters = meters.filter((m) => m.labelKey !== 'geminiModel')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
       if (item.kind === 'openai-api') {
-        const credit = item.balances?.find(b => b.id === 'openai-credit')
-        if (credit) return `${t('balance')} ${formatBalance(credit, lang, t, false)}`
         if (stats.monthlySpend && !stats.monthlyRemaining) return `${t('monthlySpend')}: ${fmtMoney(stats.monthlySpend.amount, stats.monthlySpend.currency, lang)}`
       }
       if (stats.monthlyOverage && Number(stats.monthlyOverage.amount) > 0) {
@@ -1494,7 +1486,7 @@ window.__ModuleLoader__.load({
         const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
         if (stats.monthlyRemaining) bits.push(`${t('remaining')}: ${fmtMoney(stats.monthlyRemaining.amount, stats.monthlyRemaining.currency, lang)}`)
         if (stats.monthlyOverage) bits.push(`${t('overLimit')}: ${fmtMoney(stats.monthlyOverage.amount, stats.monthlyOverage.currency, lang)}`)
-        if (stats.creditUnavailable?.flag) bits.push(t('creditUnavailable'))
+        if (stats.creditUnavailable?.flag) bits.push(`${t('balance')} · Billing: ${t('loadFailed')}`)
         if (stats.spendLimitInactive?.flag) bits.push(t('limitNotEnforced'))
         if (bits.length === 0) {
           if (stats.spend30d) bits.push(`${t('last30d')}: ${fmtMoney(stats.spend30d.amount, stats.spend30d.currency, lang)}`)
@@ -1602,7 +1594,7 @@ window.__ModuleLoader__.load({
           danger: true,
         })
       }
-      if (stat.creditUnavailable?.flag) parts.push({ id: 'creditUnavailable', text: t('creditUnavailable') })
+      if (stat.creditUnavailable?.flag) parts.push({ id: 'creditUnavailable', text: `${t('balance')} · Billing: ${t('loadFailed')}` })
       if (stat.creditAt) parts.push({ id: 'creditAt', text: formatTemplate(t('updatedAt'), { time: formatUsageDate(new Date(stat.creditAt.count * 1000).toISOString(), lang) }) })
       if (stat.spendLimitInactive?.flag) {
         parts.push({ id: 'spendLimitInactive', text: t('limitNotEnforced'), warn: true })
@@ -1659,7 +1651,7 @@ window.__ModuleLoader__.load({
       const expires = item.stats?.find(s => s.id === 'creditExpires')?.count
       const now = Date.now() / 1000
       const expired = item.balances?.some(b => b.id === 'openai-credit') &&
-        (item.stale || !Number.isFinite(at) || now - at > 1800 || at - now > 60 || expires <= now)
+        (item.staleCode === 'SNAPSHOT_ERROR' || !Number.isFinite(at) || now - at > 1800 || at - now > 60 || expires <= now)
       if (!inactive && !expired) return item
       const stats = (item.stats || []).filter(s => !(inactive && ['monthlyLimit','monthlyRemaining','monthlyOverage'].includes(s.id))
         && !(expired && ['creditAt','creditExpires'].includes(s.id)))
@@ -1698,7 +1690,7 @@ window.__ModuleLoader__.load({
       function setState(patch) {
         state = Object.assign({}, state, patch)
         if (patch.status === 'error') {
-          state.providers = state.providers.map(item => item.kind === 'openai-api' && item.ok && !item.stale
+          state.providers = state.providers.map(item => item.kind === 'openai-api'
             ? displayAccount({ ...item, stale: true, staleCode: 'SNAPSHOT_ERROR' }) : item)
         }
         emit()
