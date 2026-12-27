@@ -91,6 +91,10 @@ The service SHALL use the local provider’s `server` and `serverError` fields a
 - **WHEN** multiple LiteLLM provider groups use the same metrics exporter
 - **THEN** the panel and formatted report show the server metrics once while preserving each group's key usage
 
+#### Scenario: Stale and fresh readings share one server
+- **WHEN** LiteLLM groups sharing a server include a stale cached reading and a fresher successful reading
+- **THEN** the panel and formatted report show the freshest successful reading and mark it stale only when no fresh reading exists
+
 #### Scenario: Both LiteLLM requests fail after success
 
 - **WHEN** the key API and exporter fail after a successful combined reading

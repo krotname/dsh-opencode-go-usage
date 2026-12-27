@@ -1218,6 +1218,71 @@ test('LiteLLM aliases share one server card while any route stays active and con
   }
 })
 
+test('Shared LiteLLM server card prefers fresh metrics and marks stale only when all readings are stale', async () => {
+  const base = liteSnapshot().providers[0]
+  const past = new Date(Date.now() - 3_600_000).toISOString()
+  const serverWithRam = (percent, sampledAt) => ({
+    ...SAMPLE_SERVER,
+    sampledAt,
+    ram: {
+      ...SAMPLE_SERVER.ram,
+      usedBytes: Math.round(SAMPLE_SERVER.ram.totalBytes * percent / 100),
+      percent,
+    },
+  })
+  const provider = (id, overrides) => ({
+    ...base, id, displayName: id, providerIds: [id], ...overrides,
+  })
+  const openPopover = async (response) => {
+    const h = makeHarness({ response })
+    const dock = h.mount('conversation.composer.dock', dockProps())
+    await h.settle(dock)
+    findButton(h.renderTree(dock)).props.onClick()
+    await h.settle(dock)
+    dock.render()
+    await h.settle(dock)
+    return { h, tree: h.renderTree(dock) }
+  }
+  const mixed = await openPopover({
+    ok: true, fetchedAt: isoFuture, configuredIds: ['litellm-a', 'litellm-b'],
+    providers: [
+      provider('litellm-a', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out', fetchedAt: past,
+        serverError: 'Server metrics unavailable.', server: serverWithRam(20, past),
+      }),
+      provider('litellm-b', { server: serverWithRam(90, isoFuture) }),
+    ],
+  })
+  try {
+    const text = collectText(byClass(mixed.tree, 'ocg-server-group'))
+    assert.match(text, /RAM.*90%/)
+    assert.doesNotMatch(text, /\(20%\)|Showing last successful data/)
+  } finally {
+    mixed.h.cleanup()
+  }
+
+  const allStale = await openPopover({
+    ok: true, fetchedAt: isoFuture, configuredIds: ['litellm-a', 'litellm-b'],
+    providers: [
+      provider('litellm-a', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out', fetchedAt: past,
+        serverError: 'Server metrics unavailable.', server: serverWithRam(20, past),
+      }),
+      provider('litellm-b', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out', fetchedAt: isoFuture,
+        serverError: 'Server metrics unavailable.', server: serverWithRam(90, isoFuture),
+      }),
+    ],
+  })
+  try {
+    const text = collectText(byClass(allStale.tree, 'ocg-server-group'))
+    assert.match(text, /RAM.*90%/)
+    assert.match(text, /Showing last successful data/)
+  } finally {
+    allStale.h.cleanup()
+  }
+})
+
 test('Local provider deadline error is shown as timeout, not as a quota-free server', async () => {
   const snap = makeSnapshot()
   const local = snap.providers.find((p) => p.id === 'local-llm-lan')
