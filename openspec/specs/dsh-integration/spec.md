@@ -61,6 +61,10 @@ The client SHALL distinguish the active provider in the composer from the full l
 - **WHEN** the popover lists multiple local models with the same server identity
 - **THEN** the client groups their server metrics rather than repeating a server panel for each model
 
+#### Scenario: Local exporter first in a pool
+- **WHEN** the first account has no server metrics
+- **THEN** model settings still display the remaining subscription accounts
+
 #### Scenario: A route represents a subscription pool
 
 - **WHEN** multiple accounts list the selected route in `providerIds`
