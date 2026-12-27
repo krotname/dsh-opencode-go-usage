@@ -10,6 +10,20 @@ Use this map with the [accepted contracts](../../openspec/README.md). It describ
 | Language | `locale/*.json` → `scripts/locales.mjs` → standalone client; host formatter → command and tool summary | Missing placeholder, regional or unknown tag, live switch | `npm run check`, client and host tests |
 | Distribution | `package.json` → tarball → extracted imports | Missing file, private address, unusable entry point | `test/e2e.test.mjs` |
 
+## Regression record: subscription cards behind a proxy
+
+Reversa 1.3.6 · focused discovery and depth inspection, not a security certification.
+The baseline is `942fec8` (compact exhausted cards). `1336a0e` kept real proxy budgets expanded to preserve overage, and `74eacee` grouped route aliases. `7f8bbbf` inadvertently exempted every account with `periodEndsAt`. The mixed-pool test even required all ten bars. `7cd023c` fixed a different path in model settings.
+
+| Finding | Cause and regression check |
+| --- | --- |
+| Dated accounts stayed expanded | `client.js` bypassed the exhaustion check. `Dated pool` now requires five compact cards, one full card, independent reset and stale recovery. |
+| Stale status looked current | A failed snapshot retained previous flags. `Failed and timed-out refresh` checks the compact state and badge, not just the spinner. |
+| Near-limit usage could look exhausted | `lib/core.js` rounded before testing the threshold. `Near-limit readings` covers 99.5%, 99.99%, 100% and explicit limits. |
+| Catalog placeholders obscured balances | An unmatched path is not a subscription. `Distinct proxy lanes` and `Catalog-only routes` exercise explicit mappings, independent reporting and error visibility. |
+
+Reproduce from a clean checkout with `npm run check`, `npm test` and strict OpenSpec validation. Test doubles only. Compare the composer and Settings separately; never publish customer profiles, account names or snapshots.
+
 ## Review a candidate
 
 1. In a disposable checkout, run Reversa discovery. Read the diff, build an entry-point map and compare it with this table. No real profiles, provider keys or production traffic.

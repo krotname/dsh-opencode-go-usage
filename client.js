@@ -1035,9 +1035,7 @@ window.__ModuleLoader__.load({
       const lines = []
       if (payment) lines.push(`${t('nextPayment')}: ${payment}`)
       if (end) lines.push(`${t(status)}: ${end}`)
-      if (!lines.length && ['opencode-go', 'nanogpt', 'openai-codex', 'antigravity'].includes(item.kind)) {
-        lines.push(`${t('nextPayment')}: ${t('noDataShort')}`)
-      }
+
       return lines.length ? h('div', { key: 'billing', className: 'ocg-meter-reset' }, lines.join(' · ')) : null
     }
 
@@ -1226,12 +1224,10 @@ window.__ModuleLoader__.load({
       // RATE_LIMITED without an exhausted visible window must not accuse an
       // arbitrary healthy-looking meter of being the limiting one.
       if (chosen.length === 0) return ''
-      const shown = chosen.slice(0, 2)
-      const parts = shown.map((meter) => {
+      const parts = chosen.map((meter) => {
         const reset = resetText(meter, lang, t, nowMs)
         return `${meterLabel(meter, lang, t)}: ${quotaText(meter.percent, t)}${reset ? ` · ${reset}` : ''}`
       })
-      if (chosen.length > shown.length) parts.push(`+${chosen.length - shown.length}`)
       return parts.join(' · ')
     }
 
@@ -1440,6 +1436,13 @@ window.__ModuleLoader__.load({
       return parts.length > 0 ? parts.join(' / ') : t('noDataShort')
     }
 
+    function catalogOnly(item) {
+      return item.kind === 'litellm' && item.ok && !item.stale && !item.code && !item.plan
+        && !item.periodEndsAt && !item.nextPaymentAt && !item.balances?.length && !item.meters?.length
+        && item.stats?.some(s => s.id === 'keyBudgetUnavailable' && s.flag)
+        && item.stats.every(s => s.id === 'modelCount' || s.id === 'keyBudgetUnavailable')
+    }
+
     function hoverSummary(providers, lang, t) {
       return providers.map((item) => {
         const head = item.displayName || item.id
@@ -1487,6 +1490,7 @@ window.__ModuleLoader__.load({
 
     function errorText(item, lang, t) {
       const code = item.stale ? (item.staleCode || item.code) : item.code
+      if (code === 'SNAPSHOT_ERROR') return t('loadFailed')
       if (code === 'MISSING_CREDENTIAL') return t('errorMissingCredential')
       if (code === 'INVALID_CREDENTIAL') return t('errorInvalidCredential')
       if (code === 'NO_PERMISSION') {
@@ -1858,7 +1862,7 @@ window.__ModuleLoader__.load({
         chips.push(h('span', { key: 'stale', className: 'ocg-chip ocg-chip-warn' }, t('staleShort')))
       }
       const severities = resolveDisplayMeters(item, lang, t, nowMs).map((meter) => meterSeverity(meter, item))
-      const limited = severities.includes('err') || item.code === 'RATE_LIMITED'
+      const limited = !item.stale && (severities.includes('err') || item.code === 'RATE_LIMITED')
       if (limited) {
         chips.push(h('span', { key: 'limit', className: 'ocg-chip ocg-chip-err' }, t('rateLimited')))
       } else if (severities.includes('warn')) {
@@ -2140,6 +2144,7 @@ window.__ModuleLoader__.load({
           ),
         )
       }
+      if (catalogOnly(item)) return h('div', { className: 'ocg-muted' }, t('unknownProvider'))
       const billing = billingLine(item, lang, t)
       if (billing) out.push(billing)
       if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
@@ -2437,7 +2442,7 @@ window.__ModuleLoader__.load({
             const prefix = pooled
               ? `${matches.every((p) => p.kind === 'opencode-go') ? 'Go ' : ''}${t('pool')} ×${matches.length}`
               : shortProviderName(featured, lang)
-            const value = pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t)
+            const value = catalogOnly(featured) ? t('title') : pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t)
             pillAriaLabel = `${t('title')}: ${prefix} ${value}`
             pillText = h(
               React.Fragment,
@@ -2470,15 +2475,17 @@ window.__ModuleLoader__.load({
             : null
 
           const orderedProviders = sortProviders(snap.providers, activeProviderId)
-          const meteredProviders = orderedProviders.filter((p) => p.kind !== 'local' && p.kind !== 'unknown')
+          const meteredProviders = orderedProviders.filter((p) => p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
           const passiveProviders = orderedProviders.filter((p) => p.kind === 'local' || p.kind === 'unknown')
           const activeIsPassive = activeProviderId !== null && passiveProviders.some((p) => matchesProvider(p, activeProviderId))
 
-          const renderProviderCard = (item) => {
+          const renderProviderCard = (reading) => {
+            const item = snap.error && reading.ok && !reading.stale
+              ? { ...reading, stale: true, staleCode: 'SNAPSHOT_ERROR' } : reading
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
-            const exhausted = item.kind !== 'litellm' && !item.periodEndsAt && isExhaustedProvider(item, lang, t, nowMs)
+            const exhausted = item.kind !== 'litellm' && isExhaustedProvider(item, lang, t, nowMs)
             if (exhausted) {
               // Exhausted providers collapse to a two-line card to keep the whole popover inside the viewport.
               // The compact state is derived from the live snapshot, so the card expands again after reset.
@@ -2660,8 +2667,8 @@ window.__ModuleLoader__.load({
                   : null,
                 snap.error && snap.providers.length === 0
                   ? h('div', { className: 'ocg-err-text' }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)
-                  : orderedProviders.length === 0
-                    ? h('div', { className: 'ocg-muted' }, snap.refreshing ? t('loading') : t('noProviders'))
+                  : meteredProviders.length === 0 && passiveNodes.length === 0
+                    ? h('div', { className: 'ocg-muted' }, snap.refreshing ? t('loading') : orderedProviders.length ? t('unknownProvider') : t('noProviders'))
                     : h(
                         'div',
                         { className: 'ocg-list' },
@@ -2695,7 +2702,7 @@ window.__ModuleLoader__.load({
                 'aria-expanded': open,
                 'aria-controls': open ? popoverId : undefined,
                 'aria-label': pillAriaLabel,
-                title: snap.providers.length > 0 ? hoverSummary(snap.providers, lang, t) : t('title'),
+                title: snap.providers.length > 0 ? hoverSummary(snap.providers.filter(p => !catalogOnly(p)), lang, t) || t('title') : t('title'),
                 onClick: () => {
                   const next = !open
                   setOpen(next)

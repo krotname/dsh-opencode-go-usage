@@ -1071,6 +1071,46 @@ test('Monitor two upstream Go accounts without exposing proxy keys or creating m
   } finally { h.cleanup() }
 })
 
+test('Balance monitors use fixed endpoints, honor allowlists and never join model routes', async () => {
+  const proxy = 'https://proxy.example/team/v1'
+  const seen = []
+  const h = createHostHarness({
+    providers: { litellm: { baseURL: proxy } }, refs: { BALANCE_REF: 'example-value' },
+    config: { providers: ['litellm', 'balance'], usageAccounts: ['balance', 'excluded'].map(id => ({
+      id, kind: 'routerai', proxy, monitorOnly: true, apiKeyEnv: 'BALANCE_REF', baseURL: 'https://invalid.example',
+    })) },
+    fetchImpl: async (url, init) => {
+      seen.push([new URL(url).hostname, init.headers.Authorization])
+      return jsonResponse({ data: { credits: 90, usage: 10 } })
+    },
+  })
+  try {
+    const result = await h.tools.get('provider_usage').execute({}, {})
+    assert.deepEqual(result.configuredIds, ['litellm', 'balance'])
+    assert.equal(result.providers[1].providerIds, undefined)
+    assert.ok(seen.length > 0 && seen.every(([host, auth]) => host === 'routerai.ru' && auth === 'Bearer example-value'))
+    assert.doesNotMatch(JSON.stringify(result), /example-value|invalid.example/)
+  } finally { h.cleanup() }
+})
+
+test('Distinct proxy lanes report one Nano account, local metrics and independent balances', async () => {
+  const proxy = 'https://gateway.example/v1'
+  const lanes = ['one','two'].map(id => ({ id: 'nano', kind: 'nanogpt', apiKeyEnv: 'NANO', routes: [`litellm-${id}`], proxy: `https://gateway.example/${id}/v1` }))
+  const sources = ['routerai','openrouter','openai-api'].map(kind => ({ proxy, kind, id: `watch-${kind}`, apiKeyEnv: 'REPORT', monitorOnly: true, baseURL: 'https://invalid.example' }))
+  const h = createHostHarness({
+    providers: { litellm: { baseURL: proxy }, ...Object.fromEntries(lanes.map(l => [l.routes[0], { baseURL: l.proxy }])) },
+    config: { usageAccounts: [...lanes, ...sources, { ...sources[0], id: 'wrong', proxy: 'https://other.example/v1' }] },
+    fetchImpl: async () => { throw Error('No credentials') },
+  })
+  try {
+    const read = provider => h.tools.get('provider_usage').execute({ provider }, {})
+    const result = await read()
+    assert.deepEqual(result.providers.map(p => p.id), ['litellm','nano',...sources.map(s => s.id)])
+    for (const lane of lanes) assert.deepEqual((await read(lane.routes[0])).providers.map(p => p.id), ['nano'])
+    assert.equal((await read('litellm')).providers.length, 1)
+  } finally { h.cleanup() }
+})
+
 test('Reporting maps respect the proxy origin and ignore expired payment dates', async () => {
   const proxy = 'https://different.example/v1'
   const h = createHostHarness({

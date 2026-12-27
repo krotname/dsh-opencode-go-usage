@@ -117,6 +117,14 @@ Local metrics support NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) and `n
 ]
 ```
 
+**Separate gateway paths.** Map each exact `proxy` prefix and its `routes`. For one NanoGPT subscription behind two paths, repeat its `id`, `kind` and `apiKeyEnv` for each path. Unknown paths do not inherit a credential. Catalog-only proxy cards are omitted. Exhausted accounts collapse to limiting windows, reset times, known billing dates and balances. Model settings retain the full meters.
+
+For an independent balance, add this entry to the array. `monitorOnly` supports `openrouter`, `routerai` and `openai-api`, adds no models and uses fixed provider endpoints. Optional references: `managementKeyEnv` for OpenRouter, `usageKeyEnv` for OpenAI API. When using a `providers` allowlist, include both the gateway route and the monitor ID.
+
+```json
+{"id":"credits","kind":"openrouter","monitorOnly":true,"proxy":"https://proxy.example/v1","apiKeyEnv":"CREDITS_REF"}
+```
+
 **LiteLLM (since 2.11.0).** Provider IDs `litellm` and `litellm-*` are recognized automatically. For another ID, such as `team-proxy`, set `providerKinds` as shown below. The figures cover only the configured virtual key, not the organization. The proxy sets the budget period. “No key budget cap” does not rule out other limits; “Key blocked” means the proxy reports the key as blocked.
 
 The host uses the existing key from the provider’s `apiKeyEnv` as a Bearer token. Do not supply a master key. It sends `GET /key/info` without query parameters to the same proxy, removing a trailing `/v1` but keeping any path prefix. For example, `https://proxy.example/team/v1` becomes `https://proxy.example/team/key/info`. Only HTTPS or local HTTP is allowed; redirects are not followed.
