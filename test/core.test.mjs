@@ -263,6 +263,50 @@ test('LiteLLM grouping keeps routes with different metrics targets separate', as
   assert.deepEqual(snap.providers[1].providerIds, ['litellm-b'])
 })
 
+test('LiteLLM report prefers fresh server readings and marks an all-stale server', () => {
+  const GiB = 1024 ** 3
+  const server = (percent, sampledAt) => ({
+    name: 'proxy.lan', host: 'proxy.lan', sampledAt, loadedModels: [], gpus: [],
+    ram: { totalBytes: 100 * GiB, usedBytes: percent * GiB, percent },
+  })
+  const past = new Date(Date.now() - 3_600_000).toISOString()
+  const fresh = new Date().toISOString()
+  const provider = (id, overrides = {}) => ({
+    id, displayName: id, kind: 'litellm', ok: true, fetchedAt: fresh, meters: [], balances: [],
+    stats: [{ id: 'keySpend', amount: 1, currency: 'USD' }], ...overrides,
+  })
+  const mixed = formatUsageText({
+    configuredIds: ['stale', 'fresh'],
+    providers: [
+      provider('stale', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out', fetchedAt: past,
+        serverError: 'Server metrics unavailable.', server: server(20, past),
+      }),
+      provider('fresh', { server: server(90, fresh) }),
+    ],
+  }, { locale: 'en' })
+  const mixedServer = mixed.split('\nServer:\n')[1] || ''
+  assert.match(mixedServer, /RAM: 90\.0 \/ 100\.0 GiB \(90%\)/)
+  assert.doesNotMatch(mixedServer, /\(20%\)|showing last successful data/)
+
+  const allStale = formatUsageText({
+    configuredIds: ['stale-a', 'stale-b'],
+    providers: [
+      provider('stale-a', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out', fetchedAt: past,
+        serverError: 'Server metrics unavailable.', server: server(20, past),
+      }),
+      provider('stale-b', {
+        stale: true, staleCode: 'TIMEOUT', error: 'timed out',
+        serverError: 'Server metrics unavailable.', server: server(90, fresh),
+      }),
+    ],
+  }, { locale: 'en' })
+  const staleServer = allStale.split('\nServer:\n')[1] || ''
+  assert.match(staleServer, /\(90%\)/)
+  assert.match(staleServer, /showing last successful data/)
+})
+
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go/openai/v1'), true)
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go'), true)

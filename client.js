@@ -1260,6 +1260,22 @@ window.__ModuleLoader__.load({
       return typeof providerId === 'string' && providerId !== '' && providerIdsOf(item).includes(providerId)
     }
 
+    function serverReadingIsStale(item) {
+      if (!item?.server) return true
+      if (item.kind === 'local') return Boolean(item.stale)
+      return Boolean(item.stale && item.serverError)
+    }
+
+    function preferServerReading(candidate, current) {
+      if (!current) return true
+      const candidateStale = serverReadingIsStale(candidate)
+      const currentStale = serverReadingIsStale(current)
+      if (candidateStale !== currentStale) return !candidateStale
+      const candidateAt = Date.parse(candidate.server?.sampledAt || candidate.fetchedAt || '')
+      const currentAt = Date.parse(current.server?.sampledAt || current.fetchedAt || '')
+      return Number.isFinite(candidateAt) && Number.isFinite(currentAt) && candidateAt > currentAt
+    }
+
     function keyCompactValue(item, lang, t) {
       if (!item.ok) return t('noDataShort')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
@@ -2459,9 +2475,12 @@ window.__ModuleLoader__.load({
               const key = `${item.server.name || ''}|${item.server.host || ''}`
               let group = serverGroupByKey.get(key)
               if (!group) {
-                group = { key, server: item.server, items: [] }
+                group = { key, server: item.server, source: item, items: [] }
                 serverGroupByKey.set(key, group)
                 serverGroups.push(group)
+              } else if (preferServerReading(item, group.source)) {
+                group.server = item.server
+                group.source = item
               }
               group.items.push(item)
               continue
