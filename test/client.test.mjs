@@ -947,6 +947,8 @@ test('OpenAI API shows confirmed credit independently of an inactive budget in b
     { id: 'monthlyRemaining', amount: 73.17, currency: 'USD' },
     { id: 'spendLimitInactive', flag: true },
   ]
+  openai.stale = true
+  openai.staleCode = 'NO_PERMISSION'
   openai.balances = [{ id: 'openai-credit', amount: 0.56, currency: 'USD' }]
   openai.stats.push({ id: 'creditAt', count: Math.floor(Date.now() / 1000) })
   const h = makeHarness({ response: snap })

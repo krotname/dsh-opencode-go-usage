@@ -595,6 +595,32 @@ test('Host plugin reads Antigravity credentials from cpaAuthDir and ignores null
   }
 })
 
+test('Fresh OpenAI credit survives stale costs, disappears on collector failure and recovers', async () => {
+  let costs = true, balance = 12
+  const h = createHostHarness({
+    providers: { 'openai-api': { baseURL: 'https://api.openai.com/v1', apiKeyEnv: 'KEY' } }, refs: { KEY: 'fake' },
+    config: { minRefreshGapMs: 0, usageAccounts: [{ id: 'openai-api', creditSource: { url: 'http://localhost/credit', account: 'demo' } }] },
+    fetchImpl: async url => {
+      if (url.endsWith('/credit')) return jsonResponse({ schema_version: 1, account: 'demo', provider: 'openai', currency: 'USD', at: Math.floor(Date.now() / 1000), balance })
+      return costs ? jsonResponse({ data: [{ results: [{ amount: { value: 5 } }] }] }) : jsonResponse({}, 403)
+    },
+  })
+  try {
+    const get = async () => (await h.tools.get('provider_usage').execute({ refresh: true }, {})).providers[0]
+    assert.equal((await get()).balances[0].amount, 12)
+    costs = false; balance = 8
+    const fresh = await get()
+    assert.equal(fresh.stale, true)
+    assert.equal(fresh.statusCode, 403)
+    assert.equal(fresh.balances[0]?.amount, 8)
+    assert.equal(fresh.stats.find(s => s.id === 'monthlySpend').amount, 5)
+    balance = null
+    assert.equal((await get()).balances.length, 0)
+    costs = true; balance = 6
+    assert.equal((await get()).balances[0].amount, 6)
+  } finally { h.cleanup() }
+})
+
 test('OpenAI API credit source is anonymous, fresh, identity-bound, and independent of spend', async () => {
   const at = Math.floor(Date.now() / 1000)
   const sample = { schema_version: 1, provider: 'openai', currency: 'USD', at, account: 'example', source: 'billing', balance: 0 }
