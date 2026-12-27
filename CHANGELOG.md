@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0 — 2026-12-28
+
+- Separate OpenAI API credit from monthly costs. Only enforced caps show quota remaining. Support opt-in fresh credit snapshots and correct the 30-day boundary.
+- Reduce popover spacing, keeping font sizes, dates, compact accounts and small-screen scrolling.
+
 ## 2.13.0 — 2026-12-27
 
 - Restore compact exhausted cards even with billing dates. Preserve resets and credits; expand on recovery or stale readings.

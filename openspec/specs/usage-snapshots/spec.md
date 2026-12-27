@@ -32,6 +32,23 @@ The host SHALL support opt-in monitor-only accounts behind a matching proxy usin
 - **WHEN** actual usage is below 100 percent with no explicit rate limit
 - **THEN** rounding alone cannot mark the quota exhausted
 
+### Requirement: Keep OpenAI prepaid credit independent of monthly spending
+
+The host SHALL accept credit only from an explicit reporting source, never calculate it from a limit or infer a zero from missing data.
+
+#### Scenario: Fresh verified credit
+- **WHEN** a matching source reports a finite USD credit up to 30 minutes old
+- **THEN** the balance preserves zero or negative values separately from spend and enforced limits
+- **AND** the collector receives neither an OpenAI credential nor a redirected request
+
+#### Scenario: Missing or expired credit
+- **WHEN** the reading is expired, mismatched or unavailable
+- **THEN** no current credit is shown and known costs remain visible
+
+#### Scenario: Long month
+- **WHEN** a month has a 31st day
+- **THEN** month-to-date includes day one while the 30 UTC days ending today do not
+
 ### Requirement: Select only configured providers
 
 The service SHALL discover configured providers, apply the configured ID allowlist when nonempty and prefer a recognized `providerKinds` override to automatic classification.

@@ -1346,6 +1346,18 @@ test('Antigravity plan labels follow paidTier/currentTier and distinguish Google
   assert.equal(JSON.stringify(withoutPlan).includes('google-secret-token'), false)
 })
 
+test('OpenAI API separates a 31-day month from 30 UTC days and rejects partial costs', async () => {
+  const now = () => Date.parse('2030-01-31T15:01:00Z')
+  const query = has_more => queryOpenAIApi({ id: 'api', kind: 'openai-api' }, { now, apiKey: 'fake',
+    fetchImpl: async url => url.endsWith('/spend_limit') ? jsonResponse({}, 404) : jsonResponse({ has_more, data: [1, 2].map(day => ({
+      start_time: Date.UTC(2030, 0, day) / 1000, results: [{ amount: { currency: 'usd', value: day } }],
+    })) }),
+  })
+  const result = await query(false)
+  assert.deepEqual(result.stats.map(s => [s.id, s.amount]), [['spend30d', 2], ['monthlySpend', 3]])
+  assert.equal((await query(true)).code, 'INVALID_RESPONSE')
+})
+
 test('queryOpenAIApi surfaces 403 missing api.usage.read as NO_PERMISSION', async () => {
   const provider = { id: 'openai-api', displayName: 'OpenAI API', kind: 'openai-api', apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://api.openai.com/v1' }
   const denied = await queryOpenAIApi(provider, {
@@ -1397,27 +1409,16 @@ test('queryOpenAIApi surfaces 403 missing api.usage.read as NO_PERMISSION', asyn
   assert.deepEqual(allowed.stats, [
     { id: 'spend30d', amount: 160, currency: 'USD' },
     { id: 'monthlySpend', amount: 150, currency: 'USD' },
-    { id: 'monthlyLimit', amount: 400, currency: 'USD' },
-    { id: 'monthlyRemaining', amount: 250, currency: 'USD' },
     { id: 'spendLimitInactive', flag: true },
   ])
-  assert.deepEqual(allowed.meters, [{
-    id: 'openai-monthly-limit',
-    labelKey: 'monthlyLimit',
-    percent: 38,
-    status: 'ok',
-    resetsAt: '2027-01-01T00:00:00.000Z',
-  }])
-  const summaryRu = formatUsageText({ providers: [allowed], configuredIds: ['openai-api'] }, { locale: 'ru', nowMs })
-  assert.match(summaryRu, /Лимит за месяц: \$400\.00/)
-  assert.match(summaryRu, /До лимита расходов: \$250\.00/)
+  assert.deepEqual(allowed.meters, [])
+  const summaryRu = formatUsageText({ providers: [allowed] }, { locale: 'ru', nowMs })
   assert.match(summaryRu, /Лимит расходов не применяется/)
-  assert.match(summaryRu, /баланс кредитов — только в OpenAI Platform → Billing/)
-  const summaryEn = formatUsageText({ providers: [allowed], configuredIds: ['openai-api'] }, { locale: 'en', nowMs })
-  assert.match(summaryEn, /Left to limit: \$250\.00/)
+  assert.doesNotMatch(summaryRu, /250|400|38%/)
+  const summaryEn = formatUsageText({ providers: [allowed] }, { locale: 'en', nowMs })
   assert.match(summaryEn, /Spend limit is not enforced/)
-  assert.match(summaryEn, /credit balance only in OpenAI Platform → Billing/)
-  assert.match(summaryEn, /Monthly limit: 38%/)
+  assert.doesNotMatch(summaryEn, /250|400|38%/)
+
 
   const over = await queryOpenAIApi(provider, {
     apiKey: 'sk-admin',
@@ -1454,7 +1455,6 @@ test('queryOpenAIApi surfaces 403 missing api.usage.read as NO_PERMISSION', asyn
   assert.deepEqual(noLimit.stats, [
     { id: 'spend30d', amount: 2, currency: 'USD' },
     { id: 'monthlySpend', amount: 2, currency: 'USD' },
-    { id: 'monthlyLimit', amount: 0, currency: 'USD' },
   ])
   assert.equal(noLimit.meters.length, 0)
 

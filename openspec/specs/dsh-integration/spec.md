@@ -104,6 +104,11 @@ The client SHALL distinguish an exhausted quota from an advisory spend limit or 
 #### Scenario: A spending threshold does not block use
 - **WHEN** an OpenAI API spend limit reaches 100% but is not enforced
 - **THEN** the panel keeps the card expanded and warns that the limit is not enforced
+- **AND** it does not show a quota bar, a high-use badge or headroom for that threshold
+
+#### Scenario: Dense desktop list
+- **WHEN** space is available next to a quota, the reset label shares that row
+- **THEN** spacing stays compact without reducing font sizes and overflow remains scrollable on small screens
 
 #### Scenario: Old usage is available after failure
 - **WHEN** a provider returns a stale reading after a failed refresh
