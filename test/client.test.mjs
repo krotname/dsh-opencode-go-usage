@@ -1169,6 +1169,21 @@ test('LiteLLM keeps key and server failures independent through refresh and reco
   }
 })
 
+test('A local exporter listed first cannot hide a pooled subscription in settings', async () => {
+  const response = liteSnapshot()
+  response.providers = [
+    { id: 'node', kind: 'local', providerIds: ['gateway'], ok: true, serverError: 'offline' },
+    { id: 'sub', kind: 'opencode-go', displayName: 'Subscription A', providerIds: ['gateway'], ok: true,
+      meters: [{ id: 'weekly', labelKey: 'weekly', percent: 25 }] },
+  ]
+  const h = makeHarness({ response })
+  try {
+    const card = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true, keyConfigured: true })
+    await h.settle(card)
+    assert.match(collectText(h.renderTree(card)), /Server metrics unavailable.*Subscription A.*Remaining 75%/)
+  } finally { h.cleanup() }
+})
+
 test('Shared Go route presents every account, range by window, billing status and partial coverage', async () => {
   const response = liteSnapshot()
   response.providers = Array.from({ length: 6 }, (_, i) => ({

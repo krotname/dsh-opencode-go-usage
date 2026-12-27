@@ -2780,7 +2780,7 @@ window.__ModuleLoader__.load({
             return null
           }
 
-          if (item.kind === 'local') {
+          if (items.length === 1 && item.kind === 'local') {
             if (!item.ok) {
               return h(
                 'div',
