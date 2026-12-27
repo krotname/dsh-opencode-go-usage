@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.2 — 2026-12-27
+
+- Collapse LiteLLM routes that share one proxy endpoint, credential reference and metrics target into one panel card and one usage read; preserve every configured route ID in `providerIds` for filters, active-card highlighting and settings.
+- Show GPU and RAM server metrics once per server instead of repeating them inside every LiteLLM card; keep inline server metrics in provider settings.
+- Keep unmatched and non-LiteLLM providers working unchanged, including configurations without LiteLLM.
+
 ## 2.11.1 — 2026-12-26
 
 - Preserve automatic metrics discovery for custom DNS names explicitly classified as local.

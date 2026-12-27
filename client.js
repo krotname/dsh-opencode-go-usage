@@ -1250,6 +1250,16 @@ window.__ModuleLoader__.load({
       return String(name).replace(/\s*\([^)]*\)\s*$/, '').trim() || item.id
     }
 
+    function providerIdsOf(item) {
+      return item && Array.isArray(item.providerIds) && item.providerIds.length > 0
+        ? item.providerIds
+        : (item && item.id ? [item.id] : [])
+    }
+
+    function matchesProvider(item, providerId) {
+      return typeof providerId === 'string' && providerId !== '' && providerIdsOf(item).includes(providerId)
+    }
+
     function keyCompactValue(item, lang, t) {
       if (!item.ok) return t('noDataShort')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
@@ -1336,6 +1346,7 @@ window.__ModuleLoader__.load({
     }
 
     function hoverSummary(providers, lang, t) {
+      const seenServerHints = new Set()
       return providers.map((item) => {
         const head = item.displayName || item.id
         if (item.kind === 'local') {
@@ -1351,9 +1362,20 @@ window.__ModuleLoader__.load({
             for (const m of item.meters || []) bits.push(`${meterLabel(m, lang, t)}: ${m.percent}%`)
           }
           if (!bits.length) bits.push(t('noDataShort'))
-          const server = serverCompactValue(item.server, lang, t)
-          if (server) bits.push(server)
-          if (item.serverError) bits.push(t('serverMetricsUnavailable'))
+          if (item.server) {
+            const key = `${item.server.name || ''}|${item.server.host || ''}`
+            if (!seenServerHints.has(key)) {
+              seenServerHints.add(key)
+              const server = serverCompactValue(item.server, lang, t)
+              if (server) bits.push(server)
+            }
+          } else if (item.serverError) {
+            const key = `error:${item.serverError}`
+            if (!seenServerHints.has(key)) {
+              seenServerHints.add(key)
+              bits.push(t('serverMetricsUnavailable'))
+            }
+          }
           return `${head}: ${bits.join(' / ')}${item.stale ? ` (${t('staleShort')})` : ''}`
         }
         if (!item.ok) return `${head}: ${errorText(item, lang, t)}`
@@ -1756,7 +1778,7 @@ window.__ModuleLoader__.load({
 
     function buildChips(item, lang, t, showActive, activeProviderId, nowMs) {
       const chips = []
-      const isActive = showActive && activeProviderId && item.id === activeProviderId
+      const isActive = showActive && matchesProvider(item, activeProviderId)
       if (isActive) {
         chips.push(h('span', { key: 'active', className: 'ocg-chip' }, t('active')))
       }
@@ -1801,9 +1823,9 @@ window.__ModuleLoader__.load({
       const members = Array.isArray(options.members) ? options.members : []
       if (members.length > 0) {
         const activeId = options.activeProviderId
-        const staleMembers = members.filter((member) => member.stale)
+        const staleMembers = members.filter((member) => member.stale && (member.kind === 'local' || member.serverError))
         if (staleMembers.length > 0 && staleMembers.length === members.length) {
-          const representative = staleMembers.find((member) => activeId !== null && activeId !== undefined && member.id === activeId) || staleMembers[0]
+          const representative = staleMembers.find((member) => matchesProvider(member, activeId)) || staleMembers[0]
           children.push(h(
             'div',
             { key: 'stale', className: 'ocg-warn-text', title: representative.error || undefined },
@@ -1979,7 +2001,7 @@ window.__ModuleLoader__.load({
       return out
     }
 
-    function renderBody(item, lang, t, nowMs) {
+    function renderBody(item, lang, t, nowMs, options = {}) {
       if (item.kind === 'local') {
         if (!item.ok) {
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
@@ -2049,7 +2071,7 @@ window.__ModuleLoader__.load({
           ),
         )
       }
-      if (item.kind === 'litellm') out.push(...serverDetails(item, lang, t))
+      if (item.kind === 'litellm' && options.includeServer === true) out.push(...serverDetails(item, lang, t))
       if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
       return out
     }
@@ -2068,8 +2090,8 @@ window.__ModuleLoader__.load({
         local: 10,
       }
       return [...providers].sort((a, b) => {
-        if (a.id === activeProviderId && b.id !== activeProviderId) return -1
-        if (b.id === activeProviderId && a.id !== activeProviderId) return 1
+        if (matchesProvider(a, activeProviderId) && !matchesProvider(b, activeProviderId)) return -1
+        if (matchesProvider(b, activeProviderId) && !matchesProvider(a, activeProviderId)) return 1
         const pa = prio[a.kind] ?? 9
         const pb = prio[b.kind] ?? 9
         return pa - pb
@@ -2170,7 +2192,7 @@ window.__ModuleLoader__.load({
             const prev = wasRunning.current
             wasRunning.current = isRunning
             if (prev && !isRunning && activeProviderId) {
-              const active = providersRef.current.find((p) => p.id === activeProviderId)
+            const active = providersRef.current.find((p) => matchesProvider(p, activeProviderId))
               if (active && active.kind !== 'local' && active.kind !== 'unknown') {
                 const timer = setTimeout(() => { void store.refresh() }, 1200)
                 return () => clearTimeout(timer)
@@ -2323,7 +2345,7 @@ window.__ModuleLoader__.load({
           if (snap.status === 'ready' && snap.providers.length === 0) return null
 
           const activeItem = activeProviderId
-            ? snap.providers.find((p) => p.id === activeProviderId) || null
+            ? snap.providers.find((p) => matchesProvider(p, activeProviderId)) || null
             : null
           const featured = activeItem
             || snap.providers.find((p) => p.kind !== 'local' && p.kind !== 'unknown')
@@ -2378,10 +2400,10 @@ window.__ModuleLoader__.load({
           const orderedProviders = sortProviders(snap.providers, activeProviderId)
           const meteredProviders = orderedProviders.filter((p) => p.kind !== 'local' && p.kind !== 'unknown')
           const passiveProviders = orderedProviders.filter((p) => p.kind === 'local' || p.kind === 'unknown')
-          const activeIsPassive = activeProviderId !== null && passiveProviders.some((p) => p.id === activeProviderId)
+          const activeIsPassive = activeProviderId !== null && passiveProviders.some((p) => matchesProvider(p, activeProviderId))
 
           const renderProviderCard = (item) => {
-            const isCurrent = activeProviderId !== null && item.id === activeProviderId
+            const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
             const exhausted = item.kind !== 'litellm' && isExhaustedProvider(item, lang, t, nowMs)
@@ -2430,8 +2452,10 @@ window.__ModuleLoader__.load({
           const serverGroups = []
           const serverGroupByKey = new Map()
           const ungroupedPassive = []
-          for (const item of passiveProviders) {
-            if (item.kind === 'local' && item.server) {
+          const serverErrors = []
+          const seenServerErrorKeys = new Set()
+          for (const item of orderedProviders) {
+            if ((item.kind === 'local' || item.kind === 'litellm') && item.server) {
               const key = `${item.server.name || ''}|${item.server.host || ''}`
               let group = serverGroupByKey.get(key)
               if (!group) {
@@ -2440,14 +2464,26 @@ window.__ModuleLoader__.load({
                 serverGroups.push(group)
               }
               group.items.push(item)
-            } else {
+              continue
+            }
+            if (item.kind === 'local' || item.kind === 'unknown') {
               ungroupedPassive.push(item)
+              if (item.kind === 'local' && item.serverError) {
+                const errKey = `local:${item.id}`
+                if (!seenServerErrorKeys.has(errKey)) {
+                  seenServerErrorKeys.add(errKey)
+                  serverErrors.push({ id: item.id, name: item.displayName || item.id })
+                }
+              }
+            } else if (item.kind === 'litellm' && item.serverError) {
+              const errKey = `litellm:${item.serverError}`
+              if (!seenServerErrorKeys.has(errKey)) {
+                seenServerErrorKeys.add(errKey)
+                serverErrors.push({ id: item.id, name: t('server') })
+              }
             }
           }
-          const serverErrors = passiveProviders
-            .filter((item) => item.kind === 'local' && item.serverError && !item.server)
-            .map((item) => ({ id: item.id, name: item.displayName || item.id }))
-          const isActiveProvider = (item) => activeProviderId !== null && item.id === activeProviderId
+          const isActiveProvider = (item) => activeProviderId !== null && matchesProvider(item, activeProviderId)
           const passiveNodes = []
           for (const group of serverGroups) {
             const groupActive = group.items.some(isActiveProvider)
@@ -2618,7 +2654,7 @@ window.__ModuleLoader__.load({
           // Trigger a refresh when a newly added provider appears in Settings > Models
           // that is not yet in our cached snapshot.
           const syncedMissingRef = React.useRef(null)
-          const hasItem = Boolean(providerId && snap.providers.some((p) => p.id === providerId))
+          const hasItem = Boolean(providerId && snap.providers.some((p) => matchesProvider(p, providerId)))
           React.useEffect(() => {
             if (!providerId || props?.configured === false) return
             if (hasItem) {
@@ -2632,7 +2668,7 @@ window.__ModuleLoader__.load({
           }, [providerId, props?.configured, hasItem, snap.status])
 
           if (!providerId || props?.configured === false) return null
-          const item = snap.providers.find((p) => p.id === providerId)
+          const item = snap.providers.find((p) => matchesProvider(p, providerId))
           if (!item) {
             if (snap.status === 'loading' || snap.refreshing) {
               return h(
@@ -2730,7 +2766,7 @@ window.__ModuleLoader__.load({
           }
 
           const nowMs = Date.now()
-          const body = renderBody(item, lang, t, nowMs)
+          const body = renderBody(item, lang, t, nowMs, { includeServer: true })
 
           return h(
             'div',

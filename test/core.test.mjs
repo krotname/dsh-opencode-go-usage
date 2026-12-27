@@ -200,6 +200,69 @@ test('LiteLLM preserves previous GPU and RAM readings through simultaneous failu
   assert.equal(fresh.server.ram.percent, 40)
 })
 
+test('LiteLLM routes sharing an endpoint and credential collapse into one provider group', async () => {
+  const providers = [
+    { id: 'litellm-go-high', displayName: 'LiteLLM Go High', kind: 'litellm', apiKeyEnv: 'GO_KEY', baseURL: 'http://proxy.lan:4000/v1', metricsUrl: 'http://proxy.lan:9100/metrics' },
+    { id: 'litellm-go-xhigh', displayName: 'LiteLLM Go XHigh', kind: 'litellm', apiKeyEnv: 'GO_KEY', baseURL: 'http://proxy.lan:4000/v1/', metricsUrl: 'http://proxy.lan:9100/metrics' },
+    { id: 'litellm-nano', displayName: 'LiteLLM Nano', kind: 'litellm', apiKeyEnv: 'NANO_KEY', baseURL: 'http://proxy.lan:4000/v1', metricsUrl: 'http://proxy.lan:9100/metrics' },
+  ]
+  const calls = { keys: [], metrics: 0 }
+  const service = createUsageService({
+    discover: () => providers,
+    resolveCredential: async (ref) => ref === 'GO_KEY' ? 'go-test-key' : 'nano-test-key',
+    config: { minRefreshGapMs: 0, timeoutMs: 2_000 },
+    fetchImpl: async (url, init) => {
+      if (String(url).endsWith('/metrics')) {
+        calls.metrics += 1
+        return jsonResponse(liteMetrics)
+      }
+      calls.keys.push(init.headers.Authorization)
+      return jsonResponse({ info: { spend: 1, max_budget: 4 } })
+    },
+  })
+  const snap = await service.getSnapshot()
+  assert.deepEqual(snap.providers.map((p) => p.id), ['litellm-go-high', 'litellm-nano'])
+  assert.deepEqual(snap.providers[0].providerIds, ['litellm-go-high', 'litellm-go-xhigh'])
+  assert.deepEqual(snap.providers[1].providerIds, ['litellm-nano'])
+  assert.deepEqual(snap.configuredIds, ['litellm-go-high', 'litellm-go-xhigh', 'litellm-nano'])
+  assert.equal(calls.keys.length, 2)
+  assert.equal(calls.metrics, 1)
+
+  const filtered = await service.getSnapshot({ providerId: 'litellm-go-xhigh' })
+  assert.equal(filtered.providers.length, 1)
+  assert.equal(filtered.providers[0].id, 'litellm-go-high')
+  assert.deepEqual(filtered.providers[0].providerIds, ['litellm-go-high', 'litellm-go-xhigh'])
+  assert.equal(service.hasProvider('litellm-go-xhigh'), true)
+
+  const report = formatUsageText(snap, { locale: 'en' })
+  assert.equal((report.match(/Server: proxy\.lan/g) || []).length, 1)
+
+  const before = calls.keys.length
+  service.invalidate('litellm-go-xhigh', { clearStale: true })
+  const refreshed = await service.getSnapshot({ providerId: 'litellm-go-xhigh' })
+  assert.equal(refreshed.providers[0].ok, true)
+  assert.equal(calls.keys.length, before + 1)
+})
+
+test('LiteLLM grouping keeps routes with different metrics targets separate', async () => {
+  const providers = [
+    { id: 'litellm-a', displayName: 'LiteLLM A', kind: 'litellm', apiKeyEnv: 'GO_KEY', baseURL: 'https://proxy.example/v1', metricsUrl: 'http://monitor-a.lan/metrics' },
+    { id: 'litellm-b', displayName: 'LiteLLM B', kind: 'litellm', apiKeyEnv: 'GO_KEY', baseURL: 'https://proxy.example/v1', metricsUrl: 'http://monitor-b.lan/metrics' },
+  ]
+  const service = createUsageService({
+    discover: () => providers,
+    resolveCredential: async () => 'test-key',
+    config: { minRefreshGapMs: 0 },
+    fetchImpl: async (url) => String(url).endsWith('/metrics')
+      ? jsonResponse(liteMetrics)
+      : jsonResponse({ info: { spend: 1, max_budget: 2 } }),
+  })
+  const snap = await service.getSnapshot()
+  assert.deepEqual(snap.providers.map((p) => p.id), ['litellm-a', 'litellm-b'])
+  assert.deepEqual(snap.providers[0].providerIds, ['litellm-a'])
+  assert.deepEqual(snap.providers[1].providerIds, ['litellm-b'])
+})
+
 test('isOpenCodeGoUrl matches OpenCode Go URLs and rejects non-Go / foreign URLs', () => {
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go/openai/v1'), true)
   assert.equal(isOpenCodeGoUrl('https://opencode.ai/inference/go'), true)
