@@ -1039,6 +1039,56 @@ test('LiteLLM reports a rejected key alongside server metrics, then recovers the
   }
 })
 
+test('Host tool groups LiteLLM route aliases and filters by any group member', async () => {
+  const key = 'synthetic-proxy-credential'
+  const origin = 'http://127.0.0.1:18103'
+  const metricsUrl = 'http://127.0.0.1:19103/metrics'
+  const calls = []
+  const h = createHostHarness({
+    locale: 'en',
+    providers: {
+      'litellm-go-high': { displayName: 'LiteLLM Go High', apiKeyEnv: 'PROXY_KEY', baseURL: `${origin}/v1` },
+      'litellm-go-xhigh': { displayName: 'LiteLLM Go XHigh', apiKeyEnv: 'PROXY_KEY', baseURL: `${origin}/v1` },
+      'litellm-nano': { displayName: 'LiteLLM Nano', apiKeyEnv: 'NANO_KEY', baseURL: `${origin}/v1` },
+    },
+    refs: { PROXY_KEY: key, NANO_KEY: 'synthetic-nano-credential' },
+    config: {
+      localMetricsUrls: {
+        'litellm-go-high': metricsUrl,
+        'litellm-go-xhigh': metricsUrl,
+        'litellm-nano': metricsUrl,
+      },
+      minRefreshGapMs: 0,
+    },
+    fetchImpl: async (url, init) => {
+      if (String(url) === metricsUrl) {
+        calls.push(`metrics:${init.headers.Authorization}`)
+        return jsonResponse(SAMPLE_LOCAL_METRICS)
+      }
+      calls.push(`key:${init.headers.Authorization}`)
+      return jsonResponse({ info: { spend: 1, max_budget: 4 } })
+    },
+  })
+  try {
+    const tool = h.tools.get('provider_usage')
+    const out = await tool.execute({ refresh: true }, {})
+    assert.equal(out.providers.length, 2)
+    const go = out.providers.find((p) => p.id === 'litellm-go-high')
+    assert.deepEqual(go.providerIds, ['litellm-go-high', 'litellm-go-xhigh'])
+    assert.deepEqual(out.configuredIds, ['litellm-go-high', 'litellm-go-xhigh', 'litellm-nano'])
+    assert.equal(calls.filter((call) => call.startsWith('key:')).length, 2)
+    assert.equal(calls.filter((call) => call.startsWith('metrics:')).length, 1)
+    assert.equal(calls.find((call) => call.startsWith('metrics:')), 'metrics:undefined')
+    assert.equal((out.summary.match(/gpu-node-1/g) || []).length, 1)
+    const filtered = await tool.execute({ provider: 'litellm-go-xhigh' }, {})
+    assert.equal(filtered.providers.length, 1)
+    assert.equal(filtered.providers[0].id, 'litellm-go-high')
+    assert.deepEqual(filtered.providers[0].providerIds, ['litellm-go-high', 'litellm-go-xhigh'])
+  } finally {
+    h.cleanup()
+  }
+})
+
 test('Host plugin reads OpenRouter credits with the configured management key', async () => {
   const providers = {
     openrouter: { displayName: 'OpenRouter', apiKeyEnv: 'OPENROUTER_API_KEY', baseURL: 'https://openrouter.ai/api/v1' },

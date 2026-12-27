@@ -18,6 +18,23 @@ The service SHALL discover configured providers, apply the configured ID allowli
 - **WHEN** a nonblank provider filter matches no eligible ID
 - **THEN** the service returns an empty `providers` array without querying any adapter
 
+### Requirement: Group equivalent LiteLLM routes
+
+The service SHALL read each LiteLLM endpoint and credential reference once and report it as one provider item, while preserving every configured route ID as an alias.
+
+#### Scenario: Several effort routes share one proxy credential
+- **WHEN** multiple LiteLLM providers resolve to the same key-info endpoint, use the same `apiKeyEnv` and the same metrics target
+- **THEN** the snapshot contains one LiteLLM item whose `providerIds` lists all configured route IDs
+- **AND** the key API and shared metrics exporter are requested once per group per refresh
+
+#### Scenario: Filter, render settings or invalidate by an alias
+- **WHEN** a caller filters `provider_usage` by any ID in `providerIds`, renders settings for that route, or invalidates that route
+- **THEN** the operation addresses the whole LiteLLM group and leaves unrelated providers unchanged
+
+#### Scenario: Configuration without LiteLLM
+- **WHEN** the configuration contains no LiteLLM provider
+- **THEN** all other configured providers and local server metrics remain available without a LiteLLM group
+
 ### Requirement: Read LiteLLM usage for the configured virtual key
 
 The host SHALL report `kind: litellm` using the standard provider item. It SHALL read only the configured key’s usage, without a master key or an organization-wide query.
@@ -69,6 +86,10 @@ The service SHALL use the local provider’s `server` and `serverError` fields a
 #### Scenario: Only the exporter fails
 - **WHEN** key usage is available but the configured exporter fails
 - **THEN** the item retains `ok: true` and the available key `stats` and `meters` alongside `serverError`
+
+#### Scenario: Several LiteLLM groups share one server
+- **WHEN** multiple LiteLLM provider groups use the same metrics exporter
+- **THEN** the panel and formatted report show the server metrics once while preserving each group's key usage
 
 #### Scenario: Both LiteLLM requests fail after success
 

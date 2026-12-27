@@ -458,6 +458,9 @@ function buildToolOutput(snapshot, { locale = 'en' } = {}) {
       }),
     }
     if (typeof item.cached === 'boolean') out.cached = item.cached
+    if (Array.isArray(item.providerIds) && item.providerIds.length > 0) {
+      out.providerIds = item.providerIds.filter((id) => typeof id === 'string' && id !== '')
+    }
     if (Number.isInteger(item.statusCode)) out.statusCode = item.statusCode
     if (typeof item.code === 'string' && item.code !== '') out.code = item.code
     if (typeof item.error === 'string' && item.error !== '') out.error = item.error
@@ -580,6 +583,7 @@ const PROVIDER_SCHEMA = {
     kind: { type: 'string' },
     ok: { type: 'boolean' },
     cached: { type: 'boolean' },
+    providerIds: { type: 'array', items: { type: 'string' } },
     fetchedAt: { type: 'string' },
     statusCode: { type: 'integer' },
     code: { type: 'string' },

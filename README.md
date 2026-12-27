@@ -102,7 +102,7 @@ The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Ja
 | **RouterAI** (`routerai.ru`) | RUB balance, monthly spend and optional monthly limit |
 | **OpenRouter** (`openrouter.ai`) | Remaining credits (`total_credits` minus `total_usage` from `/credits`), credits purchased and used; optional per-key limit |
 | **OpenAI API** (`api.openai.com`) | Month-to-date and 30-day cost, monthly spend limit, amount left or over limit, enforcement warning |
-| **LiteLLM** | Key spend, budget, remaining amount or overage in USD, reset time, blocked status, request and token limits per minute, optional server metrics |
+| **LiteLLM** | Key spend, budget, remaining amount or overage in USD, reset time, blocked status and rate caps; one card per virtual key and one server card per host |
 | **Local / private LLM** (`localhost`, RFC1918, `.lan`, `.local`) | RAM, load average, node name, per-GPU VRAM, utilization, temperature, power and cap; one card per server, active model only |
 
 Local metrics support NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) and `node_exporter` memory/load/uname. Loopback and HTTPS metrics endpoints need an explicit `localMetricsUrls` entry.
@@ -113,7 +113,9 @@ The host uses the existing key from the provider’s `apiKeyEnv` as a Bearer tok
 
 If the proxy hides `/key/info` with HTTP 404, the plugin counts distinct models from `/v1/models` on the same proxy. It reports the key budget as unavailable, not unlimited. This is the catalog visible to the key, not a list of loaded GPU models.
 
-To add server metrics, use `localMetricsUrls` with the same provider ID. If the key is missing or the proxy denies access, the panel shows the error alongside any available metrics. A metrics failure does not erase key usage.
+Several `llm-pi-ai` routes with the same proxy endpoint (a trailing `/v1` is ignored), the same `apiKeyEnv` and the same metrics target represent one virtual key: `/key/info` is read once and the panel shows one card. Every original ID is kept in `providerIds`, so the active card, settings and `provider_usage(provider=...)` filter work with any of them. LiteLLM is optional: without such providers, other provider cards and server metrics render as before.
+
+To add server metrics, use `localMetricsUrls` with the same provider ID. If the key is missing or the proxy denies access, the panel shows the error alongside any available metrics. A metrics failure does not erase key usage. GPU and RAM are shown once per server instead of being repeated in every key card; provider settings keep the inline server readings.
 
 </details>
 

@@ -1169,6 +1169,55 @@ test('LiteLLM keeps key and server failures independent through refresh and reco
   }
 })
 
+test('LiteLLM aliases share one server card while any route stays active and configurable', async () => {
+  const base = liteSnapshot().providers[0]
+  const snapshot = {
+    ok: true,
+    fetchedAt: isoFuture,
+    configuredIds: ['litellm-go-high', 'litellm-go-xhigh', 'litellm-nano'],
+    providers: [
+      { ...base, id: 'litellm-go-high', displayName: 'LiteLLM Go High', providerIds: ['litellm-go-high', 'litellm-go-xhigh'] },
+      {
+        ...base,
+        id: 'litellm-nano',
+        displayName: 'LiteLLM Nano',
+        providerIds: ['litellm-nano'],
+        meters: [],
+        stats: [{ id: 'keySpend', amount: 1, currency: 'USD' }, { id: 'keyUnlimited', flag: true }, { id: 'rpmLimit', count: 2 }],
+      },
+    ],
+  }
+  const h = makeHarness({ response: snapshot })
+  try {
+    const dock = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'litellm-go-xhigh', model: 'm' } },
+    }))
+    await h.settle(dock)
+    findButton(h.renderTree(dock)).props.onClick()
+    await h.settle(dock)
+    dock.render()
+    await h.settle(dock)
+    const tree = h.renderTree(dock)
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.equal(byClass(tree, 'ocg-gpu').length, 2)
+    const cards = byClass(tree, 'ocg-provider').filter((node) => !String(node.props.className).includes('ocg-server-group'))
+    assert.equal(cards.length, 2)
+    const active = byClass(tree, 'ocg-provider-active')
+    assert.ok(active.some((node) => String(node.props.className).includes('ocg-server-group')))
+    assert.match(collectText(active), /LiteLLM Go High/)
+
+    const card = h.mount('settings.models.provider-card', {
+      provider: { provider: 'litellm-go-xhigh' }, configured: true, keyConfigured: true,
+    })
+    await h.settle(card)
+    const cardTree = h.renderTree(card)
+    assert.match(collectText(cardTree), /Key spend: \$2\.50/)
+    assert.equal(byClass(cardTree, 'ocg-gpu').length, 2)
+  } finally {
+    h.cleanup()
+  }
+})
+
 test('Local provider deadline error is shown as timeout, not as a quota-free server', async () => {
   const snap = makeSnapshot()
   const local = snap.providers.find((p) => p.id === 'local-llm-lan')
