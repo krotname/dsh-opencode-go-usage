@@ -107,11 +107,21 @@ The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Ja
 
 Local metrics support NVIDIA DCGM, `nvidia_smi_*` (`nvidia_gpu_exporter`) and `node_exporter` memory/load/uname. Loopback and HTTPS metrics endpoints need an explicit `localMetricsUrls` entry.
 
+**Subscription monitoring behind LiteLLM (2.12.0).** Put an optional JSON array in `~/.config/dsh-provider-usage/accounts.json` on the host and restart DSH. This per-user file applies to matching routes in all profiles. Use the upstream credential **reference**, never its value or a proxy key. Only statistics go directly to Go or NanoGPT; inference is unchanged. Supported kinds: `opencode-go`, `nanogpt`, `local` (exporter only). A route filter returns all accounts in its pool. Use an ID-only row with `nextPaymentAt` for a confirmed payment date on an existing subscription. Expired dates disappear. A renewal estimate or end of access is not proof of a charge. The UI shows remaining quota; API `percent` remains usage. The model catalog is not shown.
+
+```json
+[
+  {"id":"go-a","kind":"opencode-go","displayName":"Go A","apiKeyEnv":"GO_A","proxy":"https://proxy.example/v1","routes":["litellm","litellm-high"]},
+  {"id":"go-b","kind":"opencode-go","displayName":"Go B","apiKeyEnv":"GO_B","proxy":"https://proxy.example/v1","routes":["litellm","litellm-high"]},
+  {"id":"openai-codex","nextPaymentAt":"2030-01-15"}
+]
+```
+
 **LiteLLM (since 2.11.0).** Provider IDs `litellm` and `litellm-*` are recognized automatically. For another ID, such as `team-proxy`, set `providerKinds` as shown below. The figures cover only the configured virtual key, not the organization. The proxy sets the budget period. “No key budget cap” does not rule out other limits; “Key blocked” means the proxy reports the key as blocked.
 
 The host uses the existing key from the provider’s `apiKeyEnv` as a Bearer token. Do not supply a master key. It sends `GET /key/info` without query parameters to the same proxy, removing a trailing `/v1` but keeping any path prefix. For example, `https://proxy.example/team/v1` becomes `https://proxy.example/team/key/info`. Only HTTPS or local HTTP is allowed; redirects are not followed.
 
-If the proxy hides `/key/info` with HTTP 404, the plugin counts distinct models from `/v1/models` on the same proxy. It reports the key budget as unavailable, not unlimited. This is the catalog visible to the key, not a list of loaded GPU models.
+An HTTP 404 on `/key/info` means the proxy does not expose key usage. The catalog is not a subscription quota.
 
 Several `llm-pi-ai` routes with the same proxy endpoint (a trailing `/v1` is ignored), the same `apiKeyEnv` and the same metrics target represent one virtual key: `/key/info` is read once and the panel shows one card. Every original ID is kept in `providerIds`, so the active card, settings and `provider_usage(provider=...)` filter work with any of them. LiteLLM is optional: without such providers, other provider cards and server metrics render as before.
 

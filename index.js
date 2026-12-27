@@ -13,7 +13,7 @@
  *   4. Cache invalidation on credential/config changes and after model turns.
  */
 
-import { promises as fsp } from 'node:fs'
+import { promises as fsp, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
@@ -23,6 +23,7 @@ import {
   USER_AGENT,
   createUsageService,
   discoverProviders,
+  usageAccounts,
   formatProviderNotFound,
   formatUsageText,
   reportLanguage,
@@ -457,6 +458,9 @@ function buildToolOutput(snapshot, { locale = 'en' } = {}) {
         return stat
       }),
     }
+    for (const field of ['nextPaymentAt', 'periodEndsAt', 'renewalStatus']) {
+      if (item[field]) out[field] = item[field]
+    }
     if (typeof item.cached === 'boolean') out.cached = item.cached
     if (Array.isArray(item.providerIds) && item.providerIds.length > 0) {
       out.providerIds = item.providerIds.filter((id) => typeof id === 'string' && id !== '')
@@ -584,6 +588,9 @@ const PROVIDER_SCHEMA = {
     ok: { type: 'boolean' },
     cached: { type: 'boolean' },
     providerIds: { type: 'array', items: { type: 'string' } },
+    nextPaymentAt: { type: 'string' },
+    periodEndsAt: { type: 'string' },
+    renewalStatus: { type: 'string' },
     fetchedAt: { type: 'string' },
     statusCode: { type: 'integer' },
     code: { type: 'string' },
@@ -673,7 +680,20 @@ function readRecord(value) {
   return out
 }
 
+function reportingAccounts(config) {
+  if (Array.isArray(config?.usageAccounts)) return config.usageAccounts
+  try {
+    const file = path.join(os.homedir(), '.config', 'dsh-provider-usage', 'accounts.json')
+    const accounts = JSON.parse(readFileSync(file, 'utf8'))
+    return Array.isArray(accounts) ? accounts : []
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn('Provider Usage: invalid or unreadable accounts.json')
+    return []
+  }
+}
+
 export function apply(ctx, rawConfig = {}) {
+  const accounts = reportingAccounts(rawConfig)
   const config = {
     usageUrl: typeof rawConfig?.usageUrl === 'string' ? rawConfig.usageUrl : DEFAULT_USAGE_URL,
     opencodeGoStatusUrl: typeof rawConfig?.opencodeGoStatusUrl === 'string' ? rawConfig.opencodeGoStatusUrl : undefined,
@@ -701,7 +721,7 @@ export function apply(ctx, rawConfig = {}) {
   const getLocale = () => resolveHostLocale(ctx, config)
 
   const service = createUsageService({
-    discover: () => discoverProviders(resolvePiAiProviders(ctx), config),
+    discover: () => usageAccounts(discoverProviders(resolvePiAiProviders(ctx), config), accounts),
     resolveCredential: (ref) => resolveApiKey(ctx, ref),
     resolveCodexGrant: (provider) => resolveCodexGrant(ctx, config.timeoutMs),
     resolveAntigravityAccount: (provider) => resolveAntigravityAccount(config),

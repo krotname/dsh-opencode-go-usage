@@ -1,5 +1,7 @@
 # Privacy in Provider Usage
 
+Optional per-user reporting accounts use credential references to contact upstream subscription APIs directly, independently of inference routing. Payment dates and account labels appear in owner reports. Keep the local map private.
+
 The plugin runs in DeepSeek Harness (DSH). The panel asks the DSH host for a
 snapshot. The host may contact external services to produce it, so opening or
 refreshing the panel is not necessarily an offline operation.

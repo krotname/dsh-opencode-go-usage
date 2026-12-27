@@ -97,7 +97,12 @@
     "shortHour": "h",
     "shortMinute": "min",
     "shortCredits": "jīfēn",
-    "modelCount": "Kěyòng móxíng",
-    "keyBudgetUnavailable": "Mìyào yùsuàn bù kěyòng"
+    "quotaLeft": "Shèngyú",
+    "pool": "Zhànghù chí",
+    "nextPayment": "Xià cì fùkuǎn",
+    "cancelled": "Yǐ guānbì zìdòng xùfèi · yǒuxiào qī zhì",
+    "scheduled": "Yùjì xùfèi",
+    "prepaid": "Xià qī yǐ fùkuǎn · běn qī jiéshù",
+    "periodEnd": "Běn qī jiéshù"
   }
 }
