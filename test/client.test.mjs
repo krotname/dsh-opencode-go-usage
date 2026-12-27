@@ -931,7 +931,7 @@ test('Stats-only OpenAI API and Gemini-only Antigravity states still summarize i
   }
 })
 
-test('OpenAI API budget shows explicit remaining, limit-not-enforced warning, and localized labels', async () => {
+test('OpenAI API shows confirmed credit independently of an inactive budget in both languages', async () => {
   const snap = makeSnapshot()
   const openai = snap.providers.find((p) => p.id === 'openai-api')
   openai.ok = true
@@ -947,6 +947,8 @@ test('OpenAI API budget shows explicit remaining, limit-not-enforced warning, an
     { id: 'monthlyRemaining', amount: 73.17, currency: 'USD' },
     { id: 'spendLimitInactive', flag: true },
   ]
+  openai.balances = [{ id: 'openai-credit', amount: 0.56, currency: 'USD' }]
+  openai.stats.push({ id: 'creditAt', count: Math.floor(Date.now() / 1000) })
   const h = makeHarness({ response: snap })
   try {
     const renderer = h.mount('conversation.composer.dock', dockProps({
@@ -956,43 +958,24 @@ test('OpenAI API budget shows explicit remaining, limit-not-enforced warning, an
     let tree = h.renderTree(renderer)
     let text = collectText(tree)
     assert.match(text, /OpenAI API/)
-    assert.match(text, /Left \$73\.17/)
-    assert.doesNotMatch(text, /No data/)
-    let button = findButton(tree)
-    assert.match(button.props.title, /Monthly limit: Remaining 18%/)
-    assert.match(button.props.title, /Left to limit: \$73\.17/)
-    assert.match(button.props.title, /Spend limit is not enforced/)
-    assert.match(button.props.title, /credit balance only in OpenAI Platform → Billing/)
-
+    assert.match(text, /Balance \$0\.56/)
+    const button = findButton(tree)
+    assert.match(button.props.title, /Balance: \$0\.56/)
+    assert.doesNotMatch(button.props.title, /73\.17|Remaining 18%/)
     button.props.onClick()
     await h.settle(renderer)
     renderer.render()
     await h.settle(renderer)
     tree = h.renderTree(renderer)
-    text = collectText(tree)
-    assert.match(text, /Monthly spend: \$326\.83/)
-    assert.match(text, /Monthly limit: \$400\.00/)
-    assert.match(text, /Left to limit: \$73\.17/)
-    assert.match(text, /Spend limit is not enforced/)
-    assert.match(text, /credit balance only in OpenAI Platform → Billing/)
-    assert.equal(byClass(tree, 'ocg-stat-strong').some((n) => collectText(n).includes('Left to limit: $73.17')), true)
-    assert.equal(byClass(tree, 'ocg-stat-warn').some((n) => collectText(n).includes('Spend limit is not enforced')), true)
-    assert.equal(byClass(tree, 'ocg-chip-warn').some((n) => collectText(n) === 'High usage'), true)
-
+    const card = () => byClass(h.renderTree(renderer), 'ocg-provider').find(n => collectText(n).includes('OpenAI API'))
+    assert.match(collectText(card()), /Balance.*0\.56.*Monthly spend: \$326\.83/)
+    assert.doesNotMatch(collectText(card()), /73\.17|High usage|18%|400\.00/)
+    assert.equal(byClass(card(), 'ocg-meter').length, 0)
     h.setLocale('ru')
     await h.settle(renderer)
-    tree = h.renderTree(renderer)
-    text = collectText(tree)
-    assert.match(text, /Расход за месяц: 326,83/)
-    assert.match(text, /Лимит за месяц: 400/)
-    assert.match(text, /До лимита расходов: 73,17/)
-    assert.match(text, /Лимит расходов не применяется/)
-    assert.match(text, /баланс кредитов — только в OpenAI Platform → Billing/)
-    assert.doesNotMatch(text, /Spend limit is not enforced/)
-    assert.match(text, /До лимита 73,17/)
-  } finally {
-    h.cleanup()
-  }
+    assert.match(collectText(card()), /Баланс.*0,56.*Расход за месяц: 326,83/)
+    assert.doesNotMatch(collectText(card()), /73,17|Высокий расход|18%/)
+  } finally { h.cleanup() }
 })
 
 test('Stale provider data stays visible with hollow dot, stale chip, and localized warning', async () => {
@@ -1743,6 +1726,28 @@ test('Russian locale, local active provider, and narrow viewport clamping', asyn
   }
 })
 
+test('A failed refresh drops credit from both pill and panel, not monthly spend', async () => {
+  const snap = makeSnapshot()
+  const api = snap.providers.find(p => p.id === 'openai-api')
+  Object.assign(api, { ok: true, code: null, balances: [{ id: 'openai-credit', amount: 9.87, currency: 'USD' }],
+    stats: [{ id: 'creditAt', count: Math.floor(Date.now() / 1000) }, { id: 'monthlySpend', amount: 15.51, currency: 'USD' }] })
+  let fail = false
+  const h = makeHarness({ response: () => fail ? { __error: true, status: 503 } : snap })
+  try {
+    const r = h.mount('conversation.composer.dock', dockProps({ projection: { next: { provider: 'openai-api' } } }))
+    await h.settle(r)
+    assert.match(collectText(h.renderTree(r)), /9\.87/)
+    fail = true
+    findButton(h.renderTree(r)).props.onClick()
+    await h.settle(r)
+    r.render()
+    await h.settle(r)
+    const tree = h.renderTree(r)
+    assert.doesNotMatch(collectText(tree) + findButton(tree).props.title, /9\.87/)
+    assert.match(collectText(tree), /15\.51/)
+  } finally { h.cleanup() }
+})
+
 test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead of false Limit reached', async () => {
   const snap = makeSnapshot()
   const api = snap.providers.find((p) => p.id === 'openai-api')
@@ -1765,10 +1770,10 @@ test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead 
     }))
     await h.settle(renderer)
     let tree = h.renderTree(renderer)
-    assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
+    assert.equal(byClass(tree, 'ocg-dot-warn').length, 0)
     assert.equal(byClass(tree, 'ocg-dot-err').length, 0)
     const button = findButton(tree)
-    assert.match(button.props.title, /Over limit: \$100\.00/)
+    assert.doesNotMatch(button.props.title, /Over limit: \$100\.00/)
     assert.match(button.props.title, /Spend limit is not enforced/)
     findButton(tree).props.onClick()
     await h.settle(renderer)
@@ -1779,11 +1784,9 @@ test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead 
     const apiCard = findAll(tree, (el) => String(el.props?.className || '').split(/\s+/).includes('ocg-provider') && collectText(el).includes('OpenAI API'))[0]
     assert.ok(apiCard)
     const cardText = collectText(apiCard)
-    assert.match(cardText, /High usage/)
-    assert.doesNotMatch(cardText, /Limit reached/)
-    assert.ok(byClass(apiCard, 'ocg-stat-warn').some((n) => collectText(n).includes('Spend limit is not enforced')))
-    assert.ok(byClass(apiCard, 'ocg-stat-danger').some((n) => collectText(n).includes('Over limit: $100.00')))
-    assert.ok(byClass(apiCard, 'ocg-fill-warn').length >= 1)
+    assert.doesNotMatch(cardText, /High usage|Limit reached|Over limit/ )
+    assert.match(cardText, /Spend limit is not enforced/)
+    assert.equal(byClass(apiCard, 'ocg-meter').length, 0)
     assert.equal(byClass(apiCard, 'ocg-fill-err').length, 0)
   } finally {
     h.cleanup()
@@ -1988,6 +1991,21 @@ test('OpenRouter pill and popover show credits balance and account totals', asyn
     assert.match(text, /\$2\.47/)
     assert.match(text, /Credits purchased: \$20\.00/)
     assert.match(text, /Credits used: \$17\.53/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Popover keeps provider spacing compact, lets resets wrap and scrolls on overflow', () => {
+  const h = makeHarness({ response: makeSnapshot() })
+  try {
+    const css = h.document.head.children.find(el => el.tag === 'style').textContent
+    assert.match(css, /\.ocg-popover\{[^}]*overflow-y:auto;/)
+    assert.match(css, /\.ocg-list\{[^}]*gap:4px;/)
+    assert.match(css, /\.ocg-provider\{[^}]*gap:3px;padding:5px 10px;/)
+    assert.match(css, /\.ocg-popover \.ocg-meter\{[^}]*flex-flow:row wrap;/)
+    assert.match(css, /\.ocg-popover \.ocg-meter>\.ocg-track\{[^}]*order:1;flex:0 0 100%;/)
+    assert.match(css, /\.ocg-popover \.ocg-gpu\{[^}]*padding:3px 8px;gap:2px;/)
   } finally {
     h.cleanup()
   }

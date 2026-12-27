@@ -595,6 +595,45 @@ test('Host plugin reads Antigravity credentials from cpaAuthDir and ignores null
   }
 })
 
+test('OpenAI API credit source is anonymous, fresh, identity-bound, and independent of spend', async () => {
+  const at = Math.floor(Date.now() / 1000)
+  const sample = { schema_version: 1, provider: 'openai', currency: 'USD', at, account: 'example', source: 'billing', balance: 0 }
+  let data = sample
+  const checks = []
+  const h = createHostHarness({
+    providers: { 'openai-api': { baseURL: 'https://api.openai.com/v1', apiKeyEnv: 'KEY' } },
+    refs: { KEY: 'fake' }, config: { minRefreshGapMs: 0, usageAccounts: [{ id: 'openai-api',
+      creditSource: { url: 'http://localhost:8099/balance', account: 'example', source: 'billing' } }] },
+    fetchImpl: async (url, init) => {
+      if (url.endsWith('/balance')) {
+        checks.push([new Headers(init.headers).has('authorization'), init.redirect])
+        return jsonResponse(data)
+      }
+      if (url.endsWith('/spend_limit')) return jsonResponse({ object: 'organization.spend_limit', threshold_amount: 40000, enforcement: { status: 'inactive' } })
+      return jsonResponse({ data: [{ results: [{ amount: { value: 326.83, currency: 'usd' } }] }] })
+    },
+  })
+  try {
+    const get = async () => (await h.tools.get('provider_usage').execute({ refresh: true }, {})).providers[0]
+    for (const balance of [0, -0.12, 0.56]) {
+      data = { ...sample, balance }
+      const item = await get()
+      assert.equal(item.balances[0].amount, balance)
+      assert.equal(item.meters.length, 0)
+      assert.doesNotMatch(JSON.stringify(item), /example|localhost|fake|73\.17/)
+    }
+    for (const fields of [{ at: at - 1801 }, { at: at + 120 }, { expires: at - 1 }, { balance: null }, { balance: '0' }, { account: 'other' }, { source: 'other' }, { state: 'unknown' }]) {
+      data = { ...sample, ...fields }
+      const item = await get()
+      assert.equal(item.balances.length, 0)
+      assert.ok(item.stats.some(s => s.id === 'creditUnavailable'))
+      assert.equal(item.stats.find(s => s.id === 'monthlySpend').amount, 326.83)
+    }
+    assert.equal(checks.length, 11)
+    assert.ok(checks.every(([auth, redirect]) => !auth && redirect === 'error'))
+  } finally { h.cleanup() }
+})
+
 test('Host plugin uses the separate OpenAI Admin key for costs and falls back to the inference key when absent', async () => {
   const provider = { 'openai-api': { displayName: 'OpenAI API', apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://api.openai.com/v1' } }
   let seenAuth = null

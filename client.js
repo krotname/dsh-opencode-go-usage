@@ -104,7 +104,8 @@ window.__ModuleLoader__.load({
         "remaining": "Left to limit",
         "remainingPill": "Left",
         "overLimit": "Over limit",
-        "limitNotEnforced": "Spend limit is not enforced · credit balance only in OpenAI Platform → Billing",
+        "creditUnavailable": "Balance unavailable · check Billing",
+        "limitNotEnforced": "Spend limit is not enforced",
         "staleData": "Showing last successful data",
         "staleShort": "Stale",
         "highUsage": "High usage",
@@ -206,7 +207,8 @@ window.__ModuleLoader__.load({
         "remaining": "До лимита расходов",
         "remainingPill": "До лимита",
         "overLimit": "Перерасход",
-        "limitNotEnforced": "Лимит расходов не применяется · баланс кредитов — только в OpenAI Platform → Billing",
+        "creditUnavailable": "Баланс недоступен · проверьте Billing",
+        "limitNotEnforced": "Лимит расходов не применяется",
         "staleData": "Показаны последние успешные данные",
         "staleShort": "Устарело",
         "highUsage": "Высокий расход",
@@ -308,7 +310,8 @@ window.__ModuleLoader__.load({
         "remaining": "Bis zum Limit verbleibend",
         "remainingPill": "Übrig",
         "overLimit": "Über dem Limit",
-        "limitNotEnforced": "Das Ausgabenlimit wird nicht durchgesetzt. Das Guthaben ist nur unter OpenAI Platform → Billing einsehbar.",
+        "creditUnavailable": "Guthaben nicht verfügbar · Billing prüfen",
+        "limitNotEnforced": "Ausgabenlimit wird nicht durchgesetzt",
         "staleData": "Die letzten erfolgreich abgerufenen Daten werden angezeigt",
         "staleShort": "Veraltet",
         "highUsage": "Hohe Nutzung",
@@ -410,7 +413,8 @@ window.__ModuleLoader__.load({
         "remaining": "Disponible hasta el límite",
         "remainingPill": "Disponible:",
         "overLimit": "Límite superado",
-        "limitNotEnforced": "El límite de gasto no bloquea el uso · El saldo de créditos solo se puede consultar en OpenAI Platform → Billing",
+        "creditUnavailable": "Saldo no disponible · revisa Billing",
+        "limitNotEnforced": "El límite de gasto no bloquea el uso",
         "staleData": "Se muestran los datos de la última consulta correcta",
         "staleShort": "Sin actualizar",
         "highUsage": "Consumo elevado",
@@ -512,7 +516,8 @@ window.__ModuleLoader__.load({
         "remaining": "Montant disponible avant le plafond",
         "remainingPill": "Reste",
         "overLimit": "Dépassement",
-        "limitNotEnforced": "Le plafond de dépenses n’est pas appliqué. Le solde de crédits est visible uniquement dans OpenAI Platform → Billing.",
+        "creditUnavailable": "Solde indisponible · vérifier Billing",
+        "limitNotEnforced": "La limite de dépenses ne bloque pas l’utilisation",
         "staleData": "Affichage des dernières données obtenues",
         "staleShort": "Périmé",
         "highUsage": "Utilisation élevée",
@@ -614,7 +619,8 @@ window.__ModuleLoader__.load({
         "remaining": "Disponível até o limite",
         "remainingPill": "Disponível:",
         "overLimit": "Limite excedido",
-        "limitNotEnforced": "O limite de gastos não bloqueia o uso · O saldo de créditos só pode ser consultado em OpenAI Platform → Billing",
+        "creditUnavailable": "Saldo indisponível · verifique Billing",
+        "limitNotEnforced": "O limite de gastos não bloqueia o uso",
         "staleData": "Dados da última consulta bem-sucedida",
         "staleShort": "Desatualizado",
         "highUsage": "Consumo elevado",
@@ -716,7 +722,8 @@ window.__ModuleLoader__.load({
         "remaining": "Jōgen made no nokori",
         "remainingPill": "Nokori",
         "overLimit": "Jōgen chōka",
-        "limitNotEnforced": "Shishutsu jōgen wa tekiyō saremasen · Kurejitto zandaka wa OpenAI Platform → Billing de nomi kakunin dekimasu",
+        "creditUnavailable": "Zandaka fumei · Billing o kakunin",
+        "limitNotEnforced": "Shishutsu jōgen wa tekiyō saremasen",
         "staleData": "Zenkai shutoku ni seikō shita dēta o hyōji shite imasu",
         "staleShort": "Furui dēta",
         "highUsage": "Riyōryō ga ōi",
@@ -818,7 +825,8 @@ window.__ModuleLoader__.load({
         "remaining": "Shèngyú édù",
         "remainingPill": "Shèngyú",
         "overLimit": "Yǐ chāo'é",
-        "limitNotEnforced": "Zhīchū shàngxiàn bù qiángzhì zhíxíng · Jǐn kě zài OpenAI Platform → Billing chákàn jīfēn yú'é",
+        "creditUnavailable": "Balance unavailable · check Billing",
+        "limitNotEnforced": "Zhīchū shàngxiàn bù qiángzhì zhíxíng",
         "staleData": "Zhèngzài xiǎnshì shàng cì chénggōng huòqǔ de shùjù",
         "staleShort": "Yǐ guòshí",
         "highUsage": "Yòngliàng jiào gāo",
@@ -854,9 +862,9 @@ window.__ModuleLoader__.load({
       '.ocg-dot-err{background:var(--dsw-alias-state-error-primary);}',
       '.ocg-dot-idle{background:var(--dsw-alias-state-idle-primary);}',
       '.ocg-dot-stale{background:transparent;box-shadow:inset 0 0 0 1.5px var(--dsw-alias-state-warn-primary);}',
-      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(400px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;padding:14px 16px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;}',
+      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(400px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;padding:9px 12px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;}',
       '.ocg-popover:focus{outline:none;}',
-      '.ocg-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));}',
+      '.ocg-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));}',
       '.ocg-head-actions{display:inline-flex;align-items:center;gap:6px;flex:none;}',
       '.ocg-title{display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:600;color:var(--dsw-alias-label-primary);}',
       '.ocg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:26px;padding:3px 10px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font:inherit;font-size:11px;cursor:pointer;transition:background 120ms ease,border-color 120ms ease;white-space:nowrap;}',
@@ -864,16 +872,16 @@ window.__ModuleLoader__.load({
       '.ocg-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2));border-color:var(--dsw-alias-border-l3,var(--dsw-alias-border-l2));}',
       '.ocg-btn:disabled{opacity:0.6;cursor:default;}',
       '.ocg-btn:focus-visible{outline:1.5px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)));outline-offset:1px;}',
-      '.ocg-list{display:flex;flex-direction:column;gap:8px;}',
-      '.ocg-provider{display:flex;flex-direction:column;gap:6px;padding:9px 11px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));min-width:0;}',
-      '.ocg-provider-compact{gap:2px;padding:5px 9px;}',
+      '.ocg-list{display:flex;flex-direction:column;gap:4px;}',
+      '.ocg-provider{display:flex;flex-direction:column;gap:3px;padding:5px 10px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));min-width:0;}',
+      '.ocg-provider-compact{gap:1px;padding:3px 9px;}',
       '.ocg-provider-compact .ocg-provider-head{gap:2px 6px;}',
       '.ocg-provider-compact .ocg-provider-name{font-size:11.5px;line-height:16px;}',
       '.ocg-provider-compact .ocg-chip{font-size:9.5px;line-height:14px;padding:0 5px;}',
       '.ocg-compact-line{color:var(--dsw-alias-state-error-primary);font-size:10.5px;line-height:14px;overflow-wrap:anywhere;}',
       '.ocg-compact-balances{gap:3px;}',
       '.ocg-compact-balances .ocg-balance{padding:1px 6px;font-size:10px;line-height:14px;}',
-      '.ocg-local-list{display:flex;flex-direction:column;gap:5px;}',
+      '.ocg-local-list{display:flex;flex-direction:column;gap:3px;}',
       '.ocg-local-row{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;min-width:0;font-size:11.5px;}',
       '.ocg-local-name{color:var(--dsw-alias-label-primary);font-weight:500;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.ocg-local-note{color:var(--dsw-alias-label-secondary);flex:0 1 auto;max-width:100%;overflow-wrap:anywhere;}',
@@ -907,9 +915,18 @@ window.__ModuleLoader__.load({
       '.ocg-stat-strong{color:var(--dsw-alias-label-primary);font-weight:600;}',
       '.ocg-stat-warn{color:var(--dsw-alias-state-warn-label,var(--dsw-alias-state-warn-primary));flex:1 0 100%;white-space:normal;overflow-wrap:anywhere;}',
       '.ocg-stat-danger{color:var(--dsw-alias-state-error-primary);flex:1 0 100%;white-space:normal;overflow-wrap:anywhere;}',
-      '.ocg-foot{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));color:var(--dsw-alias-label-secondary);font-size:11px;}',
+      '.ocg-foot{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));color:var(--dsw-alias-label-secondary);font-size:11px;}',
       '.ocg-code{font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:10.5px;padding:1px 5px;border-radius:4px;background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);}',
-      '@media (max-height:760px){.ocg-popover{padding:10px 12px;}.ocg-list{gap:6px;}.ocg-provider:not(.ocg-provider-compact){gap:4px;padding:7px 9px;}.ocg-card{padding:8px 10px;gap:6px;}}',
+      '.ocg-popover .ocg-meters{gap:4px;}',
+      '.ocg-popover .ocg-meter{flex-flow:row wrap;align-items:baseline;gap:1px 8px;}',
+      '.ocg-popover .ocg-meter-row{flex:1 1 auto;max-width:100%;}',
+      '.ocg-popover .ocg-meter-label{flex-basis:auto;}',
+      '.ocg-popover .ocg-meter>.ocg-meter-reset{max-width:100%;}',
+      '.ocg-popover .ocg-meter>.ocg-track{order:1;flex:0 0 100%;}',
+      '.ocg-popover .ocg-balances{row-gap:3px;}',
+      '.ocg-popover .ocg-server,.ocg-popover .ocg-gpus{gap:3px;}',
+      '.ocg-popover .ocg-gpu{padding:3px 8px;gap:2px;}',
+      '@media (max-height:760px){.ocg-popover{padding:7px 12px;}.ocg-card{padding:8px 10px;gap:6px;}}',
       '.ocg-card{padding:10px 12px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:8px;}',
       '.ocg-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}',
       '.ocg-card-muted{padding:6px 10px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));color:var(--dsw-alias-label-secondary);font-size:11.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
@@ -1385,6 +1402,11 @@ window.__ModuleLoader__.load({
       const meters = Array.isArray(item.meters) ? item.meters : []
       const primaryMeters = meters.filter((m) => m.labelKey !== 'geminiModel')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
+      if (item.kind === 'openai-api') {
+        const credit = item.balances?.find(b => b.id === 'openai-credit')
+        if (credit) return `${t('balance')} ${formatBalance(credit, lang, t, false)}`
+        if (stats.monthlySpend && !stats.monthlyRemaining) return `${t('monthlySpend')}: ${fmtMoney(stats.monthlySpend.amount, stats.monthlySpend.currency, lang)}`
+      }
       if (stats.monthlyOverage && Number(stats.monthlyOverage.amount) > 0) {
         return `${t('overLimit')} ${fmtMoney(stats.monthlyOverage.amount, stats.monthlyOverage.currency, lang)}`
       }
@@ -1472,6 +1494,7 @@ window.__ModuleLoader__.load({
         const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
         if (stats.monthlyRemaining) bits.push(`${t('remaining')}: ${fmtMoney(stats.monthlyRemaining.amount, stats.monthlyRemaining.currency, lang)}`)
         if (stats.monthlyOverage) bits.push(`${t('overLimit')}: ${fmtMoney(stats.monthlyOverage.amount, stats.monthlyOverage.currency, lang)}`)
+        if (stats.creditUnavailable?.flag) bits.push(t('creditUnavailable'))
         if (stats.spendLimitInactive?.flag) bits.push(t('limitNotEnforced'))
         if (bits.length === 0) {
           if (stats.spend30d) bits.push(`${t('last30d')}: ${fmtMoney(stats.spend30d.amount, stats.spend30d.currency, lang)}`)
@@ -1579,6 +1602,8 @@ window.__ModuleLoader__.load({
           danger: true,
         })
       }
+      if (stat.creditUnavailable?.flag) parts.push({ id: 'creditUnavailable', text: t('creditUnavailable') })
+      if (stat.creditAt) parts.push({ id: 'creditAt', text: formatTemplate(t('updatedAt'), { time: formatUsageDate(new Date(stat.creditAt.count * 1000).toISOString(), lang) }) })
       if (stat.spendLimitInactive?.flag) {
         parts.push({ id: 'spendLimitInactive', text: t('limitNotEnforced'), warn: true })
       }
@@ -1627,6 +1652,24 @@ window.__ModuleLoader__.load({
       return null
     }
 
+    function displayAccount(item) {
+      if (item.kind !== 'openai-api') return item
+      const inactive = item.stats?.some(s => s.id === 'spendLimitInactive' && s.flag)
+      const at = item.stats?.find(s => s.id === 'creditAt')?.count
+      const expires = item.stats?.find(s => s.id === 'creditExpires')?.count
+      const now = Date.now() / 1000
+      const expired = item.balances?.some(b => b.id === 'openai-credit') &&
+        (item.stale || !Number.isFinite(at) || now - at > 1800 || at - now > 60 || expires <= now)
+      if (!inactive && !expired) return item
+      const stats = (item.stats || []).filter(s => !(inactive && ['monthlyLimit','monthlyRemaining','monthlyOverage'].includes(s.id))
+        && !(expired && ['creditAt','creditExpires'].includes(s.id)))
+      if (expired) stats.push({ id: 'creditUnavailable', flag: true })
+      return { ...item, stats,
+        meters: (item.meters || []).filter(m => !isInactiveOpenAiSpendLimit(m, item)),
+        balances: (item.balances || []).filter(b => !(expired && b.id === 'openai-credit')),
+      }
+    }
+
     function createClientStore() {
       let state = {
         status: 'idle',
@@ -1654,6 +1697,10 @@ window.__ModuleLoader__.load({
 
       function setState(patch) {
         state = Object.assign({}, state, patch)
+        if (patch.status === 'error') {
+          state.providers = state.providers.map(item => item.kind === 'openai-api' && item.ok && !item.stale
+            ? displayAccount({ ...item, stale: true, staleCode: 'SNAPSHOT_ERROR' }) : item)
+        }
         emit()
       }
 
@@ -1727,7 +1774,7 @@ window.__ModuleLoader__.load({
               fetchedAt: data.fetchedAt || new Date().toISOString(),
               configuredIds: Array.isArray(data.configuredIds) ? data.configuredIds : [],
               lastFetchMs: Date.now(),
-              providers: Array.isArray(data.providers) ? data.providers : [],
+              providers: Array.isArray(data.providers) ? data.providers.map(displayAccount) : [],
               error: null,
             })
           } catch (err) {
