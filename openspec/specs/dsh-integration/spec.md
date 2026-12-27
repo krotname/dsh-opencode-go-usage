@@ -78,7 +78,24 @@ The client SHALL distinguish the active provider in the composer from the full l
 - **THEN** the client labels remaining quota, including zero, and fills the accessible bar by the remaining percentage while coloring it by consumption
 - **AND** it shows the reset date and time separately from a confirmed `nextPaymentAt` (calendar dates never shift with the viewer’s time zone)
 - **AND** `periodEndsAt` describes expiry with renewal disabled, expected renewal, a prepaid next period or simply the period end according to `renewalStatus`, never an inferred payment
-- **AND** absent billing dates show no data, not an inferred reset or charge
+- **AND** missing dates are omitted, never inferred from a reset or charge
+
+### Requirement: Collapse exhausted accounts in the composer
+
+The composer SHALL collapse each fresh exhausted subscription independently, including active aliases and accounts with billing dates. Settings SHALL retain the full readings.
+
+#### Scenario: Five of six subscriptions have reached a limit
+- **WHEN** four accounts have exhausted their week, one has exhausted its month and one has quota left
+- **THEN** five cards show only their header, exhausted windows and resets, known dates and any balances, with no progress bars
+- **AND** the remaining account shows its full set of meters
+
+#### Scenario: The next reading changes availability
+- **WHEN** an exhausted account recovers or its last reading becomes stale
+- **THEN** its card expands and a stale reading is not labeled as a current limit hit
+
+#### Scenario: The proxy returned only a catalog
+- **WHEN** a successful proxy reading contains a model count but no usage
+- **THEN** the composer omits that placeholder, keeping server metrics, actual budgets and errors visible
 
 ### Requirement: Distinguish exhaustion from warnings
 

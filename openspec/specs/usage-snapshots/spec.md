@@ -15,6 +15,23 @@ An explicitly mapped proxy route SHALL report each configured upstream subscript
 - **THEN** filtering or invalidating that route covers both accounts and their access end is not presented as a payment
 - **AND** remaining quota is calculated from reported usage, never from a missing percentage
 
+### Requirement: Keep reporting accounts independent of the model picker
+
+The host SHALL support opt-in monitor-only accounts behind a matching proxy using fixed adapter destinations and no inference routes.
+
+#### Scenario: A subscription spans distinct path prefixes
+- **WHEN** two explicit mappings with the same account ID, kind and credential reference match different paths on a gateway
+- **THEN** each alias resolves to one shared subscription and neither path implicitly authorizes another path
+
+#### Scenario: Independent balances
+- **WHEN** the gateway matches and an allowed monitor-only account is configured
+- **THEN** it appears once in the full snapshot but not in the inference pool
+- **AND** a nonmatching gateway or an excluded account is not queried
+
+#### Scenario: Positive remainder close to the limit
+- **WHEN** actual usage is below 100 percent with no explicit rate limit
+- **THEN** rounding alone cannot mark the quota exhausted
+
 ### Requirement: Select only configured providers
 
 The service SHALL discover configured providers, apply the configured ID allowlist when nonempty and prefer a recognized `providerKinds` override to automatic classification.

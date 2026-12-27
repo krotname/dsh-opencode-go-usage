@@ -1,5 +1,7 @@
 # Privacy in Provider Usage
 
+A `monitorOnly` entry authorizes read-only reporting calls to the built-in OpenRouter, RouterAI or OpenAI API endpoints with the named credentials, including an optional management or usage reference. These accounts do not add inference routes.
+
 Optional per-user reporting accounts use credential references to contact upstream subscription APIs directly, independently of inference routing. Payment dates and account labels appear in owner reports. Keep the local map private.
 
 The plugin runs in DeepSeek Harness (DSH). The panel asks the DSH host for a

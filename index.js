@@ -721,7 +721,7 @@ export function apply(ctx, rawConfig = {}) {
   const getLocale = () => resolveHostLocale(ctx, config)
 
   const service = createUsageService({
-    discover: () => usageAccounts(discoverProviders(resolvePiAiProviders(ctx), config), accounts),
+    discover: () => usageAccounts(discoverProviders(resolvePiAiProviders(ctx), config), accounts, config.providers),
     resolveCredential: (ref) => resolveApiKey(ctx, ref),
     resolveCodexGrant: (provider) => resolveCodexGrant(ctx, config.timeoutMs),
     resolveAntigravityAccount: (provider) => resolveAntigravityAccount(config),

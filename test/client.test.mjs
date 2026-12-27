@@ -1068,6 +1068,20 @@ async function openLiteDock(h) {
   return dock
 }
 
+test('Catalog-only routes have no empty cards; budgets and failures remain visible', async () => {
+  const response = liteSnapshot({ meters: [], stats: [{ id: 'modelCount', count: 8 }, { id: 'keyBudgetUnavailable', flag: true }] })
+  response.providers.push({ ...response.providers[0], id: 'paid', displayName: 'Paid', stats: [{ id: 'keySpend', amount: 0, currency: 'USD' }] },
+    { ...response.providers[0], id: 'failed', displayName: 'Failed', ok: false, code: 'TIMEOUT' })
+  const h = makeHarness({ response })
+  try {
+    const tree = h.renderTree(await openLiteDock(h))
+    assert.equal(byClass(tree, 'ocg-server-group').length, 1)
+    assert.equal(byClass(tree, 'ocg-provider').length, 3)
+    assert.match(collectText(tree), /Paid.*Key spend.*Failed/)
+    assert.doesNotMatch(collectText(tree), /no data|Available models/i)
+  } finally { h.cleanup() }
+})
+
 test('Inference-only LiteLLM shows no fabricated usage and leaves GPUs in a separate card', async () => {
   const h = makeHarness({ response: liteSnapshot({ meters: [], stats: [] }) })
   try {
@@ -1184,6 +1198,39 @@ test('A local exporter listed first cannot hide a pooled subscription in setting
   } finally { h.cleanup() }
 })
 
+test('Dated pool collapses five of six accounts and expands after reset, including a direct account', async () => {
+  const response = liteSnapshot()
+  response.providers = Array.from({ length: 6 }, (_, i) => ({
+    id: `account-${i}`, displayName: `Go ${i}`, kind: 'opencode-go', ok: true,
+    providerIds: i === 5 ? undefined : ['gateway'], periodEndsAt: '2031-01-26T12:00:00Z', renewalStatus: 'cancelled',
+    meters: ['rolling', 'weekly', 'monthly'].map((key, j) => ({ id: key, labelKey: key,
+      percent: i && j === (i === 5 ? 2 : 1) ? 100 : 20, resetsAt: '2031-01-05T00:00:00Z' })),
+  }))
+  const h = makeHarness({ response, innerWidth: 390 })
+  try {
+    const dock = await openLiteDock(h)
+    let tree = h.renderTree(dock)
+    const compact = byClass(tree, 'ocg-provider-compact')
+    assert.equal(compact.length, 5)
+    assert.equal(byClass(tree, 'ocg-track').length, 3)
+    for (const card of compact) {
+      assert.match(collectText(card), /Remaining 0%.*2031.*Auto-renewal off.*2031/)
+      assert.doesNotMatch(collectText(card), /Remaining 80%|no data/)
+      assert.equal(byClass(card, 'ocg-meter').length, 0)
+    }
+    assert.match(collectText(compact[4]), /Monthly/)
+    response.providers[1].meters[1].percent = 1
+    Object.assign(response.providers[2], { stale: true, staleCode: 'TIMEOUT' })
+    byClass(tree, 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    tree = h.renderTree(dock)
+    assert.equal(byClass(tree, 'ocg-provider-compact').length, 3)
+    const stale = byClass(tree, 'ocg-provider').find(n => collectText(n).includes('Go 2'))
+    assert.match(collectText(stale), /Stale/)
+    assert.doesNotMatch(collectText(stale), /Limit reached/)
+  } finally { h.cleanup() }
+})
+
 test('Shared Go route presents every account, range by window, billing status and partial coverage', async () => {
   const response = liteSnapshot()
   response.providers = Array.from({ length: 6 }, (_, i) => ({
@@ -1205,7 +1252,8 @@ test('Shared Go route presents every account, range by window, billing status an
     assert.match(pill, /Go Pool ×6.*Remaining 5h 0–100% \(5\/6\) \/ wk 10–14% \(5\/6\)/)
     assert.doesNotMatch(pill, /Account|GPU/)
     assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
-    assert.equal(byClass(tree, 'ocg-track').length, 10)
+    assert.equal(byClass(tree, 'ocg-track').length, 8)
+    assert.equal(byClass(tree, 'ocg-provider-compact').length, 1)
     assert.equal(byClass(tree, 'ocg-provider-active').length, 6)
     const card = h.mount('settings.models.provider-card', { provider: { provider: 'alternate' }, configured: true })
     await h.settle(card)
@@ -1213,7 +1261,8 @@ test('Shared Go route presents every account, range by window, billing status an
       const text = collectText(root)
       assert.match(text, /Next payment: 01\/01\/2031/)
       assert.match(text, /Auto-renewal off.*Expected renewal.*Next period paid.*Period ends/)
-      assert.match(text, /lacks permission.*Next payment: no data/)
+      assert.match(text, /lacks permission/)
+      assert.doesNotMatch(text, /Next payment: no data/)
       assert.match(text, /resets in .*2031.*\d\d:\d\d/)
       const track = byClass(root, 'ocg-track')[1]
       assert.equal(track.props['aria-valuenow'], 10)
@@ -1512,6 +1561,8 @@ test('Failed and timed-out refresh requests clear the spinner, keep old data, an
     tree = h.renderTree(renderer)
     text = collectText(tree)
     assert.match(text, /Failed to load usage: The provider did not respond in time/)
+    assert.equal(byClass(tree, 'ocg-provider-compact').length, 0)
+    assert.doesNotMatch(text, /Limit reached/)
     assert.match(text, /OpenCode подписка Main/)
     assert.doesNotMatch(text, /Refreshing…/)
     assert.equal(byClass(tree, 'ocg-btn')[0].props.disabled, false)

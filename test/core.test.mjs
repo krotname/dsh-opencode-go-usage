@@ -307,6 +307,15 @@ test('LiteLLM report prefers fresh server readings and marks an all-stale server
   assert.match(staleServer, /showing last successful data/)
 })
 
+test('Near-limit readings do not become exhausted from rounding', () => {
+  for (const percent of [99.5, 99.99]) {
+    assert.equal(normalizeWindow({ percent }).percent, 99)
+    assert.equal(normalizeWindow({ percent }).status, 'ok')
+  }
+  assert.equal(normalizeWindow({ percent: 100 }).status, 'rate-limited')
+  assert.equal(normalizeWindow({ percent: 25, status: 'rate-limited' }).status, 'rate-limited')
+})
+
 test('Missing quota is not an unused window; NanoGPT renewal is independent of reset', async () => {
   assert.equal(normalizeWindow({ resetsAt: '2028-01-01T00:00:00Z' }), null)
   const provider = { id: 'nano', kind: 'nanogpt' }

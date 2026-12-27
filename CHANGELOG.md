@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.0 — 2026-12-27
+
+- Restore compact exhausted cards even with billing dates. Preserve resets and credits; expand on recovery or stale readings.
+- Prevent rounding a usable quota to exhausted. Omit empty billing and catalog placeholders.
+- Support opt-in balance monitoring independently of model routes. Document path-specific mappings and the regression audit.
+
 ## 2.12.0 — 2026-12-27
 
 - Show quota remaining and reset times by account, including pools behind LiteLLM. Keep API usage percentages compatible.
