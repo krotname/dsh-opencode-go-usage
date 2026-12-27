@@ -1358,6 +1358,28 @@ test('OpenAI API separates a 31-day month from 30 UTC days and rejects partial c
   assert.equal((await query(true)).code, 'INVALID_RESPONSE')
 })
 
+test('OpenAI monthly meter keeps a sub-cent remainder until the enforced limit is reached', async () => {
+  const nowMs = Date.parse('2026-12-12T12:00:00Z')
+  for (const [amounts, cents, expected, status] of [
+    [[9.996], 1000, 99, 'ok'],
+    [[10], 1000, 100, 'rate-limited'],
+    [[10.004], 1000, 100, 'rate-limited'],
+    [[0.1, 0.7], 80, 100, 'rate-limited'],
+  ]) {
+    const result = await queryOpenAIApi({ id: 'api', kind: 'openai-api' }, {
+      apiKey: 'fake', now: () => nowMs,
+      fetchImpl: async url => url.endsWith('/spend_limit')
+        ? jsonResponse({ object: 'organization.spend_limit', threshold_amount: cents, enforcement: { status: 'enforcing' } })
+        : jsonResponse({ data: [{ start_time: nowMs / 1000, results: amounts.map(value => ({ amount: { value, currency: 'usd' } })) }] }),
+    })
+    assert.equal(result.stats.find(s => s.id === 'monthlySpend').amount, cents / 100)
+    assert.equal(result.meters[0].percent, expected)
+    assert.equal(result.meters[0].status, status)
+    const report = formatUsageText({ providers: [result] }, { locale: 'en', nowMs })
+    assert.equal(report.includes('[RATE-LIMITED]'), status === 'rate-limited')
+  }
+})
+
 test('queryOpenAIApi surfaces 403 missing api.usage.read as NO_PERMISSION', async () => {
   const provider = { id: 'openai-api', displayName: 'OpenAI API', kind: 'openai-api', apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://api.openai.com/v1' }
   const denied = await queryOpenAIApi(provider, {
