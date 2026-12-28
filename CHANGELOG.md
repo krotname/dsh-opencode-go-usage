@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.0 — 2026-12-28
+
+- Add General and Advanced preferences in the popover and DSH Settings, with explicit save, defaults and stale-edit protection.
+- Render the inactive spend-limit note as secondary text and let users hide it. Keep actual warnings and errors separate.
+
 ## 2.14.2 — 2026-12-28
 
 - Grow quota bars left to right with consumption, keeping the remaining percentage in the label. Apply the same scale in the dock and model settings.

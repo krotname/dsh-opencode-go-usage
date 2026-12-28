@@ -80,8 +80,8 @@ function makeHarness({ response, clock, locale = 'en-US', localeAtSubscribe, nav
     setTimeout(fn, ms) { const t = setTimeout(fn, ms); timers.add(t); return t },
     clearTimeout(t) { timers.delete(t); clearTimeout(t) },
     setInterval(fn, ms) { const t = setInterval(fn, ms); intervals.add(t); return t },
-    ...clock,
     clearInterval(t) { intervals.delete(t); clearInterval(t) },
+    ...clock,
   }
   vm.createContext(sandbox)
   new vm.Script(CLIENT_CODE, { filename: 'dsh-opencode-go-usage/client.js' }).runInContext(sandbox)
@@ -1902,7 +1902,162 @@ test('A failed refresh drops credit from both pill and panel, not monthly spend'
   } finally { h.cleanup() }
 })
 
-test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead of false Limit reached', async () => {
+function panelFixture() {
+  const defaults = { collapseExhausted: true, showBalances: true, showBilling: true, showServers: true,
+    pollSeconds: 60, warnAt: 80, showInactiveLimit: true }
+  const choices = { pollSeconds: [60, 120, 300], warnAt: [70, 80, 90, 95] }
+  const profile = { ok: true, defaults, choices, values: { ...defaults }, writable: true }
+  const snap = makeSnapshot()
+  const go = snap.providers[0]
+  go.periodEndsAt = '2035-06-30T12:00:00Z'
+  go.renewalStatus = 'cancelled'
+  const api = snap.providers.find(p => p.kind === 'openai-api')
+  Object.assign(api, { ok: true, code: null, error: null, stats: [{ id: 'spendLimitInactive', flag: true }] })
+  const response = (url, init) => {
+    if (!url.endsWith('/preferences')) return { ...snap, panel: profile.values }
+    if (init.method === 'PUT') {
+      if (profile.fail) return { __error: true, status: profile.fail }
+      const { next, previous } = JSON.parse(init.body)
+      assert.deepEqual(previous, profile.values)
+      profile.values = next
+    }
+    return profile
+  }
+  return { profile, response }
+}
+
+test('General and advanced preferences are shared by the popover and Settings without saving drafts', async () => {
+  const { profile, response } = panelFixture()
+  const h = makeHarness({ response, locale: 'ru' })
+  try {
+    const dock = await openLiteDock(h)
+    const cards = () => h.renderTree(dock)
+    const settings = () => byClass(cards(), 'ocg-settings-toggle')[0].props.onClick()
+    assert.equal(h.registrations.get('settings.section').meta.label(), 'Лимиты провайдеров')
+    assert.match(collectText(cards()), /Лимит расходов не применяется/)
+    assert.equal(byClass(cards(), 'ocg-provider-compact').length, 1)
+    assert.ok(byClass(cards(), 'ocg-server-group').length)
+    assert.ok(byClass(cards(), 'ocg-balances').length)
+    assert.ok(byClass(cards(), 'ocg-fill-warn').length)
+    assert.match(collectText(cards()), /2035/)
+    settings(); await h.settle(dock)
+    assert.match(collectText(cards()), /Основные.*Дополнительные.*Сохранить/)
+    const change = (name, value) => findAll(cards(), el => el.props.name === name)[0].props.onChange({ target: { checked: value, value } })
+    change('showServers', false); await h.settle(dock)
+    settings(); await h.settle(dock)
+    assert.ok(byClass(cards(), 'ocg-server-group').length)
+    settings(); await h.settle(dock)
+    for (const key of Object.keys(profile.values)) {
+      change(key, key === 'pollSeconds' ? 300 : key === 'warnAt' ? 95 : false)
+      await h.settle(dock)
+    }
+    assert.equal(profile.values.showServers, true)
+    await byClass(cards(), 'ocg-save')[0].props.onClick(); await h.settle(dock)
+    assert.match(collectText(cards()), /Сохранено/)
+    settings(); await h.settle(dock)
+    for (const name of ['ocg-provider-compact', 'ocg-server-group', 'ocg-balances', 'ocg-fill-warn']) {
+      assert.equal(byClass(cards(), name).length, 0, name)
+    }
+    assert.doesNotMatch(collectText(cards()), /Лимит расходов не применяется|2035/)
+    const page = h.mount('settings.section', {})
+    await h.settle(page)
+    const tree = () => h.renderTree(page)
+    assert.equal(findAll(tree(), el => el.props.name === 'pollSeconds')[0].props.value, 300)
+    byClass(tree(), 'ocg-defaults')[0].props.onClick(); await h.settle(page)
+    await byClass(tree(), 'ocg-save')[0].props.onClick(); await h.settle(page); await h.settle(dock)
+    assert.deepEqual(profile.values, profile.defaults)
+    assert.ok(byClass(cards(), 'ocg-server-group').length)
+    assert.equal(byClass(cards(), 'ocg-provider-compact').length, 1)
+    assert.equal(h.fetchCalls.filter(c => !c.url.endsWith('/preferences')).length, 2)
+  } finally { h.cleanup() }
+})
+
+test('Intentionally hidden balances do not become missing data, including a zero balance', async () => {
+  const response = liteSnapshot({ kind: 'routerai', displayName: 'Wallet', meters: [], stats: [], server: null,
+    balances: [{ currency: 'RUB', amount: 0 }] })
+  response.panel = { showBalances: false }
+  const h = makeHarness({ response, locale: 'ru' })
+  try {
+    const dock = await openLiteDock(h)
+    const card = () => collectText(byClass(h.renderTree(dock), 'ocg-provider')[0])
+    assert.match(card(), /Данные скрыты в настройках/)
+    assert.doesNotMatch(card(), /Нет данных|0,00/)
+    response.providers[0].balances = []
+    byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    assert.match(card(), /Нет данных/)
+  } finally { h.cleanup() }
+})
+
+test('Settings distinguish a hidden local server from an unconfigured provider', async () => {
+  const response = makeSnapshot()
+  response.providers = response.providers.filter(p => p.kind === 'local').slice(0, 1)
+  response.panel = { showServers: false }
+  const h = makeHarness({ response, locale: 'ru', innerWidth: 320 })
+  try {
+    const dock = await openLiteDock(h)
+    const tree = h.renderTree(dock)
+    assert.match(collectText(tree), /Серверы скрыты в настройках/)
+    assert.doesNotMatch(collectText(tree), /Источник статистики не настроен/)
+    assert.equal(byClass(tree, 'ocg-settings-toggle').length, 1)
+  } finally { h.cleanup() }
+})
+
+test('A late usage response cannot roll back a saved panel or leave the previous poll running', async () => {
+  const { response } = panelFixture()
+  let release
+  const intervals = new Map()
+  const h = makeHarness({
+    clock: { setInterval(fn, ms) { intervals.set(fn, ms); return fn }, clearInterval(fn) { intervals.delete(fn) } },
+    response: (url, init) => {
+      const result = response(url, init)
+      if (init.method === 'POST') return new Promise(resolve => { release = () => resolve(result) })
+      return result
+    },
+  })
+  try {
+    const dock = await openLiteDock(h)
+    assert.ok([...intervals.values()].includes(60000))
+    const page = h.mount('settings.section', {})
+    await h.settle(page)
+    for (const [name, value] of [['pollSeconds', '300'], ['showServers', false]]) {
+      const field = findAll(h.renderTree(page), el => el.props.name === name)[0]
+      field.props.onChange({ target: { value, checked: value } })
+      await h.settle(page)
+    }
+    await byClass(h.renderTree(page), 'ocg-save')[0].props.onClick()
+    release()
+    await h.settle(dock)
+    assert.equal(byClass(h.renderTree(dock), 'ocg-server-group').length, 0)
+    assert.deepEqual([...intervals.values()].sort((a,b) => a - b), [30000, 300000])
+  } finally { h.cleanup() }
+  assert.equal(intervals.size, 0)
+})
+
+test('Conflicting and failed preference writes retain drafts; read-only profiles cannot save', async () => {
+  const { profile, response } = panelFixture()
+  const h = makeHarness({ response })
+  try {
+    const page = h.mount('settings.section', {})
+    const tree = () => h.renderTree(page)
+    const toggle = () => findAll(tree(), el => el.props.name === 'showServers')[0]
+    await h.settle(page)
+    toggle().props.onChange({ target: { checked: false } }); await h.settle(page)
+    for (const status of [500, 409]) {
+      profile.fail = status
+      await byClass(tree(), 'ocg-save')[0].props.onClick(); await h.settle(page)
+      assert.equal(toggle().props.checked, false)
+      assert.equal(profile.values.showServers, true)
+      assert.match(collectText(tree()), status === 409 ? /changed elsewhere/ : /Could not save/)
+    }
+    profile.writable = false
+    byClass(tree(), 'ocg-retry')[0].props.onClick(); await h.settle(page)
+    assert.equal(toggle().props.disabled, true)
+    assert.equal(byClass(tree(), 'ocg-save').length, 0)
+  } finally { h.cleanup() }
+})
+
+test('Unenforced OpenAI spend limit at 100% stays expanded with a neutral note instead of false Limit reached', async () => {
   const snap = makeSnapshot()
   const api = snap.providers.find((p) => p.id === 'openai-api')
   api.ok = true
@@ -1940,6 +2095,8 @@ test('Unenforced OpenAI spend limit at 100% stays expanded with warning instead 
     const cardText = collectText(apiCard)
     assert.doesNotMatch(cardText, /High usage|Limit reached|Over limit/ )
     assert.match(cardText, /Spend limit is not enforced/)
+    const note = byClass(apiCard, 'ocg-stat').find(el => collectText(el).includes('Spend limit is not enforced'))
+    assert.equal(note.props.className, 'ocg-stat')
     assert.equal(byClass(apiCard, 'ocg-meter').length, 0)
     assert.equal(byClass(apiCard, 'ocg-fill-err').length, 0)
   } finally {

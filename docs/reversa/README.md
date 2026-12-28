@@ -17,6 +17,7 @@ The baseline is `942fec8` (compact exhausted cards). `1336a0e` kept real proxy b
 
 | Finding | Cause and regression check |
 | --- | --- |
+| Display preferences | `Panel preferences validate`, `General and advanced preferences`, `A late usage response` and the HTTP E2E cover profile isolation, draft handling and consistency. Inactive caps use the ordinary secondary text style. |
 | Dated accounts stayed expanded | `client.js` bypassed the exhaustion check. `Dated pool` now requires five compact cards, one full card, independent reset and stale recovery. |
 | Stale status looked current | A failed snapshot retained previous flags. `Failed and timed-out refresh` checks the compact state and badge, not just the spinner. |
 | Weekly block lost or displayed past reset | Missing percentages dropped explicit blocks and the cache outlived reset. `Explicit weekly`, `NanoGPT weekly depletion`, `Weekly then monthly reset` and `Weekly reset automatically` verify both layers. |

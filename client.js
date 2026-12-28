@@ -118,6 +118,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "m",
         "shortCredits": "cr.",
         "quotaLeft": "Remaining",
+        "settings": "Settings",
+        "basicSettings": "General",
+        "advancedSettings": "Advanced",
+        "collapseExhausted": "Collapse exhausted accounts",
+        "showBalances": "Show balances on cards",
+        "showBilling": "Show subscription dates",
+        "showServers": "Show local servers and GPUs",
+        "serversHidden": "Servers are hidden in Settings.",
+        "detailsHidden": "Details hidden in Settings.",
+        "showInactiveLimit": "Show note for inactive spending limits",
+        "pollSeconds": "Check usage every",
+        "minuteUnit": "min",
+        "warnAt": "Warn when usage reaches",
+        "save": "Save",
+        "defaults": "Reset to defaults",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "settingsReadonly": "This profile is read-only.",
+        "saveFailed": "Could not save changes. Try again.",
+        "settingsConflict": "Settings changed elsewhere. Refresh to discard this draft and load current values.",
+        "backToLimits": "Back to limits",
         "pool": "Pool",
         "nextPayment": "Next payment",
         "cancelled": "Auto-renewal off · active until",
@@ -220,6 +241,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "м",
         "shortCredits": "кр.",
         "quotaLeft": "Осталось",
+        "settings": "Настройки",
+        "basicSettings": "Основные",
+        "advancedSettings": "Дополнительные",
+        "collapseExhausted": "Сворачивать карточки при исчерпании лимита",
+        "showBalances": "Показывать балансы в карточках",
+        "showBilling": "Показывать сроки подписок",
+        "showServers": "Показывать локальные серверы и GPU",
+        "serversHidden": "Серверы скрыты в настройках.",
+        "detailsHidden": "Данные скрыты в настройках.",
+        "showInactiveLimit": "Показывать заметку о неактивном лимите расходов",
+        "pollSeconds": "Интервал обновления",
+        "minuteUnit": "мин",
+        "warnAt": "Предупреждать при расходе от",
+        "save": "Сохранить",
+        "defaults": "По умолчанию",
+        "saving": "Сохранение…",
+        "saved": "Сохранено",
+        "settingsReadonly": "Профиль доступен только для чтения.",
+        "saveFailed": "Не удалось сохранить. Попробуйте ещё раз.",
+        "settingsConflict": "Настройки изменились в другом окне. «Обновить» заменит черновик актуальными значениями.",
+        "backToLimits": "К лимитам",
         "pool": "Пул",
         "nextPayment": "Следующая оплата",
         "cancelled": "Автопродление отключено · действует до",
@@ -322,6 +364,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "Cr",
         "quotaLeft": "Verbleibend",
+        "settings": "Einstellungen",
+        "basicSettings": "Allgemein",
+        "advancedSettings": "Erweitert",
+        "collapseExhausted": "Konten bei erreichtem Limit einklappen",
+        "showBalances": "Guthaben auf Karten anzeigen",
+        "showBilling": "Abodaten anzeigen",
+        "showServers": "Lokale Server und GPUs anzeigen",
+        "serversHidden": "Server sind in den Einstellungen ausgeblendet.",
+        "detailsHidden": "Daten sind in den Einstellungen ausgeblendet.",
+        "showInactiveLimit": "Hinweis zu inaktiven Ausgabenlimits anzeigen",
+        "pollSeconds": "Aktualisieren alle",
+        "minuteUnit": "Min.",
+        "warnAt": "Warnen ab",
+        "save": "Speichern",
+        "defaults": "Standardwerte",
+        "saving": "Speichern…",
+        "saved": "Gespeichert",
+        "settingsReadonly": "Profil ist schreibgeschützt.",
+        "saveFailed": "Speichern fehlgeschlagen. Erneut versuchen.",
+        "settingsConflict": "Einstellungen geändert. Aktualisieren verwirft den Entwurf und lädt die aktuellen Werte.",
+        "backToLimits": "Zurück zu den Limits",
         "pool": "Pool",
         "nextPayment": "Nächste Zahlung",
         "cancelled": "Verlängerung aus · gültig bis",
@@ -424,6 +487,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "cr",
         "quotaLeft": "Restante",
+        "settings": "Ajustes",
+        "basicSettings": "General",
+        "advancedSettings": "Avanzado",
+        "collapseExhausted": "Contraer cuentas con límite agotado",
+        "showBalances": "Mostrar saldos en tarjetas",
+        "showBilling": "Mostrar fechas de suscripción",
+        "showServers": "Mostrar servidores locales y GPU",
+        "serversHidden": "Los servidores están ocultos en los ajustes.",
+        "detailsHidden": "Datos ocultos en los ajustes.",
+        "showInactiveLimit": "Mostrar aviso de límite de gasto inactivo",
+        "pollSeconds": "Actualizar cada",
+        "minuteUnit": "min",
+        "warnAt": "Avisar a partir de",
+        "save": "Guardar",
+        "defaults": "Restablecer valores",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "settingsReadonly": "Perfil de solo lectura.",
+        "saveFailed": "Error al guardar. Vuelve a intentarlo.",
+        "settingsConflict": "Ajustes modificados. Actualizar descarta el borrador y carga los valores actuales.",
+        "backToLimits": "Volver a los límites",
         "pool": "Grupo",
         "nextPayment": "Próximo pago",
         "cancelled": "Renovación desactivada · activo hasta",
@@ -526,6 +610,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "cr",
         "quotaLeft": "Reste",
+        "settings": "Réglages",
+        "basicSettings": "Général",
+        "advancedSettings": "Avancé",
+        "collapseExhausted": "Réduire les comptes au quota épuisé",
+        "showBalances": "Afficher les soldes sur les fiches",
+        "showBilling": "Afficher les dates des abonnements",
+        "showServers": "Afficher les serveurs locaux et GPU",
+        "serversHidden": "Les serveurs sont masqués dans les réglages.",
+        "detailsHidden": "Données masquées dans les réglages.",
+        "showInactiveLimit": "Signaler les plafonds de dépenses inactifs",
+        "pollSeconds": "Actualiser toutes les",
+        "minuteUnit": "min",
+        "warnAt": "Avertir à partir de",
+        "save": "Enregistrer",
+        "defaults": "Par défaut",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré",
+        "settingsReadonly": "Profil en lecture seule.",
+        "saveFailed": "Échec de l’enregistrement. Réessayez.",
+        "settingsConflict": "Réglages modifiés. Actualiser remplace le brouillon par les valeurs actuelles.",
+        "backToLimits": "Retour aux limites",
         "pool": "Groupe",
         "nextPayment": "Prochain paiement",
         "cancelled": "Renouvellement désactivé · actif jusqu’au",
@@ -628,6 +733,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "cr",
         "quotaLeft": "Restante",
+        "settings": "Configurações",
+        "basicSettings": "Geral",
+        "advancedSettings": "Avançado",
+        "collapseExhausted": "Recolher contas com limite esgotado",
+        "showBalances": "Mostrar saldos nos cartões",
+        "showBilling": "Mostrar datas de assinatura",
+        "showServers": "Mostrar servidores locais e GPUs",
+        "serversHidden": "Os servidores estão ocultos nas configurações.",
+        "detailsHidden": "Dados ocultos nas configurações.",
+        "showInactiveLimit": "Mostrar nota de limite de gastos inativo",
+        "pollSeconds": "Atualizar a cada",
+        "minuteUnit": "min",
+        "warnAt": "Avisar a partir de",
+        "save": "Salvar",
+        "defaults": "Restaurar padrões",
+        "saving": "Salvando…",
+        "saved": "Salvo",
+        "settingsReadonly": "Perfil somente leitura.",
+        "saveFailed": "Falha ao salvar. Tente novamente.",
+        "settingsConflict": "Configurações alteradas. Atualizar descarta o rascunho e carrega os valores atuais.",
+        "backToLimits": "Voltar aos limites",
         "pool": "Grupo",
         "nextPayment": "Próximo pagamento",
         "cancelled": "Renovação desativada · ativo até",
@@ -730,6 +856,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "cr",
         "quotaLeft": "Nokori",
+        "settings": "Settei",
+        "basicSettings": "Kihon",
+        "advancedSettings": "Shōsai",
+        "collapseExhausted": "Jōgen ni tasshita akaunto o tatamu",
+        "showBalances": "Kādo ni zandaka o hyōji",
+        "showBilling": "Keiyaku kigen o hyōji",
+        "showServers": "Rōkaru sābā to GPU o hyōji",
+        "serversHidden": "Settei de sābā ga hihyōji desu.",
+        "detailsHidden": "Settei de dēta ga hihyōji desu.",
+        "showInactiveLimit": "Mukō na shishutsu jōgen no chūki o hyōji",
+        "pollSeconds": "Kōshin kankaku",
+        "minuteUnit": "min",
+        "warnAt": "Keikoku no kijun",
+        "save": "Hozon",
+        "defaults": "Shoki settei",
+        "saving": "Hozon-chū…",
+        "saved": "Hozon shimashita",
+        "settingsReadonly": "Yomikomi senyō desu.",
+        "saveFailed": "Hozon dekimasen. Saishikō shite kudasai.",
+        "settingsConflict": "Settei ga kawarimashita. Kōshin de shitagaki o haki shimasu.",
+        "backToLimits": "Jōgen ni modoru",
         "pool": "Pūru",
         "nextPayment": "Tsugi no shiharai",
         "cancelled": "Jidō kōshin nashi · yūkō kigen",
@@ -832,6 +979,27 @@ window.__ModuleLoader__.load({
         "shortMinute": "min",
         "shortCredits": "jīfēn",
         "quotaLeft": "Shèngyú",
+        "settings": "Settings",
+        "basicSettings": "General",
+        "advancedSettings": "Advanced",
+        "collapseExhausted": "Collapse exhausted accounts",
+        "showBalances": "Show balances on cards",
+        "showBilling": "Show subscription dates",
+        "showServers": "Show local servers and GPUs",
+        "serversHidden": "Servers are hidden in Settings.",
+        "detailsHidden": "Details hidden in Settings.",
+        "showInactiveLimit": "Show note for inactive spending limits",
+        "pollSeconds": "Check usage every",
+        "minuteUnit": "min",
+        "warnAt": "Warn when usage reaches",
+        "save": "Save",
+        "defaults": "Reset to defaults",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "settingsReadonly": "This profile is read-only.",
+        "saveFailed": "Could not save changes. Try again.",
+        "settingsConflict": "Settings changed elsewhere. Refresh to discard this draft and load current values.",
+        "backToLimits": "Back to limits",
         "pool": "Zhànghù chí",
         "nextPayment": "Xià cì fùkuǎn",
         "cancelled": "Yǐ guānbì zìdòng xùfèi · yǒuxiào qī zhì",
@@ -857,7 +1025,7 @@ window.__ModuleLoader__.load({
       '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(492px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;padding:9px 12px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;}',
       '.ocg-popover:focus{outline:none;}',
       '.ocg-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));}',
-      '.ocg-head-actions{display:inline-flex;align-items:center;gap:6px;flex:none;}',
+      '.ocg-head-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;}',
       '.ocg-title{display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:600;color:var(--dsw-alias-label-primary);}',
       '.ocg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:26px;padding:3px 10px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));background:var(--dsw-alias-card-fill,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font:inherit;font-size:11px;cursor:pointer;transition:background 120ms ease,border-color 120ms ease;white-space:nowrap;}',
       '.ocg-btn-icon{padding:3px 7px;min-width:26px;}',
@@ -945,6 +1113,20 @@ window.__ModuleLoader__.load({
       '.ocg-gpu-grid{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10.5px;line-height:15px;color:var(--dsw-alias-label-secondary);}',
       '.ocg-gpu-item{display:inline-flex;gap:4px;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal;}',
       '.ocg-gpu-item b{font-weight:500;color:var(--dsw-alias-label-primary);}',
+      '.ocg-settings{max-width:660px;padding:16px;color:var(--dsw-alias-label-primary);}',
+      '.ocg-settings h2{font-size:16px;margin:0 0 14px;}',
+      '.ocg-options{display:grid;gap:12px;font-size:13px;line-height:1.45;color:var(--dsw-alias-label-primary);}',
+      '.ocg-options fieldset{min-width:0;margin:0;padding:4px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm,8px);}',
+      '.ocg-options legend{padding:0 4px;font-weight:600;}',
+      '.ocg-option,.ocg-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+      '.ocg-option{justify-content:space-between;padding:9px 0;cursor:pointer;}',
+      '.ocg-option+.ocg-option{border-top:1px solid var(--dsw-alias-border-l1);}',
+      '.ocg-option span{flex:1;min-width:80px;overflow-wrap:anywhere;}',
+      '.ocg-option select{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:6px;padding:4px 8px;}',
+      '.ocg-option input{width:17px;height:17px;margin:0;cursor:pointer;}',
+      '.ocg-actions .ocg-btn{font-size:12px;min-height:30px;}',
+      '.ocg-actions .ocg-save:not(:disabled),.ocg-btn[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary);font-weight:600;}',
+
       '@media (pointer:coarse){.ocg-pill{min-height:32px;padding:4px 10px;}.ocg-btn{min-height:32px;padding:5px 12px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}}',
     ].join('\n')
 
@@ -1181,7 +1363,7 @@ window.__ModuleLoader__.load({
       // A configured-but-not-enforced OpenAI spend limit is only an advisory
       // threshold: reaching it must not look like a blocking quota exhaustion.
       if (meter.percent >= 100 && !isInactiveOpenAiSpendLimit(meter, item)) return 'err'
-      if (meter.percent >= 80) return 'warn'
+      if (meter.percent >= (item?.panel?.warnAt ?? 80)) return 'warn'
       return 'ok'
     }
 
@@ -1502,7 +1684,7 @@ window.__ModuleLoader__.load({
         if (stats.monthlyRemaining) bits.push(`${t('remaining')}: ${fmtMoney(stats.monthlyRemaining.amount, stats.monthlyRemaining.currency, lang)}`)
         if (stats.monthlyOverage) bits.push(`${t('overLimit')}: ${fmtMoney(stats.monthlyOverage.amount, stats.monthlyOverage.currency, lang)}`)
         if (stats.creditUnavailable?.flag) bits.push(`${t('balance')} · Billing: ${t('loadFailed')}`)
-        if (stats.spendLimitInactive?.flag) bits.push(t('limitNotEnforced'))
+        if (stats.spendLimitInactive?.flag && item.panel?.showInactiveLimit !== false) bits.push(t('limitNotEnforced'))
         if (bits.length === 0) {
           if (stats.spend30d) bits.push(`${t('last30d')}: ${fmtMoney(stats.spend30d.amount, stats.spend30d.currency, lang)}`)
           else if (stats.monthlySpend) bits.push(`${t('monthlySpend')}: ${fmtMoney(stats.monthlySpend.amount, stats.monthlySpend.currency, lang)}`)
@@ -1611,8 +1793,8 @@ window.__ModuleLoader__.load({
       }
       if (stat.creditUnavailable?.flag) parts.push({ id: 'creditUnavailable', text: `${t('balance')} · Billing: ${t('loadFailed')}` })
       if (stat.creditAt) parts.push({ id: 'creditAt', text: formatTemplate(t('updatedAt'), { time: formatUsageDate(new Date(stat.creditAt.count * 1000).toISOString(), lang) }) })
-      if (stat.spendLimitInactive?.flag) {
-        parts.push({ id: 'spendLimitInactive', text: t('limitNotEnforced'), warn: true })
+      if (stat.spendLimitInactive?.flag && item.panel?.showInactiveLimit !== false) {
+        parts.push({ id: 'spendLimitInactive', text: t('limitNotEnforced') })
       }
       if (stat.pendingUsd) {
         parts.push({ id: 'pendingUsd', text: `${t('pending')}: ${fmtMoney(stat.pendingUsd.amount, stat.pendingUsd.currency, lang)}` })
@@ -1685,6 +1867,7 @@ window.__ModuleLoader__.load({
         lastFetchMs: 0,
         providers: [],
         configuredIds: [],
+        panel: {},
         error: null,
       }
       const listeners = new Set()
@@ -1697,6 +1880,7 @@ window.__ModuleLoader__.load({
       let disposed = false
       let visibilityBound = false
       let requestSeq = 0
+      let panelSeq = 0
 
       function emit() {
         for (const fn of listeners) {
@@ -1706,6 +1890,9 @@ window.__ModuleLoader__.load({
 
       function setState(patch) {
         state = Object.assign({}, state, patch)
+        if (patch.providers || patch.panel) {
+          state.providers = state.providers.map(item => ({ ...item, panel: state.panel }))
+        }
         if (patch.status === 'error') {
           state.providers = state.providers.map(item => item.kind === 'openai-api'
             ? displayAccount({ ...item, stale: true, staleCode: 'SNAPSHOT_ERROR' }) : item)
@@ -1730,6 +1917,7 @@ window.__ModuleLoader__.load({
         if (inFlight && !refresh) return inFlight
         if (refresh) cancelActiveRequest()
         const seq = ++requestSeq
+        const panelAtStart = panelSeq
         const startedAt = Date.now()
         setState({
           status: state.status === 'idle' ? 'loading' : state.status,
@@ -1778,6 +1966,7 @@ window.__ModuleLoader__.load({
               })
               return
             }
+            if (panelAtStart === panelSeq) acceptPanel(data.panel)
             setState({
               status: 'ready',
               refreshing: false,
@@ -1839,13 +2028,28 @@ window.__ModuleLoader__.load({
         }
       }
 
+      function pollDelay() {
+        return [60, 120, 300].includes(state.panel.pollSeconds) ? state.panel.pollSeconds * 1000 : POLL_MS
+      }
+
+      function acceptPanel(panel) {
+        if (disposed || !panel) return
+        const previous = pollDelay()
+        state = { ...state, panel }
+        if (pollTimer !== null && pollDelay() !== previous) {
+          clearInterval(pollTimer)
+          pollTimer = null
+          startPolling()
+        }
+      }
+
       function startPolling() {
         if (pollTimer === null && !disposed) {
           pollTimer = setInterval(() => {
             if (disposed || listeners.size === 0) return
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
             void load(false)
-          }, POLL_MS)
+          }, pollDelay())
         }
         if (!visibilityBound && typeof document !== 'undefined') {
           document.addEventListener('visibilitychange', onVisibility)
@@ -1869,6 +2073,12 @@ window.__ModuleLoader__.load({
         getSnapshot() {
           return state
         },
+        setPanel(panel) {
+          if (disposed) return
+          panelSeq++
+          acceptPanel(panel)
+          setState({ panel })
+        },
         refresh() {
           return load(true)
         },
@@ -1876,7 +2086,7 @@ window.__ModuleLoader__.load({
           listeners.add(listener)
           if (listeners.size === 1) {
             startPolling()
-            if (state.status === 'idle' || Date.now() >= resetAt || Date.now() - state.lastFetchMs >= POLL_MS) {
+            if (state.status === 'idle' || Date.now() >= resetAt || Date.now() - state.lastFetchMs >= pollDelay()) {
               void load(false)
             } else {
               scheduleReset()
@@ -2156,7 +2366,7 @@ window.__ModuleLoader__.load({
       return out
     }
 
-    function renderBody(item, lang, t, nowMs) {
+    function renderBody(item, lang, t, nowMs, hiddenDetails = false) {
       if (item.kind === 'local') {
         if (!item.ok) {
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
@@ -2229,7 +2439,7 @@ window.__ModuleLoader__.load({
       if (catalogOnly(item)) return h('div', { className: 'ocg-muted' }, t('unknownProvider'))
       const billing = billingLine(item, lang, t)
       if (billing) out.push(billing)
-      if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
+      if (out.length === 0) return h('div', { className: 'ocg-muted' }, t(hiddenDetails ? 'detailsHidden' : 'noData'))
       return out
     }
 
@@ -2285,6 +2495,96 @@ window.__ModuleLoader__.load({
             return unsubscribe
           }, [])
           return lang
+        }
+
+        // Both Settings and the popover edit the same host profile, never browser-local storage.
+        function usePanelEditor(active) {
+          const [doc, setDoc] = React.useState(null)
+          const [draft, setDraft] = React.useState(null)
+          const [status, setStatus] = React.useState('loading')
+          const [loadId, setLoadId] = React.useState(0)
+          const generation = React.useRef(0)
+          const url = `${API_PATH}/preferences`
+          const options = () => ({ credentials: 'same-origin', cache: 'no-store',
+            signal: typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(FETCH_TIMEOUT_MS) : undefined })
+          React.useEffect(() => {
+            if (!active) return undefined
+            const id = ++generation.current
+            setDoc(null)
+            setStatus('loading')
+            void (async () => {
+              try {
+                const res = await fetch(url, options())
+                const data = await res.json()
+                if (!res.ok || !data?.ok || !data.values || !data.defaults || !data.choices) throw new Error()
+                if (id !== generation.current) return
+                setDoc(data)
+                setDraft(data.values)
+                setStatus(data.writable ? 'ready' : 'settingsReadonly')
+              } catch {
+                if (id === generation.current) setStatus('loadFailed')
+              }
+            })()
+            return () => { generation.current++ }
+          }, [active, loadId])
+
+          const save = async () => {
+            const id = generation.current
+            setStatus('saving')
+            try {
+              const res = await fetch(url, { ...options(), method: 'PUT', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ previous: doc.values, next: draft }) })
+              if (res.status === 409) {
+                if (id === generation.current) setStatus('settingsConflict')
+                return
+              }
+              const data = await res.json()
+              if (!res.ok || !data?.ok || !data.values) throw new Error()
+              store.setPanel(data.values)
+              if (id !== generation.current) return
+              setDoc(data)
+              setDraft(data.values)
+              setStatus('saved')
+            } catch {
+              if (id === generation.current) setStatus('saveFailed')
+            }
+          }
+          return { doc, draft, status, save, reload: () => setLoadId(n => n + 1),
+            change: value => { setDraft(value); setStatus('ready') } }
+        }
+
+        function PanelOptions({ editor, t }) {
+          const { doc, draft, status, save, change, reload } = editor
+          const disabled = !doc?.writable || status === 'saving' || status === 'settingsConflict'
+          const dirty = doc && Object.keys(doc.values).some(key => draft[key] !== doc.values[key])
+          const field = key => {
+            const choices = doc.choices[key]
+            const onChange = ev => change({ ...draft, [key]: choices ? Number(ev.target.value) : ev.target.checked })
+            return h('label', { className: 'ocg-option', key }, h('span', null, t(key)),
+              choices ? h('select', { name: key, disabled, value: draft[key], onChange },
+                choices.map(value => h('option', { key: value, value },
+                  key === 'warnAt' ? `${value}%` : `${value / 60} ${t('minuteUnit')}`)))
+                : h('input', { name: key, type: 'checkbox', checked: draft[key], disabled, onChange }))
+          }
+          const group = (name, keys) => h('fieldset', null, h('legend', null, t(name)), keys.map(field))
+          const error = ['loadFailed', 'settingsConflict', 'saveFailed'].includes(status)
+          return h('div', { className: 'ocg-options' },
+            doc ? group('basicSettings', ['collapseExhausted', 'showBalances', 'showBilling', 'showServers']) : null,
+            doc ? group('advancedSettings', ['pollSeconds', 'warnAt', 'showInactiveLimit']) : null,
+            h('div', { className: 'ocg-actions' },
+              doc && doc.writable ? h('button', { type: 'button', className: 'ocg-btn ocg-save', onClick: save, disabled: disabled || !dirty }, t('save')) : null,
+              doc && doc.writable ? h('button', { type: 'button', className: 'ocg-btn ocg-defaults', onClick: () => change(doc.defaults), disabled }, t('defaults')) : null,
+              status === 'loadFailed' || status === 'settingsConflict' ? h('button', { type: 'button', className: 'ocg-btn ocg-retry', onClick: reload }, t('refresh')) : null,
+              h('span', { role: error ? 'alert' : 'status', className: error ? 'ocg-err-text' : 'ocg-muted' }, status === 'ready' ? '' : t(status)),
+            ),
+          )
+        }
+
+        function UsageSettings() {
+          const lang = useLang()
+          const t = key => (DICT[lang] || DICT.en)[key] || key
+          const editor = usePanelEditor(true)
+          return h('section', { className: 'ocg-settings' }, h('h2', null, t('title')), h(PanelOptions, { editor, t }))
         }
 
         // 1. Composer dock pill + portaled details popover with every provider.
@@ -2359,6 +2659,8 @@ window.__ModuleLoader__.load({
           }, [isRunning, activeProviderId])
 
           const [open, setOpen] = React.useState(false)
+          const [editing, setEditing] = React.useState(false)
+          const editor = usePanelEditor(open && editing)
           const [coords, setCoords] = React.useState(null)
           const triggerRef = React.useRef(null)
           const panelRef = React.useRef(null)
@@ -2560,14 +2862,18 @@ window.__ModuleLoader__.load({
           const meteredProviders = orderedProviders.filter((p) => p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
           const passiveProviders = orderedProviders.filter((p) => p.kind === 'local' || p.kind === 'unknown')
           const activeIsPassive = activeProviderId !== null && passiveProviders.some((p) => matchesProvider(p, activeProviderId))
+          const serversHidden = snap.panel.showServers === false && orderedProviders.some(p =>
+            p.kind === 'local' || (p.kind === 'litellm' && (p.server || p.serverError)))
 
           const renderProviderCard = (reading) => {
-            const item = snap.error && reading.ok && !reading.stale
+            let item = snap.error && reading.ok && !reading.stale
               ? { ...reading, stale: true, staleCode: 'SNAPSHOT_ERROR' } : reading
+            if (snap.panel.showBalances === false) item = { ...item, balances: [] }
+            if (snap.panel.showBilling === false) item = { ...item, nextPaymentAt: null, periodEndsAt: null }
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
-            const eligible = hasQuotaCard(item) && !item.stale
+            const eligible = snap.panel.collapseExhausted !== false && hasQuotaCard(item) && !item.stale
             const blocked = eligible
               ? resolveDisplayMeters(item, lang, t, nowMs).filter(meter => meterSeverity(meter, item) === 'err')
               : []
@@ -2596,7 +2902,10 @@ window.__ModuleLoader__.load({
                 billingLine(item, lang, t),
               )
             }
-            const body = renderBody(item, lang, t, nowMs)
+            const hiddenDetails = (snap.panel.showBalances === false && reading.balances?.length > 0)
+              || (snap.panel.showBilling === false && Boolean(reading.periodEndsAt || reading.nextPaymentAt))
+              || (snap.panel.showInactiveLimit === false && reading.stats?.some(s => s.id === 'spendLimitInactive' && s.flag))
+            const body = renderBody(item, lang, t, nowMs, hiddenDetails)
             const bodyNodes = Array.isArray(body) ? body : [body]
             return h(
               'div',
@@ -2620,6 +2929,7 @@ window.__ModuleLoader__.load({
           const serverErrors = []
           const seenServerErrorKeys = new Set()
           for (const item of orderedProviders) {
+            if (snap.panel.showServers === false && (item.kind === 'local' || item.kind === 'litellm')) continue
             if ((item.kind === 'local' || item.kind === 'litellm') && item.server) {
               const key = `${item.server.name || ''}|${item.server.host || ''}`
               let group = serverGroupByKey.get(key)
@@ -2721,7 +3031,7 @@ window.__ModuleLoader__.load({
                   h(
                     'span',
                     { className: 'ocg-head-actions' },
-                    h(
+                    !editing && h(
                       'button',
                       {
                         type: 'button',
@@ -2731,6 +3041,10 @@ window.__ModuleLoader__.load({
                       },
                       snap.refreshing ? t('refreshing') : t('refresh'),
                     ),
+                    h('button', {
+                      type: 'button', className: 'ocg-btn ocg-settings-toggle', 'aria-pressed': editing,
+                      onClick: () => setEditing(value => !value),
+                    }, editing ? t('backToLimits') : t('settings')),
                     h(
                       'button',
                       {
@@ -2747,29 +3061,32 @@ window.__ModuleLoader__.load({
                     ),
                   ),
                 ),
-                snap.error && snap.providers.length > 0
-                  ? h('div', { className: 'ocg-err-text', style: { marginBottom: '8px' } }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)
-                  : null,
-                snap.error && snap.providers.length === 0
-                  ? h('div', { className: 'ocg-err-text' }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)
-                  : meteredProviders.length === 0 && passiveNodes.length === 0
-                    ? h('div', { className: 'ocg-muted' }, snap.refreshing ? t('loading') : orderedProviders.length ? t('unknownProvider') : t('noProviders'))
-                    : h(
-                        'div',
-                        { className: 'ocg-list' },
-                        ...(activeIsPassive
-                          ? [...passiveNodes, ...meteredProviders.map(renderProviderCard)]
-                          : [...meteredProviders.map(renderProviderCard), ...passiveNodes]),
-                      ),
-                h(
-                  'div',
-                  { className: 'ocg-foot' },
+                editing ? h(PanelOptions, { editor, t }) : h(React.Fragment, null,
+                  snap.error && snap.providers.length > 0
+                    ? h('div', { className: 'ocg-err-text', style: { marginBottom: '8px' } }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)
+                    : null,
+                  snap.error && snap.providers.length === 0
+                    ? h('div', { className: 'ocg-err-text' }, `${t('loadFailed')}: ${snapshotErrorText(snap.error, t)}`)
+                    : meteredProviders.length === 0 && passiveNodes.length === 0
+                      ? h('div', { className: 'ocg-muted' }, snap.refreshing ? t('loading')
+                        : serversHidden ? t('serversHidden') : orderedProviders.length ? t('unknownProvider') : t('noProviders'))
+                      : h(
+                          'div',
+                          { className: 'ocg-list' },
+                          ...(activeIsPassive
+                            ? [...passiveNodes, ...meteredProviders.map(renderProviderCard)]
+                            : [...meteredProviders.map(renderProviderCard), ...passiveNodes]),
+                        ),
                   h(
-                    'span',
-                    null,
-                    snap.fetchedAt ? formatTemplate(t('updatedAt'), { time: formatClock(snap.fetchedAt, lang) }) : '',
+                    'div',
+                    { className: 'ocg-foot' },
+                    h(
+                      'span',
+                      null,
+                      snap.fetchedAt ? formatTemplate(t('updatedAt'), { time: formatClock(snap.fetchedAt, lang) }) : '',
+                    ),
+                    h('span', { className: 'ocg-code' }, '/provider-usage'),
                   ),
-                  h('span', { className: 'ocg-code' }, '/provider-usage'),
                 ),
               )
             : null
@@ -2790,6 +3107,7 @@ window.__ModuleLoader__.load({
                 title: snap.providers.length > 0 ? hoverSummary(snap.providers.filter(p => !catalogOnly(p)), lang, t) || t('title') : t('title'),
                 onClick: () => {
                   const next = !open
+                  setEditing(false)
                   setOpen(next)
                   if (next) void store.refresh()
                 },
@@ -2979,6 +3297,11 @@ window.__ModuleLoader__.load({
             Array.isArray(body) ? body : [body],
           )
         }
+
+        ctx.slots.inject('settings.section', () => ctx.slots.register(
+          { name: 'settings.section', id: 'opencode-go-usage', order: 75, label: () => DICT[pickLocaleId(ctx)].title },
+          UsageSettings,
+        ))
 
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register(
           { name: 'conversation.composer.dock', id: 'opencode-go-usage', order: 2 },

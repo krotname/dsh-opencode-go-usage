@@ -38,7 +38,7 @@ const SAMPLE_LOCAL_METRICS = [
   'node_uname_info{nodename="gpu-node-1"} 1',
 ].join('\n')
 
-function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir, fetchImpl, config = {}, describeImpl, configRows, locale = 'ru' } = {}) {
+function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir, fetchImpl, config = {}, describeImpl, configRows, entry, edit, locale = 'ru' } = {}) {
   const previousFetch = globalThis.fetch
   if (fetchImpl) globalThis.fetch = fetchImpl
 
@@ -98,12 +98,14 @@ function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir
     },
   }
   const configEditor = {
+    edit,
     configuration() {
       return configRows || []
     },
   }
 
   const ctx = {
+    fiber: { entry },
     get(name) {
       if (name === 'settings') return settingsService
       if (name === 'credentials') return credentials
@@ -140,6 +142,7 @@ function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir
   async function callRoute(routePath, {
     method = 'GET',
     url = routePath,
+    body = '',
     headers = { host: '127.0.0.1:52113' },
     peer = { principal: { kind: 'owner' } },
   } = {}) {
@@ -154,7 +157,7 @@ function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir
       get statusCode() { return status },
       set statusCode(value) { status = value },
     }
-    await route.handler({ method, url, headers }, res, peer)
+    await route.handler({ method, url, headers, async *[Symbol.asyncIterator]() { yield Buffer.from(body) } }, res, peer)
     let json = null
     try { json = rawBody ? JSON.parse(rawBody) : null } catch { json = null }
     return { status, headers: responseHeaders, body: rawBody, json, route }
@@ -593,6 +596,59 @@ test('Host plugin reads Antigravity credentials from cpaAuthDir and ignores null
   } finally {
     await fsp.rm(dir, { recursive: true, force: true })
   }
+})
+
+test('Panel preferences validate owner edits, preserve unrelated config and survive reactivation', async () => {
+  const path = '/api/provider-usage/preferences'
+  const entry = { id: 'usage' }
+  let config = { usageAccounts: [{ id: 'private-account' }], panel: { future: 'private-option' } }
+  let writes = 0, reject = false
+  const editor = { edit: async (ref, change) => {
+    assert.equal(ref, entry)
+    if (reject) throw new Error('private-diagnostics')
+    config = change(config)
+    writes++
+  } }
+  const mount = () => createHostHarness({ config, entry, edit: editor.edit })
+  let h = mount()
+  try {
+    const get = () => h.callRoute(path)
+    const first = await get()
+    assert.equal(first.json.writable, true)
+    assert.doesNotMatch(first.body, /private-/)
+    const previous = first.json.values
+    assert.deepEqual(previous, first.json.defaults)
+    const next = { ...previous, warnAt: 95, pollSeconds: 120, showInactiveLimit: false }
+    const headers = { host: 'localhost', origin: 'http://localhost', 'content-type': 'application/json' }
+    const save = (body = { previous, next }, opts = {}) => h.callRoute(path, { method: 'PUT', headers, body: JSON.stringify(body), ...opts })
+    assert.equal((await save(undefined, { peer: { principal: { kind: 'viewer' } } })).status, 403)
+    assert.equal((await save(undefined, { headers: { ...headers, origin: 'https://other.test' } })).status, 403)
+    assert.equal((await save(undefined, { headers: { host: 'localhost' } })).status, 403)
+    assert.equal((await save(undefined, { headers: { ...headers, origin: 'https://localhost' } })).status, 403)
+    assert.equal((await save(undefined, { headers: { ...headers, 'sec-fetch-site': 'same-site' } })).status, 403)
+    for (const bad of [{ warnAt: '80' }, { pollSeconds: -1 }, { showServers: 1 }, { providers: [] }]) {
+      assert.equal((await save({ previous, next: { ...next, ...bad } })).status, 400)
+    }
+    assert.equal((await save('x'.repeat(5000))).status, 400)
+    assert.equal(writes, 0)
+    assert.deepEqual((await save()).json.values, next)
+    assert.equal((await save()).status, 409)
+    assert.equal(writes, 1)
+    assert.equal(config.panel.future, 'private-option')
+    assert.equal(config.usageAccounts[0].id, 'private-account')
+    h.cleanup()
+    h = mount()
+    assert.deepEqual((await get()).json.values, next)
+    reject = true
+    const fail = await save({ previous: next, next: previous })
+    assert.equal(fail.status, 500)
+    assert.doesNotMatch(fail.body, /private-/)
+    assert.deepEqual((await get()).json.values, next)
+    h.cleanup()
+    h = createHostHarness()
+    assert.equal((await get()).json.writable, false)
+    assert.equal((await save()).status, 403)
+  } finally { h.cleanup() }
 })
 
 test('Fresh OpenAI credit survives stale costs, disappears on collector failure and recovers', async () => {

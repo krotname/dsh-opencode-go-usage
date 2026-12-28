@@ -65,6 +65,15 @@ The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Ja
 - **Local GPU health** — RAM, load average, VRAM, GPU utilization, temperature and power; grouped by server, active model only.
 - **Quiet reliability** — stale-while-error, per-provider timeouts, Host-only secrets, no telemetry, live RU/EN interface, keyboard access.
 
+## Panel settings
+
+Open **Provider usage → Settings** in the popover, or **Settings → Provider usage** in DSH.
+
+- **General** controls collapsing exhausted cards and showing balances, subscription dates and local server metrics in the popover. All four options start enabled. Hiding details is a display choice, not a privacy or monitoring switch.
+- **Advanced** controls regular polling (1, 2 or 5 minutes), the quota warning threshold (70%, 80%, 90% or 95% consumed) and the neutral note about inactive spending limits. Defaults: 1 minute, 80%, note visible. Scheduled quota resets still trigger their own check.
+
+**Save** applies changes to this DSH profile. **Reset to defaults** stages the defaults; save to confirm. Leaving discards unsaved edits. If another window saved first, refresh to load its values. Older hosts without an editable entry show a read-only form.
+
 ## Screenshots
 
 <p align="center">

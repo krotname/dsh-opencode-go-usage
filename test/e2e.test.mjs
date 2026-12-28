@@ -313,8 +313,11 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     'local-b': { displayName: 'Local B', baseURL: 'http://127.0.0.1:18101/v1' },
   }
   const refs = { PROXY_KEY: proxyKey, OC_KEY: 'sk-oc-e2e-secret', OA_KEY: 'sk-oa-e2e-secret', OPENAI_ADMIN_API_KEY: 'sk-admin-e2e-secret' }
+  let profile = { unrelated: 1 }
   const hostCtx = {
+    fiber: { entry: {} },
     get(name) {
+      if (name === 'configEditor') return { edit: async (_entry, change) => { profile = change(profile) } }
       if (name === 'settings') return { describe: () => [{ ns: 'llm-pi-ai', value: { providers } }, { ns: 'locale', value: { preference: 'en' } }] }
       if (name === 'credentials') return { resolve: async (ref) => (refs[ref] ? { value: refs[ref] } : undefined) }
       return undefined
@@ -430,6 +433,22 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     assert.match(ruText, /Сервер · e2e-gpu-node/)
     client.setLocale('ja-JP')
     await client.waitFor(pill, text => text.includes('Purobaidā-betsu no riyō jōkyō'))
+
+    client.setLocale('ru')
+    const settings = client.mount('settings.section', {})
+    await client.waitFor(settings, text => text.includes('Дополнительные'))
+    const servers = client.findAll(settings, el => el.props.name === 'showServers')[0]
+    servers.props.onChange({ target: { checked: false } })
+    await client.waitFor(settings, () => client.findAll(settings, el => el.props.name === 'showServers')[0].props.checked === false)
+    const save = client.findAll(settings, el => String(el.props.className).includes('ocg-save'))[0]
+    await save.props.onClick()
+    await client.waitFor(settings, text => text.includes('Сохранено'))
+    await client.waitFor(pill, text => !text.includes('e2e-gpu-node'))
+    const prefUrl = `${hostServer.url}/api/provider-usage/preferences`
+    const snapshot = await (await fetch(prefUrl)).json()
+    assert.equal(snapshot.values.showServers, false)
+    assert.equal(profile.panel.showServers, false)
+    assert.equal(profile.unrelated, 1)
   } finally {
     client.cleanup()
     for (const d of disposers.reverse()) d()
