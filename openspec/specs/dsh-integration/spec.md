@@ -37,6 +37,27 @@ The host SHALL register `/api/provider-usage` and `/api/opencode-go-usage` as au
 - **THEN** the route passes a refresh request and any `provider` filter to the usage service
 - **AND** a successful snapshot returns HTTP 200 even when individual providers report errors
 
+### Requirement: Edit panel preferences in the active DSH profile
+
+The client SHALL expose the same preferences from the usage popover and the `settings.section` contribution. The settings form SHALL load independently of usage and save only on an explicit action.
+
+#### Scenario: General settings
+- **WHEN** a user opens settings with no overrides
+- **THEN** exhausted cards collapse and the popover includes balances, subscription dates and local server metrics
+- **AND** the user can toggle each behavior independently without changing the collection of usage or model configuration
+
+#### Scenario: Advanced settings
+- **WHEN** a user edits polling, the warning threshold or the note for an inactive spending limit
+- **THEN** polling supports 1, 2 and 5 minutes (default 1) without disabling deadline checks, and the warning threshold supports 70, 80, 90 and 95 percent consumed (default 80)
+- **AND** the inactive-limit note is secondary text by default and can be hidden without hiding actual errors, active limits or overages
+
+#### Scenario: Safe profile persistence
+- **WHEN** an authenticated owner saves the current form over a same-origin JSON PUT to `/api/provider-usage/preferences`
+- **THEN** the host uses the DSH config editor, preserves unrelated fields, and accepts only the seven panel fields with valid values
+- **AND** a GET exposes only panel preferences, supported choices, defaults and write availability, never credentials or account mappings
+- **AND** a stale edit is refused and the draft is retained until the user explicitly reloads or leaves the form
+- **AND** without an editor the UI remains read-only; failed writes do not show success, and older usage responses cannot undo a successful save
+
 ### Requirement: Preserve tool and command compatibility
 
 The host SHALL support `provider_usage` and `opencode_go_usage` as equivalent tools and `/provider-usage` and `/opencode-usage` as equivalent commands.
@@ -111,7 +132,7 @@ The client SHALL distinguish an exhausted quota from an advisory spend limit or 
 
 #### Scenario: A spending threshold does not block use
 - **WHEN** an OpenAI API spend limit reaches 100% but is not enforced
-- **THEN** the panel keeps the card expanded and warns that the limit is not enforced
+- **THEN** the panel keeps the card expanded and uses a neutral optional note for the inactive limit
 - **AND** it does not show a quota bar, a high-use badge or headroom for that threshold
 
 #### Scenario: Dense desktop list

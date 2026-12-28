@@ -692,8 +692,83 @@ function reportingAccounts(config) {
   }
 }
 
+const PANEL_DEFAULTS = Object.freeze({
+  collapseExhausted: true, showBalances: true, showBilling: true, showServers: true,
+  pollSeconds: 60, warnAt: 80, showInactiveLimit: true,
+})
+const PANEL_CHOICES = { pollSeconds: [60, 120, 300], warnAt: [70, 80, 90, 95] }
+
+// Project only public display fields, never the rest of the profile row.
+function panelValues(input, strict = false) {
+  if (strict && (!input || typeof input !== 'object' || Array.isArray(input)
+    || Object.keys(input).length !== Object.keys(PANEL_DEFAULTS).length)) return null
+  const values = { ...PANEL_DEFAULTS }
+  for (const key of Object.keys(values)) {
+    const value = input?.[key]
+    if (PANEL_CHOICES[key] ? PANEL_CHOICES[key].includes(value) : typeof value === 'boolean') values[key] = value
+    else if (strict) return null
+  }
+  return values
+}
+
+async function readPanelEdit(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return null
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += Buffer.byteLength(chunk)
+    if (size > 4096) return null
+    chunks.push(Buffer.from(chunk))
+  }
+  const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  const previous = panelValues(input?.previous, true)
+  const next = panelValues(input?.next, true)
+  return previous && next ? { previous, next } : null
+}
+
+function panelSettings(ctx, rawConfig) {
+  let values = panelValues(rawConfig?.panel)
+  async function handle(req, res, peer) {
+    if (peer?.principal?.kind !== 'owner' || !sameOrigin(req)) return sendJson(res, 403, { ok: false })
+    const entry = ctx.fiber?.entry
+    const editor = ctx.get('configEditor')
+    const writable = entry != null && typeof editor?.edit === 'function'
+    const describe = () => sendJson(res, 200, { ok: true, values, defaults: PANEL_DEFAULTS, choices: PANEL_CHOICES, writable })
+    if (req.method === 'GET') return describe()
+    if (req.method !== 'PUT') {
+      res.setHeader('allow', 'GET, PUT')
+      return sendJson(res, 405, { ok: false })
+    }
+    const site = req.headers['sec-fetch-site']
+    const protocol = req.socket?.encrypted ? 'https:' : 'http:'
+    if (!writable || (site && site !== 'same-origin') || (!req.headers.origin && !site)
+      || (req.headers.origin && new URL(req.headers.origin).protocol !== protocol)) {
+      return sendJson(res, 403, { ok: false })
+    }
+    const edit = await readPanelEdit(req).catch(() => null)
+    if (!edit) return sendJson(res, 400, { ok: false })
+    let conflict = false
+    try {
+      await editor.edit(entry, current => {
+        const existing = panelValues(current.panel)
+        if (Object.keys(existing).some(key => existing[key] !== edit.previous[key])) {
+          conflict = true
+          throw new Error('Panel settings changed')
+        }
+        return { ...current, panel: { ...readRecord(current.panel), ...edit.next } }
+      })
+      values = edit.next
+      return describe()
+    } catch {
+      return sendJson(res, conflict ? 409 : 500, { ok: false })
+    }
+  }
+  return { handle, read: () => values }
+}
+
 export function apply(ctx, rawConfig = {}) {
   const accounts = reportingAccounts(rawConfig)
+  const panel = panelSettings(ctx, rawConfig)
   const config = {
     usageUrl: typeof rawConfig?.usageUrl === 'string' ? rawConfig.usageUrl : DEFAULT_USAGE_URL,
     opencodeGoStatusUrl: typeof rawConfig?.opencodeGoStatusUrl === 'string' ? rawConfig.opencodeGoStatusUrl : undefined,
@@ -771,7 +846,7 @@ export function apply(ctx, rawConfig = {}) {
         const providerId = url.searchParams.get('provider')?.trim() || undefined
         const refresh = method === 'POST' || url.searchParams.get('refresh') === '1' || url.searchParams.get('refresh') === 'true'
         const snapshot = await service.getSnapshot({ providerId, refresh })
-        return sendJson(res, 200, { ok: true, ...snapshot })
+        return sendJson(res, 200, { ok: true, ...snapshot, panel: panel.read() })
       } catch (error) {
         const rawErr = error instanceof Error ? error.message : String(error)
         return sendJson(res, 500, {
@@ -787,6 +862,9 @@ export function apply(ctx, rawConfig = {}) {
         path: routePath,
         auth: 'required',
         handler: handle,
+      }))
+      disposers.push(webCtx.webServer.register({
+        kind: 'exact', path: '/api/provider-usage/preferences', auth: 'required', handler: panel.handle,
       }))
       return () => {
         for (const dispose of disposers) {
