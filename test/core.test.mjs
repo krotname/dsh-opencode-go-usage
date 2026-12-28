@@ -316,6 +316,82 @@ test('Near-limit readings do not become exhausted from rounding', () => {
   assert.equal(normalizeWindow({ percent: 25, status: 'rate-limited' }).status, 'rate-limited')
 })
 
+test('Explicit weekly blocks survive missing percentages, not missing data', () => {
+  const resetsAt = '2030-01-07T00:00:00.000Z'
+  assert.deepEqual(normalizeWindow({ status: 'rate-limited', resetsAt }), { status: 'rate-limited', percent: 100, resetsAt })
+  assert.equal(normalizeWindow({ status: 'ok', percent: null, resetsAt }), null)
+  assert.equal(normalizeWindow({ status: 'unknown', resetsAt }), null)
+})
+
+test('NanoGPT weekly depletion requires a real allowance and explicit zero remaining', async () => {
+  const resetAt = Date.UTC(2030, 0, 7)
+  for (const [remaining, limit, percentUsed, expected] of [
+    [0, 100, undefined, 100], ['0', 100, 0.99, 100], [null, 100, 0.99, 99],
+    ['', 100, undefined, undefined], [0, 0, undefined, undefined], [1, 100, 0.99, 99],
+  ]) {
+    const result = await queryNanoGpt({ id: 'nano', kind: 'nanogpt' }, { apiKey: 'fake',
+      fetchImpl: async url => jsonResponse(url.includes('/subscription/') ? {
+        limits: { weeklyInputTokens: limit }, weeklyInputTokens: { remaining, percentUsed, resetAt },
+      } : {}),
+    })
+    assert.equal(result.meters[0]?.percent, expected)
+    if (expected === 100) assert.equal(result.meters[0].status, 'rate-limited')
+  }
+})
+
+test('A failed refresh preserves the reset deadline of the last good weekly reading', async () => {
+  let clock = Date.UTC(2030, 0, 7), calls = 0
+  const week = clock + 5000
+  const service = createUsageService({
+    discover: () => [{ id: 'opencode-go', displayName: 'OpenCode Go', kind: 'opencode-go', apiKeyEnv: 'OPENCODE_GO_API_KEY', usageUrl: DEFAULT_USAGE_URL }],
+    resolveCredential: async () => 'sk-test-key',
+    config: { cacheTtlMs: 60_000, minRefreshGapMs: 1_500 },
+    now: () => clock,
+    fetchImpl: async () => {
+      if (++calls === 2) return jsonResponse({}, 503)
+      return jsonResponse({ usage: { weekly: { percent: calls === 1 ? 100 : 0, resetsAt: new Date(week).toISOString() } } })
+    },
+  })
+  await service.getSnapshot()
+  clock += 2000
+  assert.equal((await service.getSnapshot({ refresh: true })).providers[0].stale, true)
+  clock = week
+  const recovered = (await service.getSnapshot()).providers[0]
+  assert.equal(calls, 3)
+  assert.equal(recovered.meters[0].percent, 0)
+  assert.ok(!recovered.stale)
+})
+
+test('Weekly then monthly reset bypasses a warm cache once per boundary', async () => {
+  let clock = Date.UTC(2030, 0, 7), calls = 0
+  const week = clock + 500, month = clock + 1000
+  const service = createUsageService({
+    discover: () => [{ id: 'opencode-go', displayName: 'OpenCode Go', kind: 'opencode-go', apiKeyEnv: 'OPENCODE_GO_API_KEY', usageUrl: DEFAULT_USAGE_URL }],
+    resolveCredential: async () => 'sk-test-key',
+    config: { cacheTtlMs: 60_000, minRefreshGapMs: 1_500 },
+    now: () => clock,
+    fetchImpl: async () => {
+      calls++
+      return jsonResponse({ usage: {
+        weekly: { percent: clock < week ? 100 : 0, resetsAt: new Date(week).toISOString() },
+        monthly: { percent: 100, resetsAt: new Date(month).toISOString() },
+      } })
+    },
+  })
+  const read = async refresh => (await service.getSnapshot({ refresh })).providers[0]
+  assert.equal((await read()).meters[0].percent, 100)
+  clock = week - 1
+  assert.equal((await read()).cached, true)
+  clock = week
+  await Promise.all([read(), read()])
+  assert.equal(calls, 2)
+  assert.equal((await read()).meters[0].percent, 0)
+  clock = month
+  assert.equal((await read(true)).cached, false)
+  assert.equal((await read()).cached, true)
+  assert.equal(calls, 3)
+})
+
 test('Missing quota is not an unused window; NanoGPT renewal is independent of reset', async () => {
   assert.equal(normalizeWindow({ resetsAt: '2028-01-01T00:00:00Z' }), null)
   const provider = { id: 'nano', kind: 'nanogpt' }
