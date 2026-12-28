@@ -75,7 +75,8 @@ The client SHALL distinguish the active provider in the composer from the full l
 #### Scenario: Remaining quota, reset and billing have independent meanings
 
 - **WHEN** a direct or proxied subscription reports usage
-- **THEN** the client labels remaining quota, including zero, and fills the accessible bar by the remaining percentage while coloring it by consumption
+- **THEN** the dock and settings label remaining quota, including zero, while the bar fills left to right by consumption and exposes that same percentage to assistive technology
+- **AND** 62% consumed shows a 62%-wide fill and 38% remaining; an unused quota is empty, not missing
 - **AND** it shows the reset date and time separately from a confirmed `nextPaymentAt` (calendar dates never shift with the viewer’s time zone)
 - **AND** `periodEndsAt` describes expiry with renewal disabled, expected renewal, a prepaid next period or simply the period end according to `renewalStatus`, never an inferred payment
 - **AND** missing dates are omitted, never inferred from a reset or charge
@@ -116,6 +117,7 @@ The client SHALL distinguish an exhausted quota from an advisory spend limit or 
 #### Scenario: Dense desktop list
 - **WHEN** space is available next to a quota, the reset label shares that row
 - **THEN** spacing stays compact without reducing font sizes and overflow remains scrollable on small screens
+- **AND** balances can share the header row and multiple GPUs can share a row when space permits without changing the ordering of provider cards
 
 #### Scenario: Old usage is available after failure
 - **WHEN** a provider returns a stale reading after a failed refresh

@@ -61,7 +61,7 @@ The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Ja
 ## What you get
 
 - **All providers in one popover** — OpenCode Go, NanoGPT, Codex, RouterAI, OpenRouter, Antigravity / Cloud Code, OpenAI API, LiteLLM and local LLMs.
-- **Limits without surprises** — 5-hour, weekly and monthly windows, resets, plan labels, balances and spend limits. Exhausted providers collapse but keep remaining credits visible.
+- **Limits without surprises** — 5-hour, weekly and monthly windows, resets, plan labels, balances and spend limits. Bars grow from left to right as usage increases. The text shows what is left (62% used means 38% remaining). Exhausted providers collapse but keep remaining credits visible.
 - **Local GPU health** — RAM, load average, VRAM, GPU utilization, temperature and power; grouped by server, active model only.
 - **Quiet reliability** — stale-while-error, per-provider timeouts, Host-only secrets, no telemetry, live RU/EN interface, keyboard access.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.2 — 2026-12-28
+
+- Grow quota bars left to right with consumption, keeping the remaining percentage in the label. Apply the same scale in the dock and model settings.
+- Use available desktop width for balances, resets and GPU details to reduce scrolling. Keep small panels scrollable without shrinking fonts.
+
 ## 2.14.1 — 2026-12-28
 
 - Collapse weekly blocks like monthly ones, including explicit Go blocks and confirmed zero remaining NanoGPT weekly tokens without percentages.

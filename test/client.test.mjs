@@ -978,6 +978,10 @@ test('OpenAI API shows confirmed credit independently of an inactive budget in b
     await h.settle(renderer)
     assert.match(collectText(card()), /Баланс.*0,56.*Расход за месяц: 326,83/)
     assert.doesNotMatch(collectText(card()), /73,17|Высокий расход|18%/)
+    openai.balances[0].amount = -2.75
+    byClass(h.renderTree(renderer), 'ocg-btn')[0].props.onClick()
+    await h.settle(renderer)
+    assert.match(collectText(card()), /Баланс.*[-−]2,75.*Расход за месяц: 326,83/)
   } finally { h.cleanup() }
 })
 
@@ -1327,6 +1331,42 @@ test('Dated pool collapses five of six accounts and expands after reset, includi
   } finally { h.cleanup() }
 })
 
+test('Usage bars grow left to right while labels retain remaining quota in the dock and settings', async () => {
+  const response = makeSnapshot()
+  const account = response.providers[0]
+  account.id = 'gateway'
+  response.providers = [account]
+  response.configuredIds = [account.id]
+  const used = [0, 31, 62]
+  account.meters.forEach((meter, i) => { meter.percent = used[i] })
+  const h = makeHarness({ response, locale: 'ru', innerWidth: 1536, innerHeight: 1680 })
+  try {
+    const dock = await openLiteDock(h)
+    const settings = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true })
+    await h.settle(settings)
+    for (const renderer of [dock, settings]) {
+      const rows = byClass(h.renderTree(renderer), 'ocg-meter')
+      assert.equal(rows.length, 3)
+      for (const [i, row] of rows.entries()) {
+        const track = byClass(row, 'ocg-track')[0]
+        assert.equal(track.props['aria-valuenow'], used[i])
+        assert.equal(byClass(row, 'ocg-fill')[0].props.style.width, `${used[i]}%`)
+        assert.ok(collectText(row).includes(`Осталось ${100 - used[i]}%`))
+      }
+    }
+    const panel = byClass(h.renderTree(dock), 'ocg-popover')[0]
+    assert.ok(Number.parseFloat(panel.props.style.width) >= 480)
+    account.meters[1].percent = 100
+    byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    await h.settle(settings)
+    assert.equal(byClass(h.renderTree(dock), 'ocg-provider-compact').length, 1)
+    const full = byClass(h.renderTree(settings), 'ocg-track')[1]
+    assert.equal(full.props['aria-valuenow'], 100)
+    assert.equal(byClass(full, 'ocg-fill-err')[0].props.style.width, '100%')
+  } finally { h.cleanup() }
+})
+
 test('Shared Go route presents every account, range by window, billing status and partial coverage', async () => {
   const response = liteSnapshot()
   response.providers = Array.from({ length: 6 }, (_, i) => ({
@@ -1361,9 +1401,10 @@ test('Shared Go route presents every account, range by window, billing status an
       assert.doesNotMatch(text, /Next payment: no data/)
       assert.match(text, /resets in .*2031.*\d\d:\d\d/)
       const track = byClass(root, 'ocg-track')[1]
-      assert.equal(track.props['aria-valuenow'], 10)
-      assert.match(track.props['aria-label'], /Weekly: Remaining 10%/)
-      assert.equal(byClass(track, 'ocg-fill-warn')[0].props.style.width, '10%')
+      assert.equal(track.props['aria-valuenow'], 90)
+      assert.equal(track.props['aria-label'], 'Weekly')
+      assert.equal(track.props['aria-valuetext'], '90% · Remaining 10%')
+      assert.equal(byClass(track, 'ocg-fill-warn')[0].props.style.width, '90%')
     }
   } finally { h.cleanup() }
 })
@@ -2114,8 +2155,10 @@ test('Popover keeps provider spacing compact, lets resets wrap and scrolls on ov
   try {
     const css = h.document.head.children.find(el => el.tag === 'style').textContent
     assert.match(css, /\.ocg-popover\{[^}]*overflow-y:auto;/)
-    assert.match(css, /\.ocg-list\{[^}]*gap:4px;/)
-    assert.match(css, /\.ocg-provider\{[^}]*gap:3px;padding:5px 10px;/)
+    assert.match(css, /\.ocg-list\{[^}]*gap:[1-3]px;/)
+    assert.match(css, /\.ocg-provider\{[^}]*gap:[1-3]px;padding:[1-4]px /)
+    assert.match(css, /\.ocg-track\{[^}]*direction:ltr;/)
+    assert.match(css, /\.ocg-popover \.ocg-gpus\{[^}]*grid-template-columns:repeat\(auto-fit,/)
     assert.match(css, /\.ocg-popover \.ocg-meter\{[^}]*flex-flow:row wrap;/)
     assert.match(css, /\.ocg-popover \.ocg-meter>\.ocg-track\{[^}]*order:1;flex:0 0 100%;/)
     assert.match(css, /\.ocg-popover \.ocg-gpu\{[^}]*padding:3px 8px;gap:2px;/)
