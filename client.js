@@ -2543,11 +2543,14 @@ window.__ModuleLoader__.load({
               }
               const data = await res.json()
               if (!res.ok || !data?.ok || !data.values) throw new Error()
-              // One settings page can outlive another or close while its write settles.
-              if (id !== generation.current) return
-              if (sequence < lastSaved) { setStatus('settingsConflict'); return }
+              // The panel survives the editor. Only a newer committed save supersedes this one.
+              if (sequence < lastSaved) {
+                if (id === generation.current) setStatus('settingsConflict')
+                return
+              }
               lastSaved = sequence
               store.setPanel(data.values)
+              if (id !== generation.current) return
               setDoc(data)
               setDraft(data.values)
               setStatus('saved')
