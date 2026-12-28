@@ -100,7 +100,10 @@ The client SHALL distinguish the active provider in the composer from the full l
 - **WHEN** a direct or proxied subscription reports usage
 - **THEN** the dock and settings label remaining quota, including zero, while the bar fills left to right by consumption and exposes that same percentage to assistive technology
 - **AND** 62% consumed shows a 62%-wide fill and 38% remaining; an unused quota is empty, not missing
-- **AND** it shows the reset date and time separately from a confirmed `nextPaymentAt` (calendar dates never shift with the viewer’s time zone)
+- **AND** it shows the reset date separately from a confirmed `nextPaymentAt` (calendar dates never shift with the viewer’s time zone)
+- **AND** the countdown rounds the original interval once: whole days from 24 hours, otherwise whole hours, using a less-than-one-hour label for a positive sub-hour interval
+- **AND** a reset or subscription timestamp less than 36 hours away includes local time; at 36 hours or more only the exact local date is shown
+- **AND** the display rules apply to compact and expanded cards, model settings, and reports without changing reset scheduling or last-update clocks
 - **AND** `periodEndsAt` describes expiry with renewal disabled, expected renewal, a prepaid next period or simply the period end according to `renewalStatus`, never an inferred payment
 - **AND** missing dates are omitted, never inferred from a reset or charge
 
