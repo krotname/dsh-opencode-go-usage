@@ -2003,6 +2003,29 @@ test('Settings distinguish a hidden local server from an unconfigured provider',
   } finally { h.cleanup() }
 })
 
+test('A committed save still updates the panel if the only editor closes before the response', async () => {
+  const { response } = panelFixture()
+  let release
+  const h = makeHarness({ response: (url, init) => {
+    const result = response(url, init)
+    if (init.method !== 'PUT') return result
+    return new Promise(resolve => { release = () => resolve(result) })
+  } })
+  try {
+    const dock = await openLiteDock(h)
+    const page = h.mount('settings.section', {})
+    await h.settle(page)
+    findAll(h.renderTree(page), el => el.props.name === 'showServers')[0].props.onChange({ target: { checked: false } })
+    await h.settle(page)
+    const pending = byClass(h.renderTree(page), 'ocg-save')[0].props.onClick()
+    page.unmount()
+    release()
+    await pending
+    await h.settle(dock)
+    assert.equal(byClass(h.renderTree(dock), 'ocg-server-group').length, 0)
+  } finally { h.cleanup() }
+})
+
 test('A delayed save from a closed or concurrent editor cannot undo a newer save', async () => {
   for (const closeFirst of [true, false]) {
     const { profile, response } = panelFixture()
