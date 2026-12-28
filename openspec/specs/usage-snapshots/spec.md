@@ -177,6 +177,7 @@ The service SHALL share concurrent reads for the same provider configuration and
 - **WHEN** a request reaches a known reset of a blocked window after a pre-reset reading
 - **THEN** that account is eligible for a fresh read despite the cache TTL and minimum gap
 - **AND** a post-reset response still reporting the same past deadline does not trigger repeated requests
+- **AND** a failed refresh before reset retains the future deadline from the last good reading
 
 #### Scenario: Weekly exhaustion without a usage percentage
 - **WHEN** Go explicitly blocks a window or NanoGPT reports zero weekly tokens remaining with a positive allowance or evidence of use and no declared limit

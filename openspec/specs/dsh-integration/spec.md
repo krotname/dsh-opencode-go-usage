@@ -94,6 +94,7 @@ The composer SHALL collapse each fresh exhausted subscription independently, inc
 - **THEN** even the selected account collapses and shows the weekly restriction and known reset without healthy bars
 - **AND** at the reset the visible client requests a new reading, or does so upon returning from a hidden tab
 - **AND** a confirmed recovery expands the card unless another window still blocks it; an exhausted month stays compact on its own
+- **AND** a stale reading expands without cancelling the future check; Gemini model windows schedule checks only when contributing to a visible summary
 
 #### Scenario: The next reading changes availability
 - **WHEN** an exhausted account recovers or its last reading becomes stale

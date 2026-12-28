@@ -1202,11 +1202,15 @@ window.__ModuleLoader__.load({
       return 'ocg-fill ocg-fill-ok'
     }
 
+    function isGeminiGroup(meter) {
+      return meter && meter.labelKey !== 'geminiModel' && typeof meter.group === 'string' && /gemini/i.test(meter.group)
+    }
+
     function resolveDisplayMeters(item, lang, t, nowMs) {
       const meters = Array.isArray(item?.meters) ? item.meters : []
       const barMeters = meters.filter((m) => m && m.labelKey !== 'geminiModel')
       const geminiMeters = meters.filter((m) => m && m.labelKey === 'geminiModel')
-      const geminiGroupMeters = barMeters.filter((m) => typeof m.group === 'string' && /gemini/i.test(m.group))
+      const geminiGroupMeters = barMeters.filter(isGeminiGroup)
       const geminiSummary = geminiGroupMeters.length === 0 ? buildGeminiSummaryMeter(geminiMeters, lang, t, nowMs) : null
       let displayMeters = geminiSummary ? [...barMeters, geminiSummary] : barMeters
       if (geminiGroupMeters.length > 0 && geminiMeters.length > 0) {
@@ -1217,16 +1221,18 @@ window.__ModuleLoader__.load({
       return displayMeters
     }
 
-    function canCollapse(item) {
-      return item?.ok && !item.stale && !['local', 'unknown', 'litellm'].includes(item.kind)
+    function hasQuotaCard(item) {
+      return item?.ok && !['local', 'unknown', 'litellm'].includes(item.kind)
     }
 
     function nextQuotaReset(providers, startedAt) {
       let next = Infinity
       for (const item of providers) {
-        if (!canCollapse(item) || !Array.isArray(item.meters)) continue
+        // Stale cards expand but their known future resets still warrant a read.
+        if (!hasQuotaCard(item) || !Array.isArray(item.meters)) continue
+        const hasGroup = item.meters.some(isGeminiGroup)
         for (const meter of item.meters) {
-          if (!meter || meter.labelKey === 'geminiModel' || meterSeverity(meter, item) !== 'err') continue
+          if (!meter || (hasGroup && meter.labelKey === 'geminiModel') || meterSeverity(meter, item) !== 'err') continue
           const at = Date.parse(meter.resetsAt)
           if (at > startedAt && at < next) next = at
         }
@@ -2556,7 +2562,7 @@ window.__ModuleLoader__.load({
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
-            const eligible = canCollapse(item)
+            const eligible = hasQuotaCard(item) && !item.stale
             const blocked = eligible
               ? resolveDisplayMeters(item, lang, t, nowMs).filter(meter => meterSeverity(meter, item) === 'err')
               : []

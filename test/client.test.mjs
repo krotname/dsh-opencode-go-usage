@@ -1259,6 +1259,41 @@ test('A hidden weekly reset waits for visibility and never assumes recovery or l
   } finally { h.cleanup() }
 })
 
+test('Reset timing follows a stale week or visible Gemini summary, not hidden buckets', async () => {
+  for (const mode of ['summary', 'stale', 'hidden']) {
+    let now = Date.UTC(2030, 0, 1)
+    const timers = new Map()
+    const resetsAt = new Date(now + 500).toISOString()
+    const meter = { id: 'quota', labelKey: mode === 'stale' ? 'weekly' : 'geminiModel', percent: 100, resetsAt }
+    const item = { id: 'gateway', ok: true, displayName: 'Plan', kind: 'antigravity', meters: [meter] }
+    if (mode === 'hidden') item.meters.push({ id: 'group', labelKey: 'weekly', group: 'Gemini', percent: 10 })
+    const response = { ...liteSnapshot(), providers: [item] }
+    const h = makeHarness({ response, clock: {
+      Date: class extends Date { static now() { return now } },
+      setTimeout(fn, ms) { timers.set(fn, now + ms); return fn }, clearTimeout(fn) { timers.delete(fn) },
+    } })
+    try {
+      const dock = await openLiteDock(h)
+      const compact = () => byClass(h.renderTree(dock), 'ocg-provider-compact').length
+      assert.equal(compact(), mode === 'hidden' ? 0 : 1)
+      if (mode === 'stale') {
+        item.stale = true
+        byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+        await h.settle(dock)
+        assert.equal(compact(), 0)
+      }
+      const before = h.fetchCalls.length
+      item.stale = false
+      meter.percent = 0
+      now += 500
+      for (const [fn, due] of [...timers]) if (due <= now) { timers.delete(fn); fn() }
+      await h.settle(dock)
+      assert.equal(h.fetchCalls.length - before, mode === 'hidden' ? 0 : 1, mode)
+      assert.equal(compact(), 0)
+    } finally { h.cleanup() }
+  }
+})
+
 test('Dated pool collapses five of six accounts and expands after reset, including a direct account', async () => {
   const response = liteSnapshot()
   response.providers = Array.from({ length: 6 }, (_, i) => ({

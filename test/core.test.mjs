@@ -339,6 +339,29 @@ test('NanoGPT weekly depletion requires a real allowance and explicit zero remai
   }
 })
 
+test('A failed refresh preserves the reset deadline of the last good weekly reading', async () => {
+  let clock = Date.UTC(2030, 0, 7), calls = 0
+  const week = clock + 5000
+  const service = createUsageService({
+    discover: () => [{ id: 'opencode-go', displayName: 'OpenCode Go', kind: 'opencode-go', apiKeyEnv: 'OPENCODE_GO_API_KEY', usageUrl: DEFAULT_USAGE_URL }],
+    resolveCredential: async () => 'sk-test-key',
+    config: { cacheTtlMs: 60_000, minRefreshGapMs: 1_500 },
+    now: () => clock,
+    fetchImpl: async () => {
+      if (++calls === 2) return jsonResponse({}, 503)
+      return jsonResponse({ usage: { weekly: { percent: calls === 1 ? 100 : 0, resetsAt: new Date(week).toISOString() } } })
+    },
+  })
+  await service.getSnapshot()
+  clock += 2000
+  assert.equal((await service.getSnapshot({ refresh: true })).providers[0].stale, true)
+  clock = week
+  const recovered = (await service.getSnapshot()).providers[0]
+  assert.equal(calls, 3)
+  assert.equal(recovered.meters[0].percent, 0)
+  assert.ok(!recovered.stale)
+})
+
 test('Weekly then monthly reset bypasses a warm cache once per boundary', async () => {
   let clock = Date.UTC(2030, 0, 7), calls = 0
   const week = clock + 500, month = clock + 1000
