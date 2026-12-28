@@ -1938,9 +1938,9 @@ test('Pinyin and romaji cover reset clocks, quotas, local models and failures wi
     { id: 'offline', ok: false, code: 'TIMEOUT', error: 'Timed out' },
   ]
   for (const [locale, terms] of [
-    ['zh-Hant-TW', ["Yú'é: $3.00", 'Gemini móxíng', '2 h 15 min hòu chóngzhì', 'Lìjí chóngzhì',
+    ['zh-Hant-TW', ["Yú'é: $3.00", 'Gemini móxíng', '2 h hòu chóngzhì', 'Lìjí chóngzhì',
       'Měi yuè zhīchū: $1.00', 'Běndì fúwùqì', 'Yǐ jiāzài de móxíng: model-1', 'jíshí xiǎngyìng']],
-    ['ja', ['Zandaka: $3.00', 'Gemini moderu', 'Ato 2 h 15 min de risetto', 'Mamonaku risetto',
+    ['ja', ['Zandaka: $3.00', 'Gemini moderu', 'Ato 2 h de risetto', 'Mamonaku risetto',
       'Gekkan riyōgaku: $1.00', 'Rōkaru sābā', 'Yomikomi-zumi no moderu: model-1', 'ōtō ga arimasen']],
   ]) {
     const text = formatUsageText({ providers }, { locale, nowMs, timeZone: 'UTC' })
@@ -1952,11 +1952,29 @@ test('Pinyin and romaji cover reset clocks, quotas, local models and failures wi
   assert.match(formatUsageText({ configuredIds: ['test'] }, { locale: 'zh' }), /Wèi zhǎodào/)
 })
 
+test('Countdown uses a single unit and the exact 36-hour boundary in reports', () => {
+  const nowMs = Date.UTC(2030, 11, 30, 12)
+  const hour = 3_600_000
+  const after = ms => new Date(nowMs + ms).toISOString()
+  for (const [ms, expected] of [
+    [1, '<1h'], [hour - 1, '<1h'], [hour, '1h'], [2.5 * hour - 1, '2h'], [2.5 * hour, '3h'],
+    [23 * hour, '23h'], [24 * hour - 1, '24h'], [24 * hour, '1d'], [36 * hour - 1, '1d'],
+    [36 * hour, '2d'], [(23 * 24 + 22) * hour, '24d'],
+  ]) assert.equal(formatCountdown(after(ms), nowMs, 'en'), expected)
+  const report = ms => formatUsageText({ providers: [{ id: 'go', kind: 'opencode-go', ok: true,
+    periodEndsAt: after(ms), renewalStatus: 'cancelled', meters: [{ labelKey: 'weekly', percent: 80, resetsAt: after(ms) }],
+  }] }, { locale: 'ru', timeZone: 'Europe/Moscow', nowMs })
+  assert.match(report(36 * hour - 1), /02:59/)
+  assert.doesNotMatch(report(36 * hour), /\d{2}:\d{2}/)
+  assert.match(report(36 * hour), /01\.01\.2031/)
+  assert.match(report(2.5 * hour), /3ч.*17:30/)
+})
+
 test('formatCountdown and formatUsageText format all provider families cleanly', () => {
   const nowMs = Date.parse('2026-12-22T20:00:00.000Z')
-  assert.equal(formatCountdown('2026-12-22T22:15:00.000Z', nowMs, 'ru'), '2ч 15м')
-  assert.equal(formatCountdown('2026-12-22T22:15:00.000Z', nowMs, 'en'), '2h 15m')
-  assert.equal(formatCountdown('2026-12-24T23:00:00.000Z', nowMs, 'ru'), '2д 3ч')
+  assert.equal(formatCountdown('2026-12-22T22:15:00.000Z', nowMs, 'ru'), '2ч')
+  assert.equal(formatCountdown('2026-12-22T22:15:00.000Z', nowMs, 'en'), '2h')
+  assert.equal(formatCountdown('2026-12-24T23:00:00.000Z', nowMs, 'ru'), '2д')
 
   const snapshot = {
     configuredIds: ['opencode-go', 'nanogpt', 'routerai', 'antigravity-cpa', 'openai-codex', 'openai-api', 'local-llm-ssh'],

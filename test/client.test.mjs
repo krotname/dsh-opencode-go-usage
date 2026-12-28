@@ -1331,6 +1331,67 @@ test('Dated pool collapses five of six accounts and expands after reset, includi
   } finally { h.cleanup() }
 })
 
+test('The 36-hour clock appears on a tick without fetching or releasing a blocked quota', async () => {
+  let now = Date.UTC(2032, 5, 1)
+  const intervals = new Map()
+  const response = liteSnapshot({ kind: 'opencode-go', stats: [], server: null, meters: [
+    { labelKey: 'weekly', percent: 100, resetsAt: new Date(now + 36 * 3_600_000).toISOString() },
+  ] })
+  const h = makeHarness({ response, clock: {
+    Date: class extends Date { static now() { return now } },
+    setInterval(fn, ms) { intervals.set(ms, fn); return ms }, clearInterval(ms) { intervals.delete(ms) },
+  } })
+  try {
+    const dock = await openLiteDock(h)
+    const compact = () => collectText(byClass(h.renderTree(dock), 'ocg-provider-compact'))
+    const count = h.fetchCalls.length
+    assert.match(compact(), /resets in 2d/)
+    assert.doesNotMatch(compact(), /\d\d:\d\d/)
+    now += 30_000
+    intervals.get(30_000)()
+    await h.settle(dock)
+    assert.match(compact(), /resets in 1d .*\d\d:\d\d/)
+    assert.equal(h.fetchCalls.length, count)
+  } finally { h.cleanup() }
+})
+
+test('Only nearby resets and subscription timestamps show a clock in cards and settings', async () => {
+  const now = Date.UTC(2030, 11, 30, 12)
+  const hour = 3_600_000
+  const after = ms => new Date(now + ms).toISOString()
+  const response = liteSnapshot({ kind: 'opencode-go', server: null, stats: [],
+    nextPaymentAt: '2031-01-01', periodEndsAt: after(36 * hour), renewalStatus: 'cancelled',
+    meters: [2.6 * hour, 36 * hour - 1, (23 * 24 + 22) * hour].map((ms, i) => ({
+      labelKey: ['rolling', 'weekly', 'monthly'][i], percent: 20, resetsAt: after(ms),
+    })),
+  })
+  const h = makeHarness({ response, locale: 'ru', clock: { Date: class extends Date { static now() { return now } } } })
+  try {
+    const dock = await openLiteDock(h)
+    const settings = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true })
+    await h.settle(settings)
+    const dateOnly = new Intl.DateTimeFormat('ru-RU', { year: 'numeric', month: '2-digit', day: '2-digit' })
+    for (const view of [dock, settings]) {
+      const labels = byClass(h.renderTree(view), 'ocg-meter-reset').map(collectText)
+      assert.match(labels[0], /сброс через 3ч · .*\d\d:\d\d/)
+      assert.match(labels[1], /сброс через 1дн · .*\d\d:\d\d/)
+      assert.equal(labels[2], `сброс через 24дн · ${dateOnly.format(new Date(response.providers[0].meters[2].resetsAt))}`)
+      assert.match(labels[3], /01\.01\.2031/)
+      assert.doesNotMatch(labels[3], /\d\d:\d\d/)
+    }
+    const item = response.providers[0]
+    item.meters[2].percent = 100
+    item.meters[2].resetsAt = after(36 * hour)
+    item.periodEndsAt = after(36 * hour - 1)
+    byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    const card = byClass(h.renderTree(dock), 'ocg-provider-compact')[0]
+    assert.match(collectText(card), /сброс через 2дн · /)
+    assert.doesNotMatch(collectText(byClass(card, 'ocg-compact-line')), /\d\d:\d\d/)
+    assert.match(collectText(byClass(card, 'ocg-meter-reset')), /\d\d:\d\d/)
+  } finally { h.cleanup() }
+})
+
 test('Usage bars grow left to right while labels retain remaining quota in the dock and settings', async () => {
   const response = makeSnapshot()
   const account = response.providers[0]
@@ -1380,7 +1441,7 @@ test('Shared Go route presents every account, range by window, billing status an
     periodEndsAt: i > 0 && i < 5 ? '2031-01-04T12:00:00Z' : undefined,
     renewalStatus: ['unknown', 'cancelled', 'scheduled', 'prepaid', 'unknown'][i],
   }))
-  const h = makeHarness({ response })
+  const h = makeHarness({ response, clock: { Date: class extends Date { static now() { return Date.UTC(2030, 11, 25) } } } })
   try {
     const dock = await openLiteDock(h)
     const tree = h.renderTree(dock)
@@ -1399,7 +1460,10 @@ test('Shared Go route presents every account, range by window, billing status an
       assert.match(text, /Auto-renewal off.*Expected renewal.*Next period paid.*Period ends/)
       assert.match(text, /lacks permission/)
       assert.doesNotMatch(text, /Next payment: no data/)
-      assert.match(text, /resets in .*2031.*\d\d:\d\d/)
+      const localDay = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })
+        .format(new Date(response.providers[0].meters[0].resetsAt))
+      assert.ok(text.includes(`resets in 11d · ${localDay}`))
+      assert.ok(!text.includes(`${localDay}, `))
       const track = byClass(root, 'ocg-track')[1]
       assert.equal(track.props['aria-valuenow'], 90)
       assert.equal(track.props['aria-label'], 'Weekly')

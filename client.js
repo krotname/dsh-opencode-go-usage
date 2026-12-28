@@ -1172,6 +1172,9 @@ window.__ModuleLoader__.load({
       return tags.map(languageOf).find(Boolean) || 'en'
     }
 
+    const HOUR_MS = 3_600_000
+    const CLOCK_WINDOW_MS = 36 * HOUR_MS
+
     function formatCountdown(resetsAtIso, nowMs, lang) {
       if (!resetsAtIso) return null
       const target = Date.parse(resetsAtIso)
@@ -1179,13 +1182,8 @@ window.__ModuleLoader__.load({
       const diff = target - nowMs
       const units = DICT[lang]
       if (diff <= 0) return null
-      const minsTotal = Math.ceil(diff / 60_000)
-      const days = Math.floor(minsTotal / (60 * 24))
-      const hours = Math.floor((minsTotal % (60 * 24)) / 60)
-      const mins = minsTotal % 60
-      if (days > 0) return `${days}${units.shortDay}` + (hours ? ` ${hours}${units.shortHour}` : '')
-      if (hours > 0) return `${hours}${units.shortHour}` + (mins ? ` ${mins}${units.shortMinute}` : '')
-      return `${mins}${units.shortMinute}`
+      if (diff >= 24 * HOUR_MS) return `${Math.round(diff / (24 * HOUR_MS))}${units.shortDay}`
+      return `${diff < HOUR_MS ? '<1' : Math.round(diff / HOUR_MS)}${units.shortHour}`
     }
 
     function formatClock(iso, lang) {
@@ -1203,7 +1201,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function formatUsageDate(iso, lang) {
+    function formatUsageDate(iso, lang, nowMs = Date.now()) {
       if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(iso)) return ''
       const date = new Date(iso)
       if (!Number.isFinite(date.getTime())) return ''
@@ -1212,20 +1210,21 @@ window.__ModuleLoader__.load({
       if (dayOnly && !date.toISOString().startsWith(iso)) return ''
       return new Intl.DateTimeFormat(numberLocale(lang), {
         year: 'numeric', month: '2-digit', day: '2-digit',
-        ...(dayOnly ? { timeZone: 'UTC' } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+        ...(dayOnly ? { timeZone: 'UTC' } : date.getTime() - nowMs < CLOCK_WINDOW_MS
+          ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
       }).format(date)
     }
 
     function resetText(meter, lang, t, nowMs) {
-      const clock = formatUsageDate(meter.resetsAt, lang)
+      const clock = formatUsageDate(meter.resetsAt, lang, nowMs)
       if (!clock) return ''
       const countdown = formatCountdown(meter.resetsAt, nowMs, lang)
       return `${countdown ? formatTemplate(t('resetsIn'), { countdown }) : t('resetsNow')} · ${clock}`
     }
 
-    function billingLine(item, lang, t) {
-      const payment = formatUsageDate(item.nextPaymentAt, lang)
-      const end = formatUsageDate(item.periodEndsAt, lang)
+    function billingLine(item, lang, t, nowMs) {
+      const payment = formatUsageDate(item.nextPaymentAt, lang, nowMs)
+      const end = formatUsageDate(item.periodEndsAt, lang, nowMs)
       const status = ['cancelled', 'scheduled', 'prepaid'].includes(item.renewalStatus) ? item.renewalStatus : 'periodEnd'
       const lines = []
       if (payment) lines.push(`${t('nextPayment')}: ${payment}`)
@@ -2309,7 +2308,7 @@ window.__ModuleLoader__.load({
         const raw = Number(m.percent)
         const percent = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0
         const reset = typeof m.resetsAt === 'string' && m.resetsAt !== '' ? m.resetsAt : null
-        const clock = reset ? formatUsageDate(reset, lang) : ''
+        const clock = reset ? formatUsageDate(reset, lang, nowMs) : ''
         return `${m.label || m.id}: ${quotaText(m.percent, t)}${clock ? ` · ${t('until')} ${clock}` : ''}`
       })
     }
@@ -2336,7 +2335,7 @@ window.__ModuleLoader__.load({
           maxPercent = percent
           worst = m
         }
-        const clock = reset ? formatUsageDate(reset, lang) : ''
+        const clock = reset ? formatUsageDate(reset, lang, nowMs) : ''
         details.push(`${m.label || m.id}: ${quotaText(m.percent, t)}${clock ? ` · ${t('until')} ${clock}` : ''}`)
       }
       const worstReset = worst && typeof worst.resetsAt === 'string' && worst.resetsAt !== '' ? worst.resetsAt : null
@@ -2437,7 +2436,7 @@ window.__ModuleLoader__.load({
         )
       }
       if (catalogOnly(item)) return h('div', { className: 'ocg-muted' }, t('unknownProvider'))
-      const billing = billingLine(item, lang, t)
+      const billing = billingLine(item, lang, t, nowMs)
       if (billing) out.push(billing)
       if (out.length === 0) return h('div', { className: 'ocg-muted' }, t(hiddenDetails ? 'detailsHidden' : 'noData'))
       return out
@@ -2908,7 +2907,7 @@ window.__ModuleLoader__.load({
                 ),
                 compactText ? h('div', { className: 'ocg-compact-line' }, compactText) : null,
                 renderBalances(item, lang, t, { compact: true }),
-                billingLine(item, lang, t),
+                billingLine(item, lang, t, nowMs),
               )
             }
             const hiddenDetails = (snap.panel.showBalances === false && reading.balances?.length > 0)

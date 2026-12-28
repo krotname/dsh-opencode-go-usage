@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.1 — 2026-12-29
+
+- Show one rounded countdown unit across quota cards and reports. Keep the exact local date, adding clock time only for events less than 36 hours away. Quota checks still use the original timestamp.
+
 ## 2.15.0 — 2026-12-28
 
 - Add General and Advanced preferences in the popover and DSH Settings, with explicit save, defaults and stale-edit protection.
