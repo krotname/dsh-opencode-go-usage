@@ -89,6 +89,12 @@ The composer SHALL collapse each fresh exhausted subscription independently, inc
 - **THEN** five cards show only their header, exhausted windows and resets, known dates and any balances, with no progress bars
 - **AND** the remaining account shows its full set of meters
 
+#### Scenario: Weekly and monthly blocks reset independently
+- **WHEN** a fresh weekly window is exhausted but the rolling window and month still have capacity
+- **THEN** even the selected account collapses and shows the weekly restriction and known reset without healthy bars
+- **AND** at the reset the visible client requests a new reading, or does so upon returning from a hidden tab
+- **AND** a confirmed recovery expands the card unless another window still blocks it; an exhausted month stays compact on its own
+
 #### Scenario: The next reading changes availability
 - **WHEN** an exhausted account recovers or its last reading becomes stale
 - **THEN** its card expands and a stale reading is not labeled as a current limit hit

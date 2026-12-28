@@ -49,7 +49,7 @@ function flattenChildren(children) {
 
 const FRAGMENT = Symbol('Fragment')
 
-function makeHarness({ response, locale = 'en-US', localeAtSubscribe, navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
+function makeHarness({ response, clock, locale = 'en-US', localeAtSubscribe, navigatorLanguage = locale, innerWidth = 1280, innerHeight = 900, directories } = {}) {
   const document = createDocument()
   const windowListeners = new Map()
   const window = {
@@ -80,6 +80,7 @@ function makeHarness({ response, locale = 'en-US', localeAtSubscribe, navigatorL
     setTimeout(fn, ms) { const t = setTimeout(fn, ms); timers.add(t); return t },
     clearTimeout(t) { timers.delete(t); clearTimeout(t) },
     setInterval(fn, ms) { const t = setInterval(fn, ms); intervals.add(t); return t },
+    ...clock,
     clearInterval(t) { intervals.delete(t); clearInterval(t) },
   }
   vm.createContext(sandbox)
@@ -1180,6 +1181,81 @@ test('A local exporter listed first cannot hide a pooled subscription in setting
     const card = h.mount('settings.models.provider-card', { provider: { provider: 'gateway' }, configured: true, keyConfigured: true })
     await h.settle(card)
     assert.match(collectText(h.renderTree(card)), /Server metrics unavailable.*Subscription A.*Remaining 75%/)
+  } finally { h.cleanup() }
+})
+
+test('Weekly reset automatically expands the active account but keeps an exhausted month compact', async () => {
+  let now = Date.UTC(2030, 0, 6, 23, 59, 59)
+  const week = now + 1000, month = now + 3000
+  const timers = new Map()
+  const response = () => ({ ...liteSnapshot(), providers: [false, true].map((both, i) => ({
+    id: `go-${i}`, kind: 'opencode-go', displayName: `Plan ${i}`, ok: true, providerIds: i ? [] : ['gateway'],
+    meters: ['rolling', 'weekly', 'monthly'].map((key, j) => ({
+      id: key, labelKey: key, percent: (j === 1 && now < week) || (j === 2 && both && now < month) ? 100 : 10,
+      resetsAt: new Date(j === 1 ? week : month).toISOString(),
+    })),
+  })) })
+  const h = makeHarness({ response, clock: {
+    Date: class extends Date { static now() { return now } },
+    setTimeout(fn, ms) { timers.set(fn, now + ms); return fn }, clearTimeout(fn) { timers.delete(fn) },
+  } })
+  try {
+    const dock = await openLiteDock(h)
+    const cards = () => byClass(h.renderTree(dock), 'ocg-provider-compact').map(card => collectText(card))
+    const advance = async at => {
+      now = at
+      for (const [fn, due] of [...timers]) if (due <= now) { timers.delete(fn); fn() }
+      await h.settle(dock)
+    }
+    assert.equal(cards().length, 2)
+    assert.match(cards()[0], /Plan 0.*Active.*Weekly/)
+    assert.doesNotMatch(cards()[0], /Monthly|5-hour/)
+    assert.match(cards()[1], /Weekly.*Monthly/)
+    await advance(week - 1)
+    assert.equal(cards().length, 2)
+    await advance(week)
+    assert.equal(cards().length, 1)
+    assert.match(cards()[0], /Plan 1.*Monthly/)
+    assert.doesNotMatch(cards()[0], /Weekly/)
+    await advance(month)
+    assert.deepEqual(cards(), [])
+    assert.equal(byClass(h.renderTree(dock), 'ocg-track').length, 6)
+    assert.deepEqual(h.fetchCalls.map(call => call.init.method), ['GET', 'POST', 'GET', 'GET'])
+  } finally { h.cleanup() }
+  assert.equal(timers.size, 0)
+})
+
+test('A hidden weekly reset waits for visibility and never assumes recovery or loops', async () => {
+  let now = Date.UTC(2030, 0, 1)
+  const timers = new Map()
+  const meter = { id: 'weekly', labelKey: 'weekly', percent: 100, resetsAt: new Date(now + 500).toISOString() }
+  const response = { ...liteSnapshot(), providers: [
+    { id: 'gateway', ok: true, kind: 'opencode-go', displayName: 'Plan', meters: [meter] },
+  ] }
+  const h = makeHarness({ response, clock: {
+    Date: class extends Date { static now() { return now } },
+    setTimeout(fn, ms) { timers.set(fn, now + ms); return fn }, clearTimeout(fn) { timers.delete(fn) },
+  } })
+  try {
+    const dock = await openLiteDock(h)
+    const before = h.fetchCalls.length
+    assert.equal([...timers.values()].filter(due => due === now + 500).length, 1)
+    h.document.visibilityState = 'hidden'
+    now += 500
+    for (const [fn, due] of [...timers]) if (due <= now) { timers.delete(fn); fn() }
+    assert.equal(h.fetchCalls.length, before)
+    h.document.visibilityState = 'visible'
+    h.document.dispatch('visibilitychange')
+    await h.settle(dock)
+    assert.equal(h.fetchCalls.length, before + 1)
+    assert.equal(byClass(h.renderTree(dock), 'ocg-provider-compact').length, 1)
+    assert.equal(timers.size, 0)
+    meter.resetsAt = new Date(now + 1000).toISOString()
+    byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    assert.equal(timers.size, 1)
+    dock.unmount()
+    assert.equal(timers.size, 0)
   } finally { h.cleanup() }
 })
 

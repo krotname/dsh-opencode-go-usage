@@ -19,6 +19,7 @@ The baseline is `942fec8` (compact exhausted cards). `1336a0e` kept real proxy b
 | --- | --- |
 | Dated accounts stayed expanded | `client.js` bypassed the exhaustion check. `Dated pool` now requires five compact cards, one full card, independent reset and stale recovery. |
 | Stale status looked current | A failed snapshot retained previous flags. `Failed and timed-out refresh` checks the compact state and badge, not just the spinner. |
+| Weekly block lost or displayed past reset | Missing percentages dropped explicit blocks and the cache outlived reset. `Explicit weekly`, `NanoGPT weekly depletion`, `Weekly then monthly reset` and `Weekly reset automatically` verify both layers. |
 | Near-limit usage could look exhausted | `lib/core.js` rounded before testing the threshold. `Near-limit readings` covers 99.5%, 99.99%, 100% and explicit limits. |
 | Catalog placeholders obscured balances | An unmatched path is not a subscription. `Distinct proxy lanes` and `Catalog-only routes` exercise explicit mappings, independent reporting and error visibility. |
 

@@ -1217,19 +1217,24 @@ window.__ModuleLoader__.load({
       return displayMeters
     }
 
-    function isExhaustedProvider(item, lang, t, nowMs) {
-      if (!item || !item.ok || item.stale) return false
-      if (item.kind === 'local' || item.kind === 'unknown') return false
-      if (item.code === 'RATE_LIMITED') return true
-      // Base exhaustion only on what the card actually displays (raw hidden
-      // per-model Gemini buckets must not collapse a visibly healthy card).
-      return resolveDisplayMeters(item, lang, t, nowMs)
-        .some((meter) => meter && (meter.status === 'rate-limited' || meterSeverity(meter, item) === 'err'))
+    function canCollapse(item) {
+      return item?.ok && !item.stale && !['local', 'unknown', 'litellm'].includes(item.kind)
     }
 
-    function compactExhaustedText(item, lang, t, nowMs) {
-      const meters = resolveDisplayMeters(item, lang, t, nowMs)
-      const chosen = meters.filter((meter) => meter && (meter.status === 'rate-limited' || meterSeverity(meter, item) === 'err'))
+    function nextQuotaReset(providers, startedAt) {
+      let next = Infinity
+      for (const item of providers) {
+        if (!canCollapse(item) || !Array.isArray(item.meters)) continue
+        for (const meter of item.meters) {
+          if (!meter || meter.labelKey === 'geminiModel' || meterSeverity(meter, item) !== 'err') continue
+          const at = Date.parse(meter.resetsAt)
+          if (at > startedAt && at < next) next = at
+        }
+      }
+      return next
+    }
+
+    function compactExhaustedText(chosen, lang, t, nowMs) {
       // RATE_LIMITED without an exhausted visible window must not accuse an
       // arbitrary healthy-looking meter of being the limiting one.
       if (chosen.length === 0) return ''
@@ -1674,6 +1679,8 @@ window.__ModuleLoader__.load({
       }
       const listeners = new Set()
       let pollTimer = null
+      let resetTimer = null
+      let resetAt = Infinity
       let inFlight = null
       let activeController = null
       let activeTimeoutId = null
@@ -1713,6 +1720,7 @@ window.__ModuleLoader__.load({
         if (inFlight && !refresh) return inFlight
         if (refresh) cancelActiveRequest()
         const seq = ++requestSeq
+        const startedAt = Date.now()
         setState({
           status: state.status === 'idle' ? 'loading' : state.status,
           refreshing: Boolean(refresh) || state.status === 'idle',
@@ -1769,6 +1777,8 @@ window.__ModuleLoader__.load({
               providers: Array.isArray(data.providers) ? data.providers.map(displayAccount) : [],
               error: null,
             })
+            resetAt = nextQuotaReset(state.providers, startedAt)
+            scheduleReset()
           } catch (err) {
             if (disposed || seq !== requestSeq) return
             const timedOut = err?.name === 'TimeoutError'
@@ -1791,10 +1801,29 @@ window.__ModuleLoader__.load({
         return task
       }
 
+      function clearReset() {
+        if (resetTimer !== null) clearTimeout(resetTimer)
+        resetTimer = null
+      }
+
+      function scheduleReset() {
+        clearReset()
+        if (disposed || !listeners.size || !Number.isFinite(resetAt)) return
+        const delay = resetAt - Date.now()
+        // Polls re-arm long deadlines without overflowing the browser timeout.
+        if (delay > 2_147_483_647) return
+        resetTimer = setTimeout(() => {
+          resetTimer = null
+          if (disposed || !listeners.size || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return
+          if (Date.now() < resetAt) return scheduleReset()
+          void load(false)
+        }, Math.max(0, delay))
+      }
+
       function onVisibility() {
         if (disposed || listeners.size === 0) return
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-          if (Date.now() - state.lastFetchMs >= VISIBILITY_STALE_MS) {
+          if (Date.now() >= resetAt || Date.now() - state.lastFetchMs >= VISIBILITY_STALE_MS) {
             void load(false)
           }
         }
@@ -1815,6 +1844,7 @@ window.__ModuleLoader__.load({
       }
 
       function stopPolling() {
+        clearReset()
         if (pollTimer !== null) {
           clearInterval(pollTimer)
           pollTimer = null
@@ -1836,8 +1866,10 @@ window.__ModuleLoader__.load({
           listeners.add(listener)
           if (listeners.size === 1) {
             startPolling()
-            if (state.status === 'idle' || Date.now() - state.lastFetchMs >= POLL_MS) {
+            if (state.status === 'idle' || Date.now() >= resetAt || Date.now() - state.lastFetchMs >= POLL_MS) {
               void load(false)
+            } else {
+              scheduleReset()
             }
           }
           return () => {
@@ -2524,11 +2556,14 @@ window.__ModuleLoader__.load({
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
             const displayName = item.displayName || item.id
             // A full key budget must not hide the server, spend or overage.
-            const exhausted = item.kind !== 'litellm' && isExhaustedProvider(item, lang, t, nowMs)
-            if (exhausted) {
+            const eligible = canCollapse(item)
+            const blocked = eligible
+              ? resolveDisplayMeters(item, lang, t, nowMs).filter(meter => meterSeverity(meter, item) === 'err')
+              : []
+            if (blocked.length || (eligible && item.code === 'RATE_LIMITED')) {
               // Exhausted providers collapse to a two-line card to keep the whole popover inside the viewport.
               // The compact state is derived from the live snapshot, so the card expands again after reset.
-              const compactText = compactExhaustedText(item, lang, t, nowMs)
+              const compactText = compactExhaustedText(blocked, lang, t, nowMs)
               const classNames = ['ocg-provider', 'ocg-provider-compact']
               if (isCurrent) classNames.push('ocg-provider-active')
               return h(

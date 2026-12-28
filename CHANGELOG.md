@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.1 — 2026-12-28
+
+- Collapse weekly blocks like monthly ones, including explicit Go blocks and confirmed zero remaining NanoGPT weekly tokens without percentages.
+- Recheck exhausted quotas at reset without waiting for cached readings to expire. Keep other blocking windows compact until they recover.
+
 ## 2.14.0 — 2026-12-28
 
 - Separate OpenAI API credit from monthly costs. Only enforced caps show quota remaining. Support opt-in fresh credit snapshots and correct the 30-day boundary.

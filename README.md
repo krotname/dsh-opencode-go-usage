@@ -77,7 +77,7 @@ The panel follows DSH: English, Russian, German, Spanish, French, Portuguese, Ja
 <summary>Four synthetic feature previews</summary>
 
 ![Exhausted quotas and remaining credits](docs/assets/screenshots/feature-exhausted-en.png)
-*Exhausted providers collapse; remaining credits and balances stay visible.*
+*A weekly limit collapses the card just like a monthly one. The panel checks again at reset and expands once no limit blocks the account. Balances stay visible.*
 
 ![OpenAI API spend limit](docs/assets/screenshots/feature-spend-en.png)
 *Monthly spend, limit, amount left and an honest warning when the limit is not enforced.*

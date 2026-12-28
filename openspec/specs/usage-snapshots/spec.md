@@ -173,6 +173,16 @@ The service SHALL share concurrent reads for the same provider configuration and
 - **THEN** the cached result is returned with `cached: true`
 - **AND** a refresh two seconds after the original read can fetch new data despite the 60-second cache
 
+#### Scenario: An exhausted window resets inside the cache lifetime
+- **WHEN** a request reaches a known reset of a blocked window after a pre-reset reading
+- **THEN** that account is eligible for a fresh read despite the cache TTL and minimum gap
+- **AND** a post-reset response still reporting the same past deadline does not trigger repeated requests
+
+#### Scenario: Weekly exhaustion without a usage percentage
+- **WHEN** Go explicitly blocks a window or NanoGPT reports zero weekly tokens remaining with a positive allowance or evidence of use and no declared limit
+- **THEN** the window has no available quota even without a numeric usage percentage
+- **AND** absent data or a reset date alone does not imply exhaustion
+
 #### Scenario: Several local models share one exporter
 - **WHEN** local providers request the same metrics URL concurrently
 - **THEN** one in-flight exporter request supplies the readings while the provider IDs remain distinct
