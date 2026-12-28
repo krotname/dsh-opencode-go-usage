@@ -2469,6 +2469,8 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         const store = createClientStore()
+        let nextSave = 0
+        let lastSaved = 0
 
         // Inject scoped plugin styles and remove cleanly on unload.
         ctx.effect(() => {
@@ -2530,6 +2532,7 @@ window.__ModuleLoader__.load({
 
           const save = async () => {
             const id = generation.current
+            const sequence = ++nextSave
             setStatus('saving')
             try {
               const res = await fetch(url, { ...options(), method: 'PUT', headers: { 'content-type': 'application/json' },
@@ -2540,8 +2543,11 @@ window.__ModuleLoader__.load({
               }
               const data = await res.json()
               if (!res.ok || !data?.ok || !data.values) throw new Error()
-              store.setPanel(data.values)
+              // One settings page can outlive another or close while its write settles.
               if (id !== generation.current) return
+              if (sequence < lastSaved) { setStatus('settingsConflict'); return }
+              lastSaved = sequence
+              store.setPanel(data.values)
               setDoc(data)
               setDraft(data.values)
               setStatus('saved')

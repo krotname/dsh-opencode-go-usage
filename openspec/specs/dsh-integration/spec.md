@@ -57,6 +57,7 @@ The client SHALL expose the same preferences from the usage popover and the `set
 - **AND** a GET exposes only panel preferences, supported choices, defaults and write availability, never credentials or account mappings
 - **AND** a stale edit is refused and the draft is retained until the user explicitly reloads or leaves the form
 - **AND** without an editor the UI remains read-only; failed writes do not show success, and older usage responses cannot undo a successful save
+- **AND** a delayed response from a closed or superseded editor cannot replace a newer saved preference in the shared display
 
 ### Requirement: Preserve tool and command compatibility
 

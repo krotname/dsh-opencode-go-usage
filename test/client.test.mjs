@@ -2003,6 +2003,41 @@ test('Settings distinguish a hidden local server from an unconfigured provider',
   } finally { h.cleanup() }
 })
 
+test('A delayed save from a closed or concurrent editor cannot undo a newer save', async () => {
+  for (const closeFirst of [true, false]) {
+    const { profile, response } = panelFixture()
+    let release
+    const h = makeHarness({ response: (url, init) => {
+      const result = response(url, init)
+      if (init.method !== 'PUT' || release) return result
+      const first = JSON.parse(JSON.stringify(result))
+      return new Promise(resolve => { release = () => resolve(first) })
+    } })
+    try {
+      const dock = await openLiteDock(h)
+      const edit = async (page, checked) => {
+        await h.settle(page)
+        const input = findAll(h.renderTree(page), el => el.props.name === 'showServers')[0]
+        assert.equal(input.props.checked, !checked)
+        input.props.onChange({ target: { checked } })
+        await h.settle(page)
+        return byClass(h.renderTree(page), 'ocg-save')[0]
+      }
+      const first = h.mount('settings.section', {})
+      const pending = (await edit(first, false)).props.onClick()
+      assert.equal(profile.values.showServers, false)
+      if (closeFirst) first.unmount()
+      const second = h.mount('settings.section', {})
+      await (await edit(second, true)).props.onClick()
+      release()
+      await pending
+      await h.settle(dock)
+      assert.equal(profile.values.showServers, true)
+      assert.equal(byClass(h.renderTree(dock), 'ocg-server-group').length, 1)
+    } finally { h.cleanup() }
+  }
+})
+
 test('A late usage response cannot roll back a saved panel or leave the previous poll running', async () => {
   const { response } = panelFixture()
   let release
