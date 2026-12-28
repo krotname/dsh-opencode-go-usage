@@ -126,6 +126,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Show subscription dates",
         "showServers": "Show local servers and GPUs",
         "serversHidden": "Servers are hidden in Settings.",
+        "detailsHidden": "Details hidden in Settings.",
         "showInactiveLimit": "Show note for inactive spending limits",
         "pollSeconds": "Check usage every",
         "minuteUnit": "min",
@@ -248,6 +249,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Показывать сроки подписок",
         "showServers": "Показывать локальные серверы и GPU",
         "serversHidden": "Серверы скрыты в настройках.",
+        "detailsHidden": "Данные скрыты в настройках.",
         "showInactiveLimit": "Показывать заметку о неактивном лимите расходов",
         "pollSeconds": "Интервал обновления",
         "minuteUnit": "мин",
@@ -370,6 +372,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Abodaten anzeigen",
         "showServers": "Lokale Server und GPUs anzeigen",
         "serversHidden": "Server sind in den Einstellungen ausgeblendet.",
+        "detailsHidden": "Daten sind in den Einstellungen ausgeblendet.",
         "showInactiveLimit": "Hinweis zu inaktiven Ausgabenlimits anzeigen",
         "pollSeconds": "Aktualisieren alle",
         "minuteUnit": "Min.",
@@ -492,6 +495,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Mostrar fechas de suscripción",
         "showServers": "Mostrar servidores locales y GPU",
         "serversHidden": "Los servidores están ocultos en los ajustes.",
+        "detailsHidden": "Datos ocultos en los ajustes.",
         "showInactiveLimit": "Mostrar aviso de límite de gasto inactivo",
         "pollSeconds": "Actualizar cada",
         "minuteUnit": "min",
@@ -614,6 +618,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Afficher les dates des abonnements",
         "showServers": "Afficher les serveurs locaux et GPU",
         "serversHidden": "Les serveurs sont masqués dans les réglages.",
+        "detailsHidden": "Données masquées dans les réglages.",
         "showInactiveLimit": "Signaler les plafonds de dépenses inactifs",
         "pollSeconds": "Actualiser toutes les",
         "minuteUnit": "min",
@@ -736,6 +741,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Mostrar datas de assinatura",
         "showServers": "Mostrar servidores locais e GPUs",
         "serversHidden": "Os servidores estão ocultos nas configurações.",
+        "detailsHidden": "Dados ocultos nas configurações.",
         "showInactiveLimit": "Mostrar nota de limite de gastos inativo",
         "pollSeconds": "Atualizar a cada",
         "minuteUnit": "min",
@@ -858,6 +864,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Keiyaku kigen o hyōji",
         "showServers": "Rōkaru sābā to GPU o hyōji",
         "serversHidden": "Settei de sābā ga hihyōji desu.",
+        "detailsHidden": "Settei de dēta ga hihyōji desu.",
         "showInactiveLimit": "Mukō na shishutsu jōgen no chūki o hyōji",
         "pollSeconds": "Kōshin kankaku",
         "minuteUnit": "min",
@@ -980,6 +987,7 @@ window.__ModuleLoader__.load({
         "showBilling": "Show subscription dates",
         "showServers": "Show local servers and GPUs",
         "serversHidden": "Servers are hidden in Settings.",
+        "detailsHidden": "Details hidden in Settings.",
         "showInactiveLimit": "Show note for inactive spending limits",
         "pollSeconds": "Check usage every",
         "minuteUnit": "min",
@@ -2358,7 +2366,7 @@ window.__ModuleLoader__.load({
       return out
     }
 
-    function renderBody(item, lang, t, nowMs) {
+    function renderBody(item, lang, t, nowMs, hiddenDetails = false) {
       if (item.kind === 'local') {
         if (!item.ok) {
           const isWarning = item.code === 'NO_PERMISSION' || item.code === 'MISSING_CREDENTIAL'
@@ -2431,7 +2439,7 @@ window.__ModuleLoader__.load({
       if (catalogOnly(item)) return h('div', { className: 'ocg-muted' }, t('unknownProvider'))
       const billing = billingLine(item, lang, t)
       if (billing) out.push(billing)
-      if (out.length === 0) return h('div', { className: 'ocg-muted' }, t('noData'))
+      if (out.length === 0) return h('div', { className: 'ocg-muted' }, t(hiddenDetails ? 'detailsHidden' : 'noData'))
       return out
     }
 
@@ -2894,7 +2902,10 @@ window.__ModuleLoader__.load({
                 billingLine(item, lang, t),
               )
             }
-            const body = renderBody(item, lang, t, nowMs)
+            const hiddenDetails = (snap.panel.showBalances === false && reading.balances?.length > 0)
+              || (snap.panel.showBilling === false && Boolean(reading.periodEndsAt || reading.nextPaymentAt))
+              || (snap.panel.showInactiveLimit === false && reading.stats?.some(s => s.id === 'spendLimitInactive' && s.flag))
+            const body = renderBody(item, lang, t, nowMs, hiddenDetails)
             const bodyNodes = Array.isArray(body) ? body : [body]
             return h(
               'div',

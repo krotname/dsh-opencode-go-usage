@@ -106,6 +106,7 @@
     "showBilling": "Abodaten anzeigen",
     "showServers": "Lokale Server und GPUs anzeigen",
     "serversHidden": "Server sind in den Einstellungen ausgeblendet.",
+    "detailsHidden": "Daten sind in den Einstellungen ausgeblendet.",
     "showInactiveLimit": "Hinweis zu inaktiven Ausgabenlimits anzeigen",
     "pollSeconds": "Aktualisieren alle",
     "minuteUnit": "Min.",

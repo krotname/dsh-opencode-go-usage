@@ -106,6 +106,7 @@
     "showBilling": "Mostrar datas de assinatura",
     "showServers": "Mostrar servidores locais e GPUs",
     "serversHidden": "Os servidores estão ocultos nas configurações.",
+    "detailsHidden": "Dados ocultos nas configurações.",
     "showInactiveLimit": "Mostrar nota de limite de gastos inativo",
     "pollSeconds": "Atualizar a cada",
     "minuteUnit": "min",

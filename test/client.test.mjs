@@ -1972,6 +1972,23 @@ test('General and advanced preferences are shared by the popover and Settings wi
   } finally { h.cleanup() }
 })
 
+test('Intentionally hidden balances do not become missing data, including a zero balance', async () => {
+  const response = liteSnapshot({ kind: 'routerai', displayName: 'Wallet', meters: [], stats: [], server: null,
+    balances: [{ currency: 'RUB', amount: 0 }] })
+  response.panel = { showBalances: false }
+  const h = makeHarness({ response, locale: 'ru' })
+  try {
+    const dock = await openLiteDock(h)
+    const card = () => collectText(byClass(h.renderTree(dock), 'ocg-provider')[0])
+    assert.match(card(), /Данные скрыты в настройках/)
+    assert.doesNotMatch(card(), /Нет данных|0,00/)
+    response.providers[0].balances = []
+    byClass(h.renderTree(dock), 'ocg-btn')[0].props.onClick()
+    await h.settle(dock)
+    assert.match(card(), /Нет данных/)
+  } finally { h.cleanup() }
+})
+
 test('Settings distinguish a hidden local server from an unconfigured provider', async () => {
   const response = makeSnapshot()
   response.providers = response.providers.filter(p => p.kind === 'local').slice(0, 1)

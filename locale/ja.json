@@ -106,6 +106,7 @@
     "showBilling": "Keiyaku kigen o hyōji",
     "showServers": "Rōkaru sābā to GPU o hyōji",
     "serversHidden": "Settei de sābā ga hihyōji desu.",
+    "detailsHidden": "Settei de dēta ga hihyōji desu.",
     "showInactiveLimit": "Mukō na shishutsu jōgen no chūki o hyōji",
     "pollSeconds": "Kōshin kankaku",
     "minuteUnit": "min",

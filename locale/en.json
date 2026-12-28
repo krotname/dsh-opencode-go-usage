@@ -106,6 +106,7 @@
     "showBilling": "Show subscription dates",
     "showServers": "Show local servers and GPUs",
     "serversHidden": "Servers are hidden in Settings.",
+    "detailsHidden": "Details hidden in Settings.",
     "showInactiveLimit": "Show note for inactive spending limits",
     "pollSeconds": "Check usage every",
     "minuteUnit": "min",
