@@ -1338,9 +1338,14 @@ window.__ModuleLoader__.load({
     function serverCompactValue(server, lang, t, brief = false) {
       const gpus = Array.isArray(server?.gpus) ? server.gpus : []
       if (gpus.length > 0) {
-        const util = gpus.map((g) => Number(g.utilizationPercent)).filter(Number.isFinite)
-        const used = gpus.map((g) => Number(g.memoryUsedBytes)).filter(Number.isFinite).reduce((a, b) => a + b, 0)
-        const total = gpus.map((g) => Number(g.memoryTotalBytes)).filter(Number.isFinite).reduce((a, b) => a + b, 0)
+        const util = gpus.map(g => g?.utilizationPercent).filter(Number.isFinite)
+        let used = 0, total = 0
+        for (const gpu of gpus) {
+          const u = gpu?.memoryUsedBytes, capacity = gpu?.memoryTotalBytes
+          if (!Number.isFinite(u) || !Number.isFinite(capacity) || u < 0 || capacity <= 0 || u > capacity) continue
+          used += u
+          total += capacity
+        }
         const load = util.length > 0 ? `${Math.round(Math.max(...util))}%` : '—'
         return !brief && total > 0
           ? `${gpus.length}×GPU ${load} · VRAM ${fmtGiB(used, lang)}/${fmtGiB(total, lang)} ${t('gibUnit')}`
@@ -1840,14 +1845,19 @@ window.__ModuleLoader__.load({
       return null
     }
 
+    // Credit is valid through age 1800s, but not at an explicit expiry instant.
+    function creditDeadline(item) {
+      if (item.kind !== 'openai-api' || !item.balances?.some(b => b.id === 'openai-credit')) return Infinity
+      const at = item.stats?.find(s => s.id === 'creditAt')?.count
+      const expires = item.stats?.find(s => s.id === 'creditExpires')?.count
+      if (item.staleCode === 'SNAPSHOT_ERROR' || !Number.isFinite(at) || at > Date.now() / 1000 + 60) return 0
+      return Math.min((at + 1800) * 1000 + 1, Number.isFinite(expires) ? Math.ceil(expires * 1000) : Infinity)
+    }
+
     function displayAccount(item) {
       if (item.kind !== 'openai-api') return item
       const inactive = item.stats?.some(s => s.id === 'spendLimitInactive' && s.flag)
-      const at = item.stats?.find(s => s.id === 'creditAt')?.count
-      const expires = item.stats?.find(s => s.id === 'creditExpires')?.count
-      const now = Date.now() / 1000
-      const expired = item.balances?.some(b => b.id === 'openai-credit') &&
-        (item.staleCode === 'SNAPSHOT_ERROR' || !Number.isFinite(at) || now - at > 1800 || at - now > 60 || expires <= now)
+      const expired = creditDeadline(item) <= Date.now()
       if (!inactive && !expired) return item
       const stats = (item.stats || []).filter(s => !(inactive && ['monthlyLimit','monthlyRemaining','monthlyOverage'].includes(s.id))
         && !(expired && ['creditAt','creditExpires'].includes(s.id)))
@@ -1872,6 +1882,7 @@ window.__ModuleLoader__.load({
       const listeners = new Set()
       let pollTimer = null
       let resetTimer = null
+      let creditTimer = null
       let resetAt = Infinity
       let inFlight = null
       let activeController = null
@@ -1893,9 +1904,10 @@ window.__ModuleLoader__.load({
           state.providers = state.providers.map(item => ({ ...item, panel: state.panel }))
         }
         if (patch.status === 'error') {
-          state.providers = state.providers.map(item => item.kind === 'openai-api'
+          state.providers = state.providers.map(item => item.kind === 'openai-api' || (item.ok && !item.stale)
             ? displayAccount({ ...item, stale: true, staleCode: 'SNAPSHOT_ERROR' }) : item)
         }
+        if (patch.providers || patch.status === 'error') scheduleCreditExpiry()
         emit()
       }
 
@@ -1999,6 +2011,22 @@ window.__ModuleLoader__.load({
         return task
       }
 
+      // Remove expired balances locally, even when polling only every five minutes.
+      function scheduleCreditExpiry() {
+        if (creditTimer !== null) clearTimeout(creditTimer)
+        creditTimer = null
+        if (disposed || !listeners.size) return
+        let next = Infinity
+        for (const item of state.providers) next = Math.min(next, creditDeadline(item))
+        if (!Number.isFinite(next)) return
+        const delay = next - Date.now()
+        if (delay <= 0) {
+          setState({ providers: state.providers.map(displayAccount) })
+        } else {
+          creditTimer = setTimeout(scheduleCreditExpiry, delay)
+        }
+      }
+
       function clearReset() {
         if (resetTimer !== null) clearTimeout(resetTimer)
         resetTimer = null
@@ -2021,6 +2049,7 @@ window.__ModuleLoader__.load({
       function onVisibility() {
         if (disposed || listeners.size === 0) return
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          scheduleCreditExpiry()
           if (Date.now() >= resetAt || Date.now() - state.lastFetchMs >= VISIBILITY_STALE_MS) {
             void load(false)
           }
@@ -2058,6 +2087,8 @@ window.__ModuleLoader__.load({
 
       function stopPolling() {
         clearReset()
+        if (creditTimer !== null) clearTimeout(creditTimer)
+        creditTimer = null
         if (pollTimer !== null) {
           clearInterval(pollTimer)
           pollTimer = null
@@ -2085,6 +2116,7 @@ window.__ModuleLoader__.load({
           listeners.add(listener)
           if (listeners.size === 1) {
             startPolling()
+            scheduleCreditExpiry()
             if (state.status === 'idle' || Date.now() >= resetAt || Date.now() - state.lastFetchMs >= pollDelay()) {
               void load(false)
             } else {
@@ -2316,7 +2348,6 @@ window.__ModuleLoader__.load({
     function buildGeminiSummaryMeter(meters, lang, t, nowMs) {
       if (!Array.isArray(meters) || meters.length === 0) return null
       let maxPercent = -1
-      let worst = null
       let rateLimited = false
       let earliestReset = null
       const details = []
@@ -2325,27 +2356,26 @@ window.__ModuleLoader__.load({
         const percent = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0
         const reset = typeof m.resetsAt === 'string' && m.resetsAt !== '' ? m.resetsAt : null
         if (m.status === 'rate-limited' || percent >= 100) rateLimited = true
-        if (reset) {
+        if (percent > maxPercent) {
+          maxPercent = percent
+          earliestReset = null
+        }
+        if (percent === maxPercent && reset) {
           const ms = Date.parse(reset)
           if (Number.isFinite(ms) && (earliestReset === null || ms < earliestReset.ms)) {
             earliestReset = { ms, iso: reset }
           }
         }
-        if (percent > maxPercent) {
-          maxPercent = percent
-          worst = m
-        }
         const clock = reset ? formatUsageDate(reset, lang, nowMs) : ''
         details.push(`${m.label || m.id}: ${quotaText(m.percent, t)}${clock ? ` · ${t('until')} ${clock}` : ''}`)
       }
-      const worstReset = worst && typeof worst.resetsAt === 'string' && worst.resetsAt !== '' ? worst.resetsAt : null
       return {
         id: 'gemini-models-summary',
         labelKey: 'custom',
         label: `${t('geminiModels')} · ${meters.length}`,
         percent: Math.max(0, maxPercent),
         status: rateLimited ? 'rate-limited' : 'ok',
-        resetsAt: worstReset || earliestReset?.iso || null,
+        resetsAt: earliestReset?.iso || null,
         details,
       }
     }
@@ -2814,9 +2844,10 @@ window.__ModuleLoader__.load({
           const matches = snap.providers.filter((p) => matchesProvider(p, activeProviderId))
           const pooled = matches.length > 1
           const featured = matches[0]
-            || snap.providers.find((p) => p.kind !== 'local' && p.kind !== 'unknown')
-            || snap.providers[0]
+            || snap.providers.find(p => p.ok && p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
+            || snap.providers.find(p => p.ok && !catalogOnly(p))
             || null
+          const pillProviders = matches.length ? matches : featured ? [featured] : []
 
           const severities = matches.map(worstSeverity)
           const sev = snap.status === 'error' && snap.providers.length === 0
@@ -2827,7 +2858,9 @@ window.__ModuleLoader__.load({
 
           let pillText = null
           let pillAriaLabel = t('title')
-          if (!featured) {
+          if (!featured && snap.status === 'ready') {
+            pillText = t('title')
+          } else if (!featured) {
             pillText = snap.status === 'error' ? `${t('title')} !` : `${t('title')} …`
             pillAriaLabel = snap.status === 'error' ? `${t('title')}: ${t('loadFailed')}` : t('loading')
           } else {
@@ -2874,8 +2907,7 @@ window.__ModuleLoader__.load({
             p.kind === 'local' || (p.kind === 'litellm' && (p.server || p.serverError)))
 
           const renderProviderCard = (reading) => {
-            let item = snap.error && reading.ok && !reading.stale
-              ? { ...reading, stale: true, staleCode: 'SNAPSHOT_ERROR' } : reading
+            let item = reading
             if (snap.panel.showBalances === false) item = { ...item, balances: [] }
             if (snap.panel.showBilling === false) item = { ...item, nextPaymentAt: null, periodEndsAt: null }
             const isCurrent = activeProviderId !== null && matchesProvider(item, activeProviderId)
@@ -3112,7 +3144,7 @@ window.__ModuleLoader__.load({
                 'aria-expanded': open,
                 'aria-controls': open ? popoverId : undefined,
                 'aria-label': pillAriaLabel,
-                title: snap.providers.length > 0 ? hoverSummary(snap.providers.filter(p => !catalogOnly(p)), lang, t) || t('title') : t('title'),
+                title: hoverSummary(pillProviders.filter(p => !catalogOnly(p)), lang, t) || t('title'),
                 onClick: () => {
                   const next = !open
                   setEditing(false)

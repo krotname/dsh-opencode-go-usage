@@ -52,13 +52,14 @@ test('Stress: 100 concurrent getSnapshot calls coalesce into 1 upstream request 
   assert.equal(counts.openai, 1)
   assert.equal(counts.metrics, 1)
   for (const snap of results) {
-    assert.equal(snap.providers.length, 5)
+    assert.deepEqual(snap.providers.map(p => p.id).sort(), providers.map(p => p.id).sort())
     assert.ok(snap.providers.every((p) => p.ok))
   }
 })
 
 test('Stress: concurrency storm with interleaved refreshes, invalidations, aborts, and flaky upstreams never deadlocks or throws', async () => {
-  let step = 0
+  let cloudCalls = 0
+  let failures = 0
   let flaky = true
   const providers = [
     { id: 'oc', displayName: 'OC', kind: 'opencode-go', apiKeyEnv: 'K', usageUrl: DEFAULT_USAGE_URL },
@@ -68,14 +69,17 @@ test('Stress: concurrency storm with interleaved refreshes, invalidations, abort
   const service = createUsageService({
     discover: () => providers,
     resolveCredential: async () => 'sk-storm',
-    config: { cacheTtlMs: 30, minRefreshGapMs: 0, timeoutMs: 60, providerDeadlineMs: 90 },
+    config: { minRefreshGapMs: 0 },
     fetchImpl: async (url) => {
-      step += 1
-      const delay = (step % 5) * 8
-      await new Promise((r) => setTimeout(r, delay))
-      if (flaky && step % 3 === 0) return jsonResponse('flaky 503', 503)
       if (String(url) === DEFAULT_USAGE_URL) {
-        return jsonResponse({ usage: { rolling: { status: 'ok', percent: step % 100 }, weekly: null, monthly: null } })
+        const call = ++cloudCalls
+        // Capture the request number before yielding to other generations.
+        await Promise.resolve()
+        if (flaky && call % 3 === 0) {
+          failures += 1
+          return jsonResponse('flaky 503', 503)
+        }
+        return jsonResponse({ usage: { rolling: { status: 'ok', percent: call }, weekly: null, monthly: null } })
       }
       return jsonResponse(sampleMetrics)
     },
@@ -84,20 +88,44 @@ test('Stress: concurrency storm with interleaved refreshes, invalidations, abort
   const ops = []
   for (let i = 0; i < 60; i += 1) {
     const ctrl = new AbortController()
-    if (i % 4 === 0) setTimeout(() => ctrl.abort(), (i % 3) * 5)
     if (i % 7 === 0) service.invalidate('oc', { clearStale: i % 14 === 0 })
     ops.push(service.getSnapshot({ refresh: i % 2 === 0, signal: ctrl.signal }))
+    if (i % 4 === 0) ctrl.abort()
   }
   const settled = await Promise.all(ops)
-  assert.equal(settled.length, 60)
-  for (const snap of settled) {
+  assert.equal(cloudCalls, 9, 'one shared cloud read per invalidation generation')
+  assert.equal(failures, 3, 'every third cloud read must deliver HTTP 503')
+  let observedFailures = 0
+  let observedSuccesses = 0
+  for (const [i, snap] of settled.entries()) {
     assert.equal(snap.providers.length, 2)
+    const cloud = snap.providers.find(p => p.id === 'oc')
+    const local = snap.providers.find(p => p.id === 'loc')
+    if (i % 4 === 0) {
+      assert.equal(cloud.code, 'ABORTED')
+      assert.equal(local.code, 'ABORTED')
+      continue
+    }
+    assert.ok(local.ok && !local.stale)
+    if (cloud.ok) {
+      assert.ok(!cloud.stale)
+      observedSuccesses += 1
+    } else {
+      assert.equal(cloud.code, 'HTTP_ERROR')
+      assert.equal(cloud.statusCode, 503)
+      observedFailures += 1
+    }
   }
+  assert.ok(observedFailures > 0, 'at least one waiting caller must see the outage')
+  assert.ok(observedSuccesses > 0, 'the storm must include healthy cloud readings')
 
-  // Once the storm ends and upstream stabilizes, a fresh refresh succeeds cleanly with no stale entries.
   flaky = false
+  const beforeRecovery = cloudCalls
   const finalSnap = await service.getSnapshot({ refresh: true })
-  assert.equal(finalSnap.providers.every((p) => p.ok && !p.stale), true)
+  assert.equal(cloudCalls, beforeRecovery + 1)
+  assert.deepEqual(finalSnap.providers.map(p => p.id).sort(), ['loc', 'oc'])
+  assert.ok(finalSnap.providers.every(p => p.ok && !p.stale && !p.cached))
+  assert.equal(finalSnap.providers.find(p => p.id === 'oc').meters[0].percent, cloudCalls)
 })
 
 test('Stress: 25 mount/open/refresh/unmount/dispose cycles leave zero leaked DOM listeners, styles, or timers', async () => {
@@ -128,22 +156,23 @@ test('Stress: 25 mount/open/refresh/unmount/dispose cycles leave zero leaked DOM
   let definition = null
   window.__ModuleLoader__ = { load(def) { definition = def } }
 
-  const fetchImpl = (_url, init) => new Promise((resolve, reject) => {
-    if (init?.signal) {
-      init.signal.addEventListener('abort', () => {
-        abortedCount += 1
-        const e = new Error('aborted'); e.name = 'AbortError'; reject(e)
-      }, { once: true })
+  const pending = new Set()
+  const fetchImpl = async (_url, init) => {
+    if (init.method === 'GET') {
+      return { ok: true, json: async () => ({ ok: true, configuredIds: ['oc'], providers: [
+        { id: 'oc', displayName: 'OC', kind: 'opencode-go', ok: true, meters: [], balances: [], stats: [] },
+      ] }) }
     }
-    const t = setTimeout(() => {
-      resolve({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, fetchedAt: new Date().toISOString(), configuredIds: ['oc'], providers: [{ id: 'oc', displayName: 'OC', kind: 'opencode-go', ok: true, meters: [{ id: 'r', labelKey: 'rolling', percent: 10, status: 'ok', resetsAt: null }], balances: [], stats: [] }] }),
-      })
-    }, 30)
-    t.unref?.()
-  })
+    assert.equal(init.method, 'POST')
+    return new Promise((_, reject) => {
+      pending.add(init.signal)
+      init.signal.addEventListener('abort', () => {
+        pending.delete(init.signal)
+        abortedCount += 1
+        const error = new Error('aborted'); error.name = 'AbortError'; reject(error)
+      }, { once: true })
+    })
+  }
 
   const sandbox = {
     window,
@@ -193,21 +222,34 @@ test('Stress: 25 mount/open/refresh/unmount/dispose cycles leave zero leaked DOM
     }
     definition.factory(() => ReactFacade).apply(ctx)
     active = { i: 0, h: [] }
-    Comp({ sessionId: `s-${cycle}`, useProjection: () => null, useSession: () => false, useDocumentPortal: () => null })
-    // Allow Promise.resolve().then(() => fetch(...)) microtask to invoke fetch before disposing.
-    await new Promise((resolve) => setImmediate(resolve))
-    // Unmount hooks and dispose plugin immediately while fetch is still in flight.
-    for (const slot of active.h) {
-      if (slot.k === 'e' && slot.c) slot.c()
-      if (slot.k === 'u' && slot.u) slot.u()
+    const render = () => {
+      active.i = 0
+      return Comp({ sessionId: `s-${cycle}`, useProjection: () => null, useSession: () => false, useDocumentPortal: () => null })
     }
-    for (const d of disposers.reverse()) d()
+    try {
+      render()
+      await new Promise(resolve => setImmediate(resolve))
+      const trigger = render().children[0]
+      assert.equal(trigger.props['aria-expanded'], false)
+      trigger.props.onClick()
+      assert.equal(render().children[0].props['aria-expanded'], true)
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(pending.size, 1)
+      assert.ok(docListeners.get('keydown')?.size && winListeners.get('resize')?.size)
+      assert.ok(doc.head.children.length && activeIntervals.size && activeTimers.size)
+    } finally {
+      for (const slot of active.h) {
+        if (slot.k === 'e' && slot.c) slot.c()
+        if (slot.k === 'u' && slot.u) slot.u()
+      }
+      for (const d of disposers.reverse()) d()
+    }
+    assert.equal(abortedCount, cycle + 1)
+    assert.equal(pending.size, 0)
+    assert.equal(doc.head.children.length, 0, 'remove styles')
+    assert.equal(countMap(docListeners), 0, 'remove document listeners')
+    assert.equal(countMap(winListeners), 0, 'remove window listeners')
+    assert.equal(activeIntervals.size, 0, 'clear polling and countdown intervals')
+    assert.equal(activeTimers.size, 0, 'clear pending request and focus timers')
   }
-
-  assert.equal(doc.head.children.length, 0, 'all <style> tags must be removed on dispose')
-  assert.equal(countMap(docListeners), 0, 'all document listeners must be removed on unmount/dispose')
-  assert.equal(countMap(winListeners), 0, 'all window listeners must be removed on unmount/dispose')
-  assert.equal(activeIntervals.size, 0, 'all polling intervals must be cleared on unmount/dispose')
-  assert.equal(activeTimers.size, 0, 'all 30s fetch timeout timers must be cleared on dispose')
-  assert.ok(abortedCount >= 20, `expected in-flight fetches to be aborted on dispose (got ${abortedCount})`)
 })

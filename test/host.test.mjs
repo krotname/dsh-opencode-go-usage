@@ -133,7 +133,7 @@ function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir
     },
   }
 
-  apply(ctx, { cacheTtlMs: 60_000, timeoutMs: 5_000, cpaAuthDir, ...config })
+  apply(ctx, { cacheTtlMs: 60_000, timeoutMs: 5_000, cpaAuthDir, usageAccounts: [], ...config })
 
   function emit(event, ...args) {
     for (const listener of events.get(event) || []) listener(...args)
@@ -181,6 +181,252 @@ function createHostHarness({ providers = {}, refs = {}, records = {}, cpaAuthDir
     },
   }
 }
+
+function createTrackedHost(options = {}) {
+  const calls = []
+  const h = createHostHarness({
+    locale: 'en',
+    providers: {
+      refresh: { displayName: 'Selected', baseURL: 'https://first.example/v1', apiKeyEnv: 'FIRST' },
+      other: { displayName: 'Unrelated', baseURL: 'https://second.example/v1', apiKeyEnv: 'SECOND' },
+    },
+    refs: { FIRST: 'test-first', SECOND: 'test-second' },
+    fetchImpl: async url => {
+      calls.push(String(url))
+      return jsonResponse({ info: { spend: calls.length, max_budget: 100 } })
+    },
+    ...options,
+    config: { minRefreshGapMs: 0, providerKinds: { refresh: 'litellm', other: 'litellm' }, ...options.config },
+  })
+  return { ...h, calls }
+}
+
+test('Host boundaries: refresh can also be the requested command ID', async t => {
+  const h = createTrackedHost()
+  t.after(h.cleanup)
+  assert.deepEqual(parseCommandArgs('refresh'), { refresh: true, providerId: undefined })
+  assert.deepEqual(parseCommandArgs('other -r'), { refresh: true, providerId: 'other' })
+  assert.deepEqual(parseCommandArgs('refresh -r other'), { refresh: true, providerId: 'other' })
+  assert.deepEqual(parseCommandArgs('-r --refresh'), { refresh: true, providerId: undefined })
+  for (const name of ['provider-usage', 'opencode-usage']) {
+    h.calls.length = 0
+    const result = await h.commands.get(name).handler({ rawInput: 'refresh refresh' })
+    assert.equal(result.kind, 'success')
+    assert.deepEqual(h.calls, ['https://first.example/key/info'])
+    assert.match(result.text, /Selected/)
+    assert.doesNotMatch(result.text, /Unrelated/)
+  }
+})
+
+const panelRoute = '/api/provider-usage/preferences'
+const panelHeaders = { host: 'example.test', origin: 'http://example.test', 'content-type': 'application/json' }
+
+test('Host boundaries: JSON preference writes allow optional whitespace before parameters', async t => {
+  let current = {}
+  const h = createHostHarness({ entry: {}, edit: async (_, change) => { current = change(current) } })
+  t.after(h.cleanup)
+  for (const type of ['application/json ; charset=utf-8', 'Application/JSON\t; charset=utf-8']) {
+    const previous = (await h.callRoute(panelRoute)).json.values
+    const next = { ...previous, showBilling: !previous.showBilling }
+    const response = await h.callRoute(panelRoute, { method: 'PUT', headers: { ...panelHeaders, 'content-type': type },
+      body: JSON.stringify({ previous, next }) })
+    assert.equal(response.status, 200)
+    assert.deepEqual(current.panel, next)
+    assert.deepEqual((await h.callRoute(panelRoute)).json.values, next)
+  }
+  const previous = current.panel
+  const bad = await h.callRoute(panelRoute, { method: 'PUT', headers: { ...panelHeaders, 'content-type': 'application/jsonp' },
+    body: JSON.stringify({ previous, next: { ...previous, warnAt: 95 } }) })
+  assert.equal(bad.status, 400)
+  assert.equal(current.panel, previous)
+})
+
+test('Host boundaries: adding a second proxy mapping preserves a confirmed payment date', async t => {
+  const [first, second] = ['one', 'two'].map(id => ({ id: 'go-a', kind: 'opencode-go', apiKeyEnv: 'GO_A',
+    routes: [`litellm-${id}`], proxy: `https://gateway.example/${id}/v1` }))
+  const payment = { id: 'go-a', nextPaymentAt: '2099-01-15' }
+  const h = createHostHarness({
+    providers: Object.fromEntries([first, second].map(row => [row.routes[0], { baseURL: row.proxy }])),
+    config: { usageAccounts: [first, payment, second] },
+    fetchImpl: async () => { throw new Error('No upstream credentials in this fixture') },
+  })
+  t.after(h.cleanup)
+  for (const provider of ['litellm-one', 'litellm-two']) {
+    const result = await h.tools.get('provider_usage').execute({ provider }, {})
+    assert.deepEqual(result.providers.map(p => p.id), ['go-a'])
+    assert.deepEqual(result.providers[0].providerIds, ['go-a', 'litellm-one', 'litellm-two'])
+    assert.equal(result.providers[0].nextPaymentAt, payment.nextPaymentAt)
+  }
+})
+
+const usageRoutes = ['/api/provider-usage', '/api/opencode-go-usage']
+
+test('Host boundaries: both routes reject unauthorized and invalid-origin reads before collection', async t => {
+  const h = createTrackedHost()
+  t.after(h.cleanup)
+  for (const route of usageRoutes) {
+    assert.equal(h.routes.get(route).auth, 'required')
+    for (const options of [
+      { peer: { principal: { kind: 'viewer' } } },
+      { headers: { host: 'example.test', 'sec-fetch-site': 'cross-site' } },
+      { headers: { host: 'example.test', origin: 'not a URL' } },
+      { headers: { host: 'example.test', origin: 'https://different.example' } },
+    ]) {
+      assert.equal((await h.callRoute(route, options)).status, 403)
+    }
+    const unsupported = await h.callRoute(route, { method: 'DELETE', headers: panelHeaders })
+    assert.equal(unsupported.status, 405)
+    assert.equal(unsupported.headers.allow, 'GET, POST')
+  }
+  assert.deepEqual(h.calls, [])
+  assert.equal((await h.callRoute(usageRoutes[0])).status, 200)
+  assert.equal(h.calls.length, 2)
+})
+
+test('Host boundaries: both routes refresh only the filtered provider on GET 1, GET true and POST', async t => {
+  const h = createTrackedHost()
+  t.after(h.cleanup)
+  const initial = await h.callRoute(usageRoutes[0])
+  assert.deepEqual(initial.json.configuredIds, ['refresh', 'other'])
+  assert.equal(h.calls.length, 2)
+  for (const route of usageRoutes) {
+    for (const [method, suffix] of [['GET', '&refresh=1'], ['GET', '&refresh=true'], ['POST', '']]) {
+      const count = h.calls.length
+      const res = await h.callRoute(route, { method, headers: panelHeaders, url: `${route}?provider=refresh${suffix}` })
+      assert.equal(res.status, 200)
+      assert.equal(res.headers['cache-control'], 'no-store')
+      assert.deepEqual(res.json.configuredIds, ['refresh', 'other'])
+      assert.deepEqual(res.json.providers.map(p => p.id), ['refresh'])
+      assert.equal(res.json.providers[0].stats.find(s => s.id === 'keySpend').amount, count + 1)
+      assert.deepEqual(h.calls.slice(count), ['https://first.example/key/info'])
+      const cached = await h.callRoute(route, { url: `${route}?provider=other` })
+      assert.equal(cached.json.providers[0].cached, true)
+      assert.deepEqual(cached.json.providers[0].stats, initial.json.providers[1].stats)
+      assert.equal(h.calls.length, count + 1)
+    }
+  }
+})
+
+test('Host boundaries: both tools return a localized filtered refresh and its source timestamp', async t => {
+  const h = createTrackedHost()
+  t.after(h.cleanup)
+  await h.tools.get('provider_usage').execute({}, {})
+  for (const name of ['provider_usage', 'opencode_go_usage']) {
+    const count = h.calls.length
+    const result = await h.tools.get(name).execute({ provider: 'refresh', refresh: true }, {})
+    assert.deepEqual(h.calls.slice(count), ['https://first.example/key/info'])
+    assert.deepEqual(result.configuredIds, ['refresh', 'other'])
+    assert.deepEqual(result.providers.map(p => p.id), ['refresh'])
+    assert.equal(result.fetchedAt, result.providers[0].fetchedAt)
+    assert.equal(new Date(result.fetchedAt).toISOString(), result.fetchedAt)
+    assert.equal(result.providers[0].stats.find(s => s.id === 'keySpend').amount, count + 1)
+    assert.match(result.summary, /Selected/)
+    assert.match(result.summary, /spend/i)
+    assert.doesNotMatch(result.summary, /Unrelated/)
+  }
+})
+
+test('Host boundaries: both commands report unknown IDs with populated and empty configurations', async () => {
+  for (const empty of [false, true]) {
+    const h = createTrackedHost(empty ? { providers: {} } : {})
+    try {
+      for (const name of ['provider-usage', 'opencode-usage']) {
+        assert.deepEqual(await h.commands.get(name).handler({ rawInput: 'missing' }), {
+          kind: 'error', text: `Provider "missing" not found. Configured: ${empty ? 'none' : 'refresh, other'}.`,
+        })
+      }
+      assert.deepEqual(h.calls, [])
+    } finally { h.cleanup() }
+  }
+})
+
+test('Host boundaries: preferences expose exactly the editable fields and preserve collection settings', async t => {
+  const defaults = { collapseExhausted: true, showBalances: true, showBilling: true, showServers: true,
+    pollSeconds: 60, warnAt: 80, showInactiveLimit: true }
+  const choices = { pollSeconds: [60, 120, 300], warnAt: [70, 80, 90, 95] }
+  const original = { panel: { futureOption: 'private-value' }, providers: ['refresh'],
+    usageAccounts: [{ id: 'private-account', apiKeyEnv: 'PRIVATE_REF' }], providerKinds: { refresh: 'litellm' } }
+  let current = structuredClone(original)
+  const entry = { id: 'active' }
+  let writes = 0
+  const h = createTrackedHost({ config: current, entry, edit: async (target, change) => {
+    assert.equal(target, entry)
+    current = change(current)
+    writes++
+  } })
+  t.after(h.cleanup)
+  const get = async () => (await h.callRoute(panelRoute)).json
+  const put = (previous, next) => h.callRoute(panelRoute, { method: 'PUT', headers: panelHeaders,
+    body: JSON.stringify({ previous, next }) })
+  const expected = { ok: true, values: defaults, defaults, choices, writable: true }
+  assert.deepEqual(await get(), expected)
+  const before = await h.callRoute(usageRoutes[0])
+  assert.deepEqual(before.json.configuredIds, ['refresh'])
+  assert.equal(before.json.providers[0].ok, true)
+  for (const [key, value] of Object.entries(defaults)) {
+    const invalid = { ...defaults, [key]: typeof value === 'boolean' ? 1 : value + 1 }
+    assert.equal((await put(defaults, invalid)).status, 400)
+    assert.equal((await put(invalid, defaults)).status, 400)
+  }
+  assert.equal(writes, 0)
+  for (const key of Object.keys(defaults)) {
+    for (const value of choices[key] || [false]) {
+      const next = { ...defaults, [key]: value }
+      assert.equal((await put(defaults, next)).status, 200)
+      assert.deepEqual(current, { ...original, panel: { ...original.panel, ...next } })
+      assert.deepEqual(await get(), { ...expected, values: next })
+      const usage = (await h.callRoute(usageRoutes[0])).json
+      assert.deepEqual(usage.panel, next)
+      assert.deepEqual(usage.configuredIds, before.json.configuredIds)
+      assert.deepEqual(usage.providers, [{ ...before.json.providers[0], cached: true }])
+      assert.equal((await put(next, defaults)).status, 200)
+    }
+  }
+  assert.deepEqual(await get(), expected)
+  assert.deepEqual(h.calls, ['https://first.example/key/info'])
+})
+
+test('Host boundaries: cancellation of one tool alias leaves the shared refresh intact', async t => {
+  let release
+  const reply = new Promise(resolve => { release = resolve })
+  let calls = 0
+  const h = createTrackedHost({ fetchImpl: async () => {
+    calls++
+    return reply
+  } })
+  t.after(h.cleanup)
+  const controller = new AbortController()
+  const args = { provider: 'refresh', refresh: true }
+  const first = h.tools.get('provider_usage').execute(args, { signal: controller.signal })
+  const other = h.tools.get('opencode_go_usage').execute(args, {})
+  controller.abort()
+  const cancelled = await first
+  release(jsonResponse({ info: { spend: 4, max_budget: 10 } }))
+  const finished = await other
+  assert.equal(cancelled.providers[0].ok, false)
+  assert.equal(cancelled.providers[0].code, 'ABORTED')
+  assert.equal(finished.providers[0].ok, true)
+  assert.equal(finished.providers[0].stats.find(s => s.id === 'keySpend').amount, 4)
+  assert.equal(calls, 1)
+})
+
+test('Host boundaries: both routes keep successful readings alongside a failed provider', async t => {
+  const h = createTrackedHost({ fetchImpl: async url => String(url).includes('first.example')
+    ? jsonResponse({ info: { spend: 3, max_budget: 20 } }) : jsonResponse({ error: 'Unavailable' }, 503) })
+  t.after(h.cleanup)
+  for (const route of usageRoutes) {
+    const res = await h.callRoute(route, { method: 'POST', headers: panelHeaders })
+    assert.equal(res.status, 200)
+    assert.equal(res.json.ok, true)
+    const [selected, other] = res.json.providers
+    assert.equal(selected.id, 'refresh')
+    assert.equal(selected.ok, true)
+    assert.equal(selected.stats.find(s => s.id === 'keySpend').amount, 3)
+    assert.equal(other.id, 'other')
+    assert.equal(other.ok, false)
+    assert.equal(other.statusCode, 503)
+  }
+})
 
 test('Host plugin registers tools/commands/routes and serves a multi-provider snapshot', async () => {
   const providers = {

@@ -671,6 +671,10 @@ export function parseCommandArgs(rawInput) {
       providerId = token
     }
   }
+  // In `[refresh] [provider-id]`, the second token can itself name the provider.
+  if (!providerId && tokens.length === 2 && tokens[1].toLowerCase() === 'refresh') {
+    providerId = tokens[1]
+  }
   return { refresh, providerId }
 }
 
@@ -712,7 +716,7 @@ function panelValues(input, strict = false) {
 }
 
 async function readPanelEdit(req) {
-  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return null
+  if (!/^application\/json[ \t]*(?:;|$)/i.test(req.headers['content-type'] || '')) return null
   const chunks = []
   let size = 0
   for await (const chunk of req) {
