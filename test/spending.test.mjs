@@ -20,6 +20,21 @@ test('Enforced API budgets compare the unrounded month with the actual threshold
   }
 })
 
+test('Cost totals keep exact decimal caps across rows and days without discarding fractional headroom', async () => {
+  for (const [data, cents, expected] of [
+    [[bucket(...Array(10).fill(0.1))], 100, 100],
+    [Array.from({ length: 10 }, (_, i) => ({ ...bucket(0.1), start_time: clock / 1000 - i * 86400 })), 100, 100],
+    [[bucket(0.3, 0.3, 0.3)], 90, 100],
+    [[bucket(0.3, 0.3, 0.2999)], 90, 99],
+    [[bucket(0.2, 0.7, 0.1, -0.0001)], 100, 99],
+  ]) {
+    const result = await queryOpenAIApi(api, costOptions(data, { ...limit, threshold_amount: cents }))
+    assert.equal(result.meters[0].percent, expected)
+    assert.equal(result.meters[0].status, expected === 100 ? 'rate-limited' : 'ok')
+    assert.equal(result.stats.some(s => s.id === 'monthlyOverage'), false)
+  }
+})
+
 test('Cost pages distinguish zero, missing amounts and incompatible currencies', async () => {
   for (const data of [[], [bucket()], [bucket(0)]]) {
     const result = await queryOpenAIApi(api, costOptions(data))

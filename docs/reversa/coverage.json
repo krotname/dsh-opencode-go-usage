@@ -136,7 +136,7 @@
   ],
   "spending": [
     {"scenario":"Fractional cents before a cap","tests":["Enforced API budgets compare the unrounded month with the actual threshold"],"status":"full","gap":"","evidence":"the meter remains at 99% and available even though the displayed spend rounds to 10.00"},
-    {"scenario":"At or above a cap","tests":["Enforced API budgets compare the unrounded month with the actual threshold"],"status":"full","gap":"","evidence":"the meter reports 100% and a blocking status"},
+    {"scenario":"At or above a cap","tests":["Enforced API budgets compare the unrounded month with the actual threshold","Cost totals keep exact decimal caps across rows and days without discarding fractional headroom"],"status":"full","gap":"","evidence":"the meter reports 100% and a blocking status; repeated decimal rows and daily buckets at the same cap do not create phantom headroom"},
     {"scenario":"Empty periods and zero costs","tests":["Cost pages distinguish zero, missing amounts and incompatible currencies"],"status":"full","gap":"","evidence":"the reported monthly spend is zero"},
     {"scenario":"Malformed or mixed monetary rows","tests":["Cost pages distinguish zero, missing amounts and incompatible currencies"],"status":"full","gap":"","evidence":"the response fails with INVALID_RESPONSE and no invented budget meter"},
     {"scenario":"Missing spend during an active subscription","tests":["A malformed cost row cannot overwrite last good spend with a fresh zero"],"status":"full","gap":"","evidence":"the previous 7 is marked stale before a fresh 8 replaces it"},

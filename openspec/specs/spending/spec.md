@@ -17,6 +17,7 @@ The OpenAI adapter SHALL decide whether an enforced same-currency cap is exhaust
 #### Scenario: At or above a cap
 - **WHEN** the same month reaches or exceeds USD 10
 - **THEN** the meter reports 100% and a blocking status
+- **AND** splitting the same cost across decimal rows or days does not change the decision, while a genuine fractional remainder still prevents blocking
 
 ### Requirement: Reject incomplete monetary totals
 
