@@ -6,6 +6,13 @@ These specifications describe what the plugin does today. They do not certify li
 | --- | --- |
 | Which accounts are queried? How fresh is a reading? | [Usage snapshots](specs/usage-snapshots/spec.md) |
 | Who can read a snapshot? What do the panel, tools and commands display? | [DSH integration](specs/dsh-integration/spec.md) |
+| How are Go, NanoGPT, Codex and Antigravity normalized? | [cloud-quotas](specs/cloud-quotas/spec.md) |
+| How do provider-specific periods, money and enforcement interact? | [spending](specs/spending/spec.md) |
+| How do RAM, GPU memory, load averages and model lists behave? | [server-metrics](specs/server-metrics/spec.md) |
+| Which credentials, routes and settings may be used? | [host-boundaries](specs/host-boundaries/spec.md) |
+| What survives timeouts and concurrent invalidation? | [snapshot-resilience](specs/snapshot-resilience/spec.md) |
+| What happens to expired, hidden and stale values? | [panel-lifecycle](specs/panel-lifecycle/spec.md) |
+| How are testing, evidence and compatibility checked? | [runtime-evidence](specs/runtime-evidence/spec.md) |
 
 The [Reversa map](../docs/reversa/README.md) connects these requirements to implementation and tests. It also lists the evidence needed for a release review.
 

@@ -1615,7 +1615,7 @@ test('RouterAI maps non-monthly cap periods to their matching window labels', as
   const provider = { id: 'routerai', displayName: 'RouterAI', kind: 'routerai', apiKeyEnv: 'ROUTERAI_API_KEY' }
   const fetchImpl = async (url) => {
     if (url.endsWith('/credits')) return jsonResponse({ data: { credits: 1 } })
-    return jsonResponse({ data: { usage_monthly: 5, limit: 10, limit_reset: 'week', disabled: false } })
+    return jsonResponse({ data: { usage_monthly: 15, usage_weekly: 5, limit: 10, limit_reset: 'week', disabled: false } })
   }
   const result = await queryRouterAi(provider, { apiKey: 'sk', fetchImpl })
   assert.equal(result.meters[0].labelKey, 'weekly')

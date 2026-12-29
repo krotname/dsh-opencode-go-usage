@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.15.2 — 2026-12-29
+
+- Isolate in-flight provider and exporter reads and preserve independently available LiteLLM data through failures and timeouts.
+- Compare unrounded organization costs to enforced caps, keep incomplete amounts out of totals, and match RouterAI spend to the active period. The fractional-cent case was reported in #16.
+- Avoid unrelated Gemini reset dates, incorrect VRAM totals, old model limits, expired credits, and duplicate account mappings losing known payment dates. Keep unstructured upstream bodies out of diagnostics.
+- Expand the OpenSpec contracts and publish a scenario-to-test ledger, including explicit limits of the evidence.
+
 ## 2.15.1 — 2026-12-29
 
 - Show one rounded countdown unit across quota cards and reports. Keep the exact local date, adding clock time only for events less than 36 hours away. Quota checks still use the original timestamp.

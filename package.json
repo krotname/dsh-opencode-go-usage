@@ -1,6 +1,6 @@
 {
   "name": "@krt/dsh-opencode-go-usage",
-  "version": "2.15.1",
+  "version": "2.15.2",
   "description": "Provider Usage for DeepSeek Harness: monitor AI quotas, balances, spend limits and local GPU health in the composer and model settings. Eight UI locales, no runtime dependencies.",
   "type": "module",
   "main": "index.js",
@@ -37,7 +37,7 @@
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check lib/core.js && node scripts/locales.mjs",
-    "test": "node --test test/change-evidence.test.mjs test/core.test.mjs test/host.test.mjs test/client.test.mjs test/fuzz.test.mjs test/e2e.test.mjs test/stress.test.mjs",
+    "test": "node --test",
     "locales:sync": "node scripts/locales.mjs --write",
     "spec:validate": "openspec validate --all --strict --no-interactive --concurrency 1"
   },
@@ -67,6 +67,7 @@
     "openspec/README.md",
     "openspec/specs/*/spec.md",
     "docs/reversa/README.md",
+    "docs/reversa/coverage.json",
     "docs/assets/hero-*.png",
     "docs/assets/screenshots/*.png"
   ],

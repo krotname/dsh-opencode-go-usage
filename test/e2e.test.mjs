@@ -32,7 +32,7 @@ function listenServer(handler) {
   })
 }
 
-function createClientVm({ apiOrigin, locale = 'en-US' }) {
+function createClientVm({ apiOrigin, locale = 'en-US', clientSource = CLIENT_CODE }) {
   const listeners = new Map()
   const doc = {
     visibilityState: 'visible',
@@ -62,6 +62,7 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
   const timers = new Set()
   const intervals = new Set()
   const realFetch = (input, init = {}) => {
+    assert.ok(apiOrigin, 'Registration must not request usage')
     const target = typeof input === 'string' && input.startsWith('/') ? `${apiOrigin}${input}` : input
     const headers = { ...(init.headers || {}), origin: apiOrigin }
     return globalThis.fetch(target, { ...init, headers })
@@ -80,7 +81,7 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
     clearInterval(t) { intervals.delete(t); clearInterval(t) },
   }
   vm.createContext(sandbox)
-  new vm.Script(CLIENT_CODE, { filename: 'client.js' }).runInContext(sandbox)
+  new vm.Script(clientSource, { filename: 'client.js' }).runInContext(sandbox)
 
   const FRAGMENT = Symbol('Fragment')
   let active = null
@@ -168,8 +169,16 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
     get: (name) => (name === 'locale' ? localeService : undefined),
     effect: (cb) => { const d = cb(); if (typeof d === 'function') disposers.push(d); return () => {} },
     slots: {
-      inject: (_k, cb) => cb(),
-      register: (meta, comp) => { regs.set(meta.name, comp); return () => regs.delete(meta.name) },
+      inject: (name, cb) => {
+        const dispose = cb()
+        assert.ok(regs.has(name), `Missing registration for ${name}`)
+        if (typeof dispose === 'function') disposers.push(dispose)
+      },
+      register: (meta, comp) => {
+        assert.ok(!regs.has(meta.name), `Duplicate slot: ${meta.name}`)
+        regs.set(meta.name, comp)
+        return () => regs.delete(meta.name)
+      },
     },
   }
   definition.factory((name) => { if (name === 'react') return ReactFacade; throw new Error(name) }).apply(ctx)
@@ -197,6 +206,8 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
   }
   const renderers = []
   return {
+    pluginId: definition.id,
+    slots: regs,
     mount(name, props) { const r = new Renderer(regs.get(name), props); renderers.push(r); r.render(); return r },
     tree: (r) => evalNode(r.tree),
     text: (r) => collectText(evalNode(r.tree)),
@@ -220,6 +231,56 @@ function createClientVm({ apiOrigin, locale = 'en-US' }) {
     },
   }
 }
+
+function assertEntryPoints(hostApply, clientSource, manifest) {
+  const disposers = []
+  const routes = new Map(), tools = new Map(), commands = new Map()
+  const registry = (entries, field) => ({
+    register(item) {
+      const id = item[field]
+      assert.ok(!entries.has(id), `Duplicate registration: ${id}`)
+      entries.set(id, item)
+      return () => entries.delete(id)
+    },
+  })
+  const ctx = {
+    webServer: registry(routes, 'path'), tools: registry(tools, 'name'), commands: registry(commands, 'name'),
+    get() {},
+    on() { return () => {} },
+    effect(cb) {
+      const dispose = cb()
+      if (typeof dispose === 'function') disposers.push(dispose)
+    },
+    inject(names, cb) {
+      for (const name of names) assert.ok(ctx[name], name)
+      cb(ctx)
+    },
+  }
+  const client = createClientVm({ clientSource })
+  try {
+    hostApply(ctx)
+    for (const path of ['/api/provider-usage', '/api/opencode-go-usage', '/api/provider-usage/preferences']) {
+      assert.equal(routes.get(path)?.auth, 'required', path)
+      assert.equal(typeof routes.get(path)?.handler, 'function', path)
+    }
+    for (const name of ['provider_usage', 'opencode_go_usage']) assert.equal(typeof tools.get(name)?.execute, 'function', name)
+    for (const name of ['provider-usage', 'opencode-usage']) assert.equal(typeof commands.get(name)?.handler, 'function', name)
+    assert.equal(client.pluginId, manifest.name)
+    for (const slot of ['conversation.composer.dock', 'settings.models.provider-card', 'settings.section']) {
+      assert.equal(typeof client.slots.get(slot), 'function', slot)
+    }
+  } finally {
+    client.cleanup()
+    for (const dispose of disposers.reverse()) dispose()
+  }
+}
+
+test('Linked host and standalone client register both API names, tools, commands and all three slots', async () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'))
+  const host = await import(manifest.name)
+  const client = createRequire(import.meta.url).resolve(manifest.name + '/client')
+  assertEntryPoints(host.apply, await fsp.readFile(client, 'utf8'), manifest)
+})
 
 test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stale-while-error, oversized guard, and recovery', async () => {
   const proxyKey = 'synthetic-loopback-credential'
@@ -494,7 +555,10 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
     for (const required of ['package.json', 'index.js', 'client.js', 'lib/core.js', 'cordis.patch.yml', 'icon.svg', ...locales, 'README.md', 'LICENSE']) {
       assert.ok(packedPaths.has(required), `tarball must include ${required}`)
     }
-    for (const forbiddenPrefix of ['test/', '.git/', '.github/']) {
+    const ledger = JSON.parse(await fsp.readFile(path.join(ROOT_DIR, 'docs/reversa/coverage.json'), 'utf8'))
+    assert.ok(packedPaths.has('docs/reversa/coverage.json'))
+    for (const name of Object.keys(ledger)) assert.ok(packedPaths.has(`openspec/specs/${name}/spec.md`))
+    for (const forbiddenPrefix of ['test/', 'test-support/', '_reversa_sdd/', '_reversa_bugs/', '.reversa/', 'openspec/changes/', '.git/', '.github/']) {
       for (const p of packedPaths) {
         assert.equal(p.startsWith(forbiddenPrefix), false, `tarball must not ship ${p}`)
       }
@@ -513,6 +577,9 @@ test('Packaging E2E: npm pack produces a self-contained, importable, sanitized p
     assert.equal(typeof core.createUsageService, 'function')
     const manifest = JSON.parse(await fsp.readFile(path.join(unpackedRoot, 'package.json'), 'utf8'))
     assert.equal(manifest.version, pkg.version)
+    assert.equal(manifest.engines.dsh, pkg.engines.dsh)
+    const clientSource = await fsp.readFile(path.join(unpackedRoot, 'client.js'), 'utf8')
+    assertEntryPoints(mod.apply, clientSource, manifest)
     assert.equal(core.USER_AGENT, `deepseek-harness-provider-usage/${manifest.version}`)
     const resolve = createRequire(path.join(unpackedRoot, 'package.json')).resolve
     for (const [entry, file] of [['', 'index.js'], ['/client', 'client.js'], ...locales.map(f => [`/${f}`, f])]) {

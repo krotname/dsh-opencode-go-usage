@@ -10,6 +10,14 @@ Use this map with the [accepted contracts](../../openspec/README.md). It describ
 | Language | `locale/*.json` → `scripts/locales.mjs` → standalone client; host formatter → command and tool summary | Missing placeholder, regional or unknown tag, live switch | `npm run check`, client and host tests |
 | Distribution | `package.json` → tarball → extracted imports | Missing file, private address, unusable entry point | `test/e2e.test.mjs` |
 
+## Product-wide contract review
+
+The [scenario ledger](coverage.json) is keyed by capability. Each row follows the accepted specification in order and names the tests and the observation they establish. `full` means that the specified conditions have direct assertions in the synthetic environment, not a certification of an external service. `partial` discloses what requires separate acceptance. Do not count the number of spec files or passing tests as a coverage percentage.
+
+The reviewed baseline contained 21 requirements and 67 scenarios. The expanded review covers 49 requirements and 141 scenarios across nine capabilities. Two scenarios still need evidence outside unit assertions: admission in a linked host and physical layout. CI additionally exercises DSH compatibility. For layout, check a populated desktop panel and small viewport without changing a user profile.
+
+The consistency test rejects missing scenario rows, ambiguous test names and unmarked gaps. Run `npm test` and `npm run spec:validate` when changing a contract. Register reproduction, fix and delivery evidence separately; do not ship the private tracker or test credentials.
+
 ## Regression record: subscription cards behind a proxy
 
 Reversa 1.3.6 · focused discovery and depth inspection, not a security certification.
