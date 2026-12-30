@@ -1630,7 +1630,7 @@ window.__ModuleLoader__.load({
         // Never round balances/credits to whole units in the pill: small real
         // balances such as 0.40 credits must not be displayed as zero.
         parts.push(formatBalance(balances[0], lang, t, false))
-      } else if (parts.length > 0 && balances.length > 0 && worstSeverityBase(item) === 'err') {
+      } else if (balances.length > 0 && (item.kind === 'openai-codex' || worstSeverityBase(item) === 'err')) {
         // A quota can be exhausted while the subscription keeps working from
         // its remaining credits/balance (for example OpenAI Codex credits).
         const b = balances[0]
@@ -2848,7 +2848,8 @@ window.__ModuleLoader__.load({
           const subscription = activeProviderId === 'litellm-astra' && routes.length === 1 && catalogOnly(routes[0])
             && ['gpt-6.3-astra-subscription', 'gpt-6.2-sol-subscription', 'gpt-6.1-sol-subscription'].includes(activeModel)
             ? snap.providers.find(p => p.id === 'openai-codex' && p.kind === 'openai-codex' && p.ok
-              && p.meters?.some(m => Number.isFinite(m.percent)))
+              && (p.meters?.some(m => Number.isFinite(m.percent))
+                || p.balances?.some(b => b.currency === 'credits' && (b.unlimited || Number.isFinite(b.amount)))))
             : null
           const matches = subscription ? [subscription] : routes
           const pooled = matches.length > 1
