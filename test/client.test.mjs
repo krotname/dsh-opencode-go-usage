@@ -23,6 +23,53 @@ test('Astra and Sol use Codex quota only for subscription aliases', async () => 
   }
 })
 
+test('Selected model resolves paid Mistral balances and Gemini-only quota instead of proxy subscription', async () => {
+  const response = liteSnapshot()
+  response.providers = [
+    { id: 'litellm-astra', displayName: 'LiteLLM · Astra и Sol · подписка / API', kind: 'litellm', ok: true,
+      providerIds: ['litellm-astra', 'litellm-paid-high'], balances: [], meters: [],
+      stats: [{ id: 'modelCount', count: 78 }, { id: 'keyBudgetUnavailable', flag: true }] },
+    { id: 'openai-codex', displayName: 'OpenAI · Резерв', kind: 'openai-codex', ok: true,
+      meters: [{ id: 'codex:primary', labelKey: 'weekly', percent: 43, status: 'ok' }],
+      balances: [{ id: 'credits', currency: 'credits', amount: 123.456 }], stats: [] },
+    { id: 'openrouter', displayName: 'OpenRouter', kind: 'openrouter', ok: true, meters: [],
+      balances: [{ id: 'openrouter-credits', currency: 'USD', amount: 1.8344 }], stats: [] },
+    { id: 'routerai', displayName: 'RouterAI', kind: 'routerai', ok: true, meters: [],
+      balances: [{ id: 'rub', currency: 'RUB', amount: 135.06 }], stats: [] },
+    { id: 'antigravity-cpa', displayName: 'Antigravity Gemini (CPA подписка)', kind: 'antigravity', ok: true,
+      plan: 'Google AI Pro', balances: [], stats: [],
+      meters: [
+        { id: 'gemini-weekly', labelKey: 'weekly', percent: 1, status: 'ok', group: 'Gemini Models' },
+        { id: 'gemini-5h', labelKey: 'rolling', percent: 0, status: 'ok', group: 'Gemini Models' },
+        { id: '3p-weekly', labelKey: 'weekly', percent: 0, status: 'ok', group: 'Claude and GPT models' },
+        { id: 'model:gemini-4-neon-high:WTUS', labelKey: 'geminiModel', label: 'gemini-4-neon-high', percent: 0, status: 'ok' },
+      ] },
+    { id: 'go-krt6', displayName: 'OpenCode KRT6', kind: 'opencode-go', ok: true,
+      providerIds: ['litellm', 'litellm-go-high'], balances: [], stats: [],
+      meters: [
+        { id: 'rolling', labelKey: 'rolling', percent: 5, status: 'ok' },
+        { id: 'weekly', labelKey: 'weekly', percent: 10, status: 'ok' },
+        { id: 'monthly', labelKey: 'monthly', percent: 20, status: 'ok' },
+      ] },
+  ]
+  const cases = [
+    { provider: 'litellm-paid-high', model: 'openrouter/mistralai/mistral-5-flash', yes: /OpenRouter.*1\.83/, no: /LiteLLM|Astra|Codex/i },
+    { provider: 'litellm-paid-high', model: 'routerai/mistralai/mistral-5-flash', yes: /RouterAI.*135[.,]06/, no: /LiteLLM|Astra|Codex/i },
+    { provider: 'litellm-go-high', model: 'gemini-4-argon', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Go|Pool|Claude\/GPT|Astra/ },
+    { provider: 'antigravity-cpa', model: 'gemini-4-neon', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Claude\/GPT/ },
+  ]
+  for (const c of cases) {
+    const h = makeHarness({ response })
+    try {
+      const dock = h.mount('conversation.composer.dock', dockProps({ projection: { lastUsed: null, next: { provider: c.provider, model: c.model } } }))
+      await h.settle(dock)
+      const text = collectText(findButton(h.renderTree(dock)))
+      assert.match(text, c.yes, `${c.provider}/${c.model}`)
+      assert.doesNotMatch(text, c.no, `${c.provider}/${c.model}`)
+    } finally { h.cleanup() }
+  }
+})
+
 test('Composer pill resolves the active provider from the real {lastUsed,next} projection shape', async () => {
   const h = makeHarness({ response: makeSnapshot() })
   try {
