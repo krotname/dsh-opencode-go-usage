@@ -7,7 +7,8 @@ test('Astra and Sol use Codex quota only for subscription aliases', async () => 
   const response = liteSnapshot()
   response.providers = [
     { id: 'litellm-astra', kind: 'litellm', ok: true, displayName: 'Gateway', stats: [{ id: 'keyBudgetUnavailable', flag: true }] },
-    { id: 'openai-codex', kind: 'openai-codex', ok: true, meters: [{ labelKey: 'weekly', percent: 43 }] },
+    { id: 'openai-codex', kind: 'openai-codex', ok: true, meters: [{ labelKey: 'weekly', percent: 43 }],
+      balances: [{ id: 'credits', currency: 'credits', amount: 123.456 }] },
   ]
   for (const model of ['gpt-6.3-astra-subscription', 'gpt-6.2-sol-subscription', 'gpt-6.1-sol-subscription', 'gpt-6.3-astra-api', 'gpt-6.2-sol-api', null]) {
     const h = makeHarness({ response })
@@ -16,8 +17,8 @@ test('Astra and Sol use Codex quota only for subscription aliases', async () => 
       const dock = h.mount('conversation.composer.dock', dockProps({ projection: { next } }))
       await h.settle(dock)
       const text = collectText(findButton(h.renderTree(dock)))
-      if (model?.endsWith('-subscription')) assert.match(text, /Codex.*Remaining wk 57%/)
-      else assert.doesNotMatch(text, /Codex|57%/)
+      if (model?.endsWith('-subscription')) assert.match(text, /Codex.*Remaining wk 57%.*123\.46/)
+      else assert.doesNotMatch(text, /Codex|57%|123\.46/)
     } finally { h.cleanup() }
   }
 })

@@ -131,6 +131,7 @@ The composer SHALL collapse each fresh exhausted subscription independently, inc
 - **WHEN** a successful proxy reading contains a model count but no usage
 - **THEN** the composer omits that placeholder, keeping server metrics, actual budgets and errors visible
 - **AND** for the shared-account `litellm-astra` subscription aliases (Astra 6.3, Sol 6.2 and 6.1), the pill shows available `openai-codex` quota labeled Codex, never for paid API or unknown models
+- **AND** the Codex pill shows reported credits alongside remaining quota even before exhaustion, or alone when windows are unavailable
 
 ### Requirement: Distinguish exhaustion from warnings
 
