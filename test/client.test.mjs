@@ -944,7 +944,7 @@ test('Usage bars grow left to right while labels retain remaining quota in the d
   } finally { h.cleanup() }
 })
 
-test('Shared Go route presents every account, range by window, billing status and partial coverage', async () => {
+test('Shared Go route presents every account, pooled percentage by window, billing status and partial coverage', async () => {
   const response = liteSnapshot()
   response.providers = Array.from({ length: 6 }, (_, i) => ({
     id: `go-${i}`, displayName: `Account ${i}`, kind: 'opencode-go', providerIds: ['gateway', 'alternate'],
@@ -965,7 +965,7 @@ test('Shared Go route presents every account, range by window, billing status an
     const dock = await openLiteDock(h)
     const tree = h.renderTree(dock)
     const pill = collectText(findButton(tree))
-    assert.match(pill, /Go Pool ×6.*Remaining 5h 0–100% \(5\/6\) \/ wk 10–14% \(5\/6\)/)
+    assert.match(pill, /Go Pool ×6.*Remaining 5h 50% \(5\/6\) \/ wk 12% \(5\/6\)/)
     assert.doesNotMatch(pill, /Account|GPU/)
     assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
     assert.equal(byClass(tree, 'ocg-track').length, 8)
