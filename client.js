@@ -1569,12 +1569,11 @@ window.__ModuleLoader__.load({
       }
       const parts = []
       for (const { meter, values } of windows.values()) {
-        const min = Math.min(...values)
-        const max = Math.max(...values)
-        const range = min === max ? `${min}%` : `${min}–${max}%`
+        const total = values.reduce((sum, left) => sum + left, 0)
+        const pooled = Number((total / values.length).toFixed(1))
         const coverage = values.length === items.length ? '' : ` (${values.length}/${items.length})`
         const group = meter.group ? `${shortGroupLabel(meter.group)} ` : ''
-        parts.push(`${group}${shortMeterLabel(meter, lang)} ${range}${coverage}`)
+        parts.push(`${group}${shortMeterLabel(meter, lang)} ${pooled}%${coverage}`)
       }
       return parts.length ? `${t('quotaLeft')} ${parts.join(' / ')}` : t('noDataShort')
     }

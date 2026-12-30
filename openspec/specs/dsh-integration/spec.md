@@ -92,7 +92,7 @@ The client SHALL distinguish the active provider in the composer from the full l
 
 - **WHEN** multiple accounts list the selected route in `providerIds`
 - **THEN** the popover highlights all matching accounts and settings lists each account
-- **AND** the composer shows the pool size and the range of remaining percentages per window, marking partial coverage without inventing readings for failed accounts
+- **AND** the composer shows the pool size and a single remaining percentage per window (sum of available remaining percentages divided by the number of reporting accounts, rounded to one decimal place), marking partial coverage without inventing readings for failed accounts
 - **AND** cloud accounts and proxy pills do not include local GPUs or substitute model counts for quotas
 
 #### Scenario: Remaining quota, reset and billing have independent meanings
