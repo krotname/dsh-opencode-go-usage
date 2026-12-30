@@ -1578,7 +1578,7 @@ window.__ModuleLoader__.load({
       return parts.length ? `${t('quotaLeft')} ${parts.join(' / ')}` : t('noDataShort')
     }
 
-    function compactValue(item, lang, t) {
+    function compactValue(item, lang, t, activeModel) {
       if (item.kind === 'litellm') return keyCompactValue(item, lang, t)
       if (item.kind === 'local') {
         if (!item.ok) return t('noDataShort')
@@ -1593,7 +1593,11 @@ window.__ModuleLoader__.load({
       const credit = item.kind === 'openai-api' && item.balances?.find(b => b.id === 'openai-credit')
       if (credit) return `${t('balance')} ${formatBalance(credit, lang, t, false)}`
       if (!item.ok) return t('noDataShort')
-      const meters = Array.isArray(item.meters) ? item.meters : []
+      const rawMeters = Array.isArray(item.meters) ? item.meters : []
+      const geminiSelection = item.kind === 'antigravity' && typeof activeModel === 'string' && /^gemini/i.test(activeModel)
+      const meters = geminiSelection
+        ? rawMeters.filter((m) => m.labelKey !== 'geminiModel' && /gemini/i.test(m.group || ''))
+        : rawMeters
       const primaryMeters = meters.filter((m) => m.labelKey !== 'geminiModel')
       const stats = Object.fromEntries((item.stats || []).map((s) => [s.id, s]))
       if (item.kind === 'openai-api') {
@@ -1649,6 +1653,40 @@ window.__ModuleLoader__.load({
       }
       return parts.length > 0 ? parts.join(' / ') : t('noDataShort')
     }
+
+    // A route id is not enough to choose a quota: one proxy can serve models
+    // billed to different providers. Resolve the selected alias before display.
+    function selectedUsageProviders(providers, providerId, model) {
+      const routes = providers.filter((p) => matchesProvider(p, providerId))
+      const find = (id, kind) => providers.find((p) => p.id === id && (!kind || p.kind === kind)) || null
+      if (providerId === 'litellm-paid-high' && typeof model === 'string') {
+        const target = model.startsWith('openrouter/') ? find('openrouter', 'openrouter')
+          : model.startsWith('routerai/') ? find('routerai', 'routerai') : null
+        if (target) return { matches: [target], explicit: true }
+        return { matches: [], explicit: true }
+      }
+      const viaAstra = routes.length === 1 && catalogOnly(routes[0])
+      if (providerId === 'litellm-astra' && viaAstra) {
+        if (SUBSCRIPTION_ALIASES.has(model)) {
+          const codex = find('openai-codex', 'openai-codex')
+          return codex ? { matches: [codex], explicit: true } : { matches: [], explicit: true }
+        }
+        if (CODEX_API_ALIASES.has(model)) {
+          const api = find('openai-krot', 'openai-api')
+          return api ? { matches: [api], explicit: true } : { matches: [], explicit: true }
+        }
+        return { matches: [], explicit: true }
+      }
+      const goRoutes = routes.some((p) => p.kind === 'opencode-go') || /^litellm(?:-go-|$)/.test(String(providerId || ''))
+      if (goRoutes && model === 'gemini-4-argon') {
+        const antigravity = providers.find((p) => p.kind === 'antigravity') || null
+        return antigravity ? { matches: [antigravity], explicit: true } : { matches: [], explicit: true }
+      }
+      return { matches: routes, explicit: false }
+    }
+
+    const SUBSCRIPTION_ALIASES = new Set(['gpt-6.3-astra-subscription', 'gpt-6.2-sol-subscription', 'gpt-6.1-sol-subscription'])
+    const CODEX_API_ALIASES = new Set(['gpt-6.3-astra-api', 'gpt-6.2-sol-api', 'openai-krot/gpt-6.1-sol'])
 
     function catalogOnly(item) {
       return item.kind === 'litellm' && item.ok && !item.stale && !item.code && !item.plan
@@ -2843,19 +2881,12 @@ window.__ModuleLoader__.load({
 
           if (snap.status === 'ready' && snap.providers.length === 0) return null
 
-          const routes = snap.providers.filter((p) => matchesProvider(p, activeProviderId))
-          // The Astra proxy also serves paid API models; only these aliases share Codex quota.
-          const subscription = activeProviderId === 'litellm-astra' && routes.length === 1 && catalogOnly(routes[0])
-            && ['gpt-6.3-astra-subscription', 'gpt-6.2-sol-subscription', 'gpt-6.1-sol-subscription'].includes(activeModel)
-            ? snap.providers.find(p => p.id === 'openai-codex' && p.kind === 'openai-codex' && p.ok
-              && (p.meters?.some(m => Number.isFinite(m.percent))
-                || p.balances?.some(b => b.currency === 'credits' && (b.unlimited || Number.isFinite(b.amount)))))
-            : null
-          const matches = subscription ? [subscription] : routes
+          const selection = selectedUsageProviders(snap.providers, activeProviderId, activeModel)
+          const matches = selection.matches
           const pooled = matches.length > 1
           const featured = matches[0]
-            || snap.providers.find(p => p.ok && p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
-            || snap.providers.find(p => p.ok && !catalogOnly(p))
+            || (!selection.explicit && (snap.providers.find(p => p.ok && p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
+              || snap.providers.find(p => p.ok && !catalogOnly(p))))
             || null
           const pillProviders = matches.length ? matches : featured ? [featured] : []
 
@@ -2877,7 +2908,7 @@ window.__ModuleLoader__.load({
             const prefix = pooled
               ? `${matches.every((p) => p.kind === 'opencode-go') ? 'Go ' : ''}${t('pool')} ×${matches.length}`
               : shortProviderName(featured, lang)
-            const value = catalogOnly(featured) ? t('title') : pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t)
+            const value = catalogOnly(featured) ? t('title') : pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t, activeModel)
             pillAriaLabel = `${t('title')}: ${prefix} ${value}`
             pillText = h(
               React.Fragment,

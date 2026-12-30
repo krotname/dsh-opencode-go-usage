@@ -94,6 +94,7 @@ The client SHALL distinguish the active provider in the composer from the full l
 - **THEN** the popover highlights all matching accounts and settings lists each account
 - **AND** the composer shows the pool size and a single remaining percentage per window (sum of available remaining percentages divided by the number of reporting accounts, rounded to one decimal place), marking partial coverage without inventing readings for failed accounts
 - **AND** cloud accounts and proxy pills do not include local GPUs or substitute model counts for quotas
+- **AND** the selected model alias resolves to the account that supplies its quota: paid Mistral through OpenRouter or RouterAI shows that provider balance, Astra and Sol subscription aliases show shared Codex quota, and Gemini selection shows only Gemini limits (never the Go pool or Claude/GPT limits)
 
 #### Scenario: Remaining quota, reset and billing have independent meanings
 
