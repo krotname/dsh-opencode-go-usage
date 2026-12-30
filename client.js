@@ -2652,6 +2652,7 @@ window.__ModuleLoader__.load({
           const directoryState = React.useSyncExternalStore(subscribeDirectory, snapshotDirectory, nullSnapshot)
 
           let activeProviderId = null
+          let activeModel = null
           try {
             const sel = typeof props.useProjection === 'function' ? props.useProjection('modelSelection') : null
             // modelSelection's wire view is { lastUsed, next }; accept both that and a flat selection for compatibility.
@@ -2660,6 +2661,7 @@ window.__ModuleLoader__.load({
               : null
             if (current && typeof current.provider === 'string' && current.provider !== '') {
               activeProviderId = current.provider
+              activeModel = current.model
             }
           } catch {
             /* optional projection */
@@ -2667,6 +2669,7 @@ window.__ModuleLoader__.load({
           if (!activeProviderId && directoryState && directoryState.current
             && typeof directoryState.current.provider === 'string' && directoryState.current.provider !== '') {
             activeProviderId = directoryState.current.provider
+            activeModel = directoryState.current.model
           }
 
           let isRunning = false
@@ -2840,7 +2843,14 @@ window.__ModuleLoader__.load({
 
           if (snap.status === 'ready' && snap.providers.length === 0) return null
 
-          const matches = snap.providers.filter((p) => matchesProvider(p, activeProviderId))
+          const routes = snap.providers.filter((p) => matchesProvider(p, activeProviderId))
+          // The Astra proxy also serves paid API models; only these aliases share Codex quota.
+          const subscription = activeProviderId === 'litellm-astra' && routes.length === 1 && catalogOnly(routes[0])
+            && ['gpt-6.3-astra-subscription', 'gpt-6.2-sol-subscription', 'gpt-6.1-sol-subscription'].includes(activeModel)
+            ? snap.providers.find(p => p.id === 'openai-codex' && p.kind === 'openai-codex' && p.ok
+              && p.meters?.some(m => Number.isFinite(m.percent)))
+            : null
+          const matches = subscription ? [subscription] : routes
           const pooled = matches.length > 1
           const featured = matches[0]
             || snap.providers.find(p => p.ok && p.kind !== 'local' && p.kind !== 'unknown' && !catalogOnly(p))
