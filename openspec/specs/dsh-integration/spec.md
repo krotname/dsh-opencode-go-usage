@@ -37,6 +37,11 @@ The host SHALL register `/api/provider-usage` and `/api/opencode-go-usage` as au
 - **THEN** the route passes a refresh request and any `provider` filter to the usage service
 - **AND** a successful snapshot returns HTTP 200 even when individual providers report errors
 
+#### Scenario: Stream provider results as they complete
+- **WHEN** the owner requests either usage route with `Accept: application/x-ndjson`
+- **THEN** the host sends an NDJSON metadata frame, one provider frame for each result as soon as it resolves, and a final completed snapshot frame
+- **AND** a slow provider does not delay frames from already completed providers; plain JSON requests keep the existing single-response behavior
+
 ### Requirement: Edit panel preferences in the active DSH profile
 
 The client SHALL expose the same preferences from the usage popover and the `settings.section` contribution. The settings form SHALL load independently of usage and save only on an explicit action.

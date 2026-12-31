@@ -75,6 +75,7 @@ function createClientVm({ apiOrigin, locale = 'en-US', clientSource = CLIENT_COD
     fetch: realFetch,
     AbortController,
     console,
+    TextDecoder,
     setTimeout(fn, ms) { const t = setTimeout(fn, ms); timers.add(t); return t },
     clearTimeout(t) { timers.delete(t); clearTimeout(t) },
     setInterval(fn, ms) { const t = setInterval(fn, ms); intervals.add(t); return t },
@@ -291,9 +292,13 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     metricsMode: 'ok',  // 'ok' | '503' | 'oversized'
     metricsHits: 0,
     openaiSpend: 120.5,
+    holdOpenAi: true,
+    openAiSettled: false,
   }
+  let releaseOpenAi
+  const openAiGate = new Promise((resolve) => { releaseOpenAi = resolve })
 
-  const upstream = await listenServer((req, res) => {
+  const upstream = await listenServer(async (req, res) => {
     if (req.url === '/key/info' && req.method === 'GET') {
       if (req.headers.authorization !== `Bearer ${proxyKey}`) {
         res.writeHead(401); res.end(); return
@@ -324,6 +329,9 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
       return
     }
     if (req.url.startsWith('/openai/v1/organization/costs')) {
+      if (state.holdOpenAi) await openAiGate
+      if (res.destroyed) return
+      state.openAiSettled = true
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({
         data: [{ start_time: Math.floor(Date.now() / 1000), results: [{ amount: { value: state.openaiSpend, currency: 'usd' } }] }],
@@ -433,6 +441,9 @@ test('End-to-end over real HTTP TCP: Client -> Host -> live upstream stubs, stal
     })
 
     await client.waitFor(pill, (text) => text.includes('5h 78%'))
+    assert.equal(state.openAiSettled, false, 'the active pill renders from streaming frames before the slow OpenAI provider resolves')
+    state.holdOpenAi = false
+    releaseOpenAi()
     // Both local-a and local-b shared 1 metrics HTTP fetch!
     assert.equal(state.metricsHits, 1)
     assert.equal(state.proxyHits, 1)

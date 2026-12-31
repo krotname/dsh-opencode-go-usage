@@ -1976,15 +1976,30 @@ window.__ModuleLoader__.load({
           status: state.status === 'idle' ? 'loading' : state.status,
           refreshing: Boolean(refresh) || state.status === 'idle',
         })
+        const applyFinal = (data) => {
+          if (panelAtStart === panelSeq) acceptPanel(data.panel)
+          setState({
+            status: 'ready',
+            refreshing: false,
+            fetchedAt: data.fetchedAt || new Date().toISOString(),
+            configuredIds: Array.isArray(data.configuredIds) ? data.configuredIds : state.configuredIds,
+            lastFetchMs: Date.now(),
+            providers: Array.isArray(data.providers) ? data.providers.map(displayAccount) : state.providers,
+            error: null,
+          })
+          resetAt = nextQuotaReset(state.providers, startedAt)
+          scheduleReset()
+        }
         const task = (async () => {
           let timeoutId = null
           let controller = null
+          let timedOut = false
           try {
             const requestInit = {
               method: refresh ? 'POST' : 'GET',
               credentials: 'same-origin',
               cache: 'no-store',
-              headers: { accept: 'application/json' },
+              headers: { accept: typeof TextDecoder === 'undefined' ? 'application/json' : 'application/x-ndjson, application/json' },
             }
             if (typeof AbortController !== 'undefined') {
               controller = new AbortController()
@@ -1992,10 +2007,18 @@ window.__ModuleLoader__.load({
               requestInit.signal = controller.signal
             }
             const requestPromise = Promise.resolve()
-              .then(() => fetch(API_PATH, requestInit))
-              .then(async (res) => ({ res, data: await res.json().catch(() => null) }))
+              .then(async () => {
+                const res = await fetch(API_PATH, requestInit)
+                const contentType = res && typeof res.headers?.get === 'function' ? (res.headers.get('content-type') || '') : ''
+                if (res.ok && contentType.toLowerCase().includes('application/x-ndjson')
+                  && res.body && typeof res.body.getReader === 'function') {
+                  return { res, stream: true }
+                }
+                return { res, data: await res.json().catch(() => null), stream: false }
+              })
             const timeoutPromise = new Promise((_, reject) => {
               timeoutId = setTimeout(() => {
+                timedOut = true
                 const timeoutError = new Error('timeout')
                 timeoutError.name = 'TimeoutError'
                 try { controller?.abort() } catch { /* ignore */ }
@@ -2003,42 +2026,119 @@ window.__ModuleLoader__.load({
               }, FETCH_TIMEOUT_MS)
               activeTimeoutId = timeoutId
             })
-            const { res, data } = await Promise.race([requestPromise, timeoutPromise])
-            if (timeoutId !== null) {
-              clearTimeout(timeoutId)
-              if (activeTimeoutId === timeoutId) activeTimeoutId = null
-              timeoutId = null
-            }
+            const outcome = await Promise.race([requestPromise, timeoutPromise])
+            const { res } = outcome
             if (disposed || seq !== requestSeq) return
-            if (!res.ok || !data || data.ok === false) {
+            if (!res.ok) {
               setState({
                 status: 'error',
                 refreshing: false,
                 lastFetchMs: Date.now(),
-                error: res.status === 403 || res.status === 405 ? `HTTP ${res.status}` : (data && data.error) || `HTTP ${res.status}`,
+                error: res.status === 403 || res.status === 405 ? `HTTP ${res.status}` : (outcome.data && outcome.data.error) || `HTTP ${res.status}`,
               })
               return
             }
-            if (panelAtStart === panelSeq) acceptPanel(data.panel)
-            setState({
-              status: 'ready',
-              refreshing: false,
-              fetchedAt: data.fetchedAt || new Date().toISOString(),
-              configuredIds: Array.isArray(data.configuredIds) ? data.configuredIds : [],
-              lastFetchMs: Date.now(),
-              providers: Array.isArray(data.providers) ? data.providers.map(displayAccount) : [],
-              error: null,
-            })
-            resetAt = nextQuotaReset(state.providers, startedAt)
-            scheduleReset()
+            if (outcome.stream) {
+              const reader = res.body.getReader()
+              const decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null
+              let buffer = ''
+              let metaIds = []
+              let completed = false
+              const handleLine = (line) => {
+                if (!line) return
+                let frame
+                try { frame = JSON.parse(line) } catch { return }
+                if (!frame || typeof frame !== 'object') return
+                if (frame.type === 'error') {
+                  throw new Error(typeof frame.error === 'string' && frame.error ? frame.error : 'HTTP error')
+                }
+                if (disposed || seq !== requestSeq) return
+                if (frame.type === 'meta') {
+                  if (panelAtStart === panelSeq) acceptPanel(frame.panel)
+                  if (Array.isArray(frame.configuredIds)) {
+                    metaIds = frame.configuredIds
+                    setState({ configuredIds: metaIds })
+                  }
+                  return
+                }
+                if (frame.type === 'provider' && frame.provider && typeof frame.provider === 'object') {
+                  const incoming = displayAccount(frame.provider)
+                  const exists = state.providers.some(item => item.id === incoming.id)
+                  const providers = exists
+                    ? state.providers.map(item => item.id === incoming.id ? incoming : item)
+                    : [...state.providers, incoming]
+                  setState({
+                    status: 'ready',
+                    refreshing: true,
+                    fetchedAt: incoming.fetchedAt || state.fetchedAt || new Date().toISOString(),
+                    configuredIds: metaIds.length ? metaIds : state.configuredIds,
+                    providers,
+                    error: null,
+                  })
+                  resetAt = nextQuotaReset(state.providers, startedAt)
+                  scheduleReset()
+                  return
+                }
+                if (frame.type === 'done') {
+                  completed = true
+                  applyFinal(frame)
+                }
+              }
+              const consume = (text) => {
+                buffer += text
+                let nl
+                while ((nl = buffer.indexOf('\n')) >= 0) {
+                  handleLine(buffer.slice(0, nl).trim())
+                  buffer = buffer.slice(nl + 1)
+                }
+              }
+              try {
+                while (true) {
+                  const chunk = await reader.read()
+                  if (disposed || seq !== requestSeq) return
+                  if (chunk.done) {
+                    const tail = decoder ? decoder.decode() : ''
+                    if (tail) consume(tail)
+                    if (buffer.trim()) handleLine(buffer.trim())
+                    break
+                  }
+                  const text = typeof chunk.value === 'string'
+                    ? chunk.value
+                    : (decoder ? decoder.decode(chunk.value, { stream: true }) : '')
+                  if (text) consume(text)
+                }
+              } finally {
+                try { reader.releaseLock?.() } catch { /* ignore */ }
+              }
+              if (!completed && !disposed && seq === requestSeq) {
+                setState({
+                  status: 'error',
+                  refreshing: false,
+                  lastFetchMs: Date.now(),
+                  error: 'stream incomplete',
+                })
+              }
+              return
+            }
+            const data = outcome.data
+            if (!data || data.ok === false) {
+              setState({
+                status: 'error',
+                refreshing: false,
+                lastFetchMs: Date.now(),
+                error: (data && data.error) || `HTTP ${res.status}`,
+              })
+              return
+            }
+            applyFinal(data)
           } catch (err) {
             if (disposed || seq !== requestSeq) return
-            const timedOut = err?.name === 'TimeoutError'
+            const isTimeout = timedOut || err?.name === 'TimeoutError'
             setState({
               status: 'error',
               refreshing: false,
               lastFetchMs: Date.now(),
-              error: timedOut ? 'timeout' : (err && typeof err.message === 'string' ? err.message : String(err)),
+              error: isTimeout ? 'timeout' : (err && typeof err.message === 'string' ? err.message : String(err)),
             })
           } finally {
             if (timeoutId !== null) {
@@ -3233,11 +3333,11 @@ window.__ModuleLoader__.load({
               if (syncedMissingRef.current === providerId) syncedMissingRef.current = null
               return
             }
-            if (snap.status === 'ready' && syncedMissingRef.current !== providerId) {
+            if (snap.status === 'ready' && !snap.refreshing && syncedMissingRef.current !== providerId) {
               syncedMissingRef.current = providerId
               void store.refresh()
             }
-          }, [providerId, props?.configured, hasItem, snap.status])
+          }, [providerId, props?.configured, hasItem, snap.status, snap.refreshing])
 
           if (!providerId || props?.configured === false) return null
           const items = snap.providers.filter((p) => matchesProvider(p, providerId))

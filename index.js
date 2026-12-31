@@ -849,6 +849,56 @@ export function apply(ctx, rawConfig = {}) {
         const url = new URL(req.url || '/api/provider-usage', 'http://localhost')
         const providerId = url.searchParams.get('provider')?.trim() || undefined
         const refresh = method === 'POST' || url.searchParams.get('refresh') === '1' || url.searchParams.get('refresh') === 'true'
+        const accept = String(req.headers?.accept || '').toLowerCase()
+        const wantsStream = accept.includes('application/x-ndjson') && typeof res.write === 'function'
+        if (wantsStream) {
+          res.statusCode = 200
+          res.setHeader('content-type', 'application/x-ndjson; charset=utf-8')
+          res.setHeader('cache-control', 'no-store, no-transform')
+          res.setHeader('x-accel-buffering', 'no')
+          if (typeof res.flushHeaders === 'function') res.flushHeaders()
+          const controller = new AbortController()
+          const onClose = () => {
+            if (!res.writableEnded && !res.destroyed) controller.abort()
+          }
+          res.on?.('close', onClose)
+          const alive = () => !res.writableEnded && !res.destroyed
+          const writeFrame = (frame) => {
+            if (!alive()) return false
+            try {
+              res.write(JSON.stringify(frame) + '\n')
+              return true
+            } catch {
+              return false
+            }
+          }
+          const heartbeat = setInterval(() => {
+            if (!alive()) return
+            try { res.write('\n') } catch { /* client went away */ }
+          }, 10_000)
+          heartbeat.unref?.()
+          try {
+            for await (const frame of service.streamSnapshot({ providerId, refresh, signal: controller.signal })) {
+              if (!alive()) break
+              if (frame.type === 'meta' || frame.type === 'done') {
+                writeFrame({ ...frame, ok: true, panel: panel.read() })
+              } else {
+                writeFrame(frame)
+              }
+            }
+            if (alive()) res.end()
+          } catch (error) {
+            const rawErr = error instanceof Error ? error.message : String(error)
+            if (alive()) {
+              writeFrame({ type: 'error', ok: false, code: 'INTERNAL_ERROR', error: rawErr.slice(0, 300) })
+              try { res.end() } catch { /* client went away */ }
+            }
+          } finally {
+            clearInterval(heartbeat)
+            res.off?.('close', onClose)
+          }
+          return
+        }
         const snapshot = await service.getSnapshot({ providerId, refresh })
         return sendJson(res, 200, { ok: true, ...snapshot, panel: panel.read() })
       } catch (error) {

@@ -65,6 +65,7 @@ function makeHarness({ response, clock, locale = 'en-US', localeAtSubscribe, nav
   const fetchImpl = async (url, init = {}) => {
     fetchCalls.push({ url, init })
     const value = typeof response === 'function' ? await response(url, init) : response
+    if (value && value.__response) return value
     if (value && value.__error) {
       return { ok: false, status: value.status || 500, json: async () => ({ ok: false, error: value.error }) }
     }
@@ -76,6 +77,7 @@ function makeHarness({ response, clock, locale = 'en-US', localeAtSubscribe, nav
   const sandbox = {
     window, document, navigator: { language: navigatorLanguage, languages: [navigatorLanguage] }, fetch: fetchImpl,
     console,
+    TextDecoder,
     setTimeout(fn, ms) { const t = setTimeout(fn, ms); timers.add(t); return t },
     clearTimeout(t) { timers.delete(t); clearTimeout(t) },
     setInterval(fn, ms) { const t = setInterval(fn, ms); intervals.add(t); return t },

@@ -2434,3 +2434,70 @@ test('Legacy NanoGPT image meters are hidden from the panel and compact pill', a
     h.cleanup()
   }
 })
+
+test('Streaming NDJSON renders each provider as soon as its frame arrives', async () => {
+  const snapshot = makeSnapshot()
+  const first = snapshot.providers.find(p => p.id === 'opencode-main')
+  const second = snapshot.providers.find(p => p.id === 'routerai')
+  const panel = { collapseExhausted: true, showBalances: true, showBilling: true, showServers: true, pollSeconds: 60, warnAt: 80, showInactiveLimit: true }
+  const encoder = new TextEncoder()
+  let queue = []
+  let waiters = []
+  let closed = false
+  const reader = {
+    read() {
+      if (queue.length) return Promise.resolve({ done: false, value: encoder.encode(queue.shift()) })
+      if (closed) return Promise.resolve({ done: true, value: undefined })
+      return new Promise(resolve => waiters.push(resolve))
+    },
+    releaseLock() {},
+  }
+  const response = {
+    __response: true, ok: true, status: 200,
+    headers: { get: name => name.toLowerCase() === 'content-type' ? 'application/x-ndjson; charset=utf-8' : null },
+    body: { getReader: () => reader },
+  }
+  const stream = {
+    push(text) {
+      if (waiters.length) waiters.shift()({ done: false, value: encoder.encode(text) })
+      else queue.push(text)
+    },
+    close() {
+      closed = true
+      while (waiters.length) waiters.shift()({ done: true, value: undefined })
+    },
+  }
+  const h = makeHarness({ response: async () => response, locale: 'en-US', innerWidth: 1280, innerHeight: 900 })
+  try {
+    const dock = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'opencode-main', model: 'm' }, next: null },
+    }))
+    const card = h.mount('settings.models.provider-card', { provider: { provider: 'routerai' }, configured: true, keyConfigured: true })
+    await h.settle(dock); await h.settle(card)
+    stream.push(JSON.stringify({ type: 'meta', configuredIds: snapshot.configuredIds, total: 2, panel }) + '\n')
+    await h.settle(dock); await h.settle(card)
+    const firstLine = JSON.stringify({ type: 'provider', provider: first }) + '\n'
+    const cut = Math.floor(firstLine.length / 2)
+    stream.push(firstLine.slice(0, cut))
+    await h.settle(dock); dock.render(); await h.settle(dock)
+    assert.doesNotMatch(collectText(h.renderTree(dock)), /88%/, 'partial JSON line is buffered until newline')
+    stream.push(firstLine.slice(cut))
+    await h.settle(dock); dock.render(); await h.settle(dock)
+    card.render(); await h.settle(card)
+    assert.match(collectText(h.renderTree(dock)), /88%/, 'the first provider is visible before the slow one finishes')
+    assert.match(collectText(h.renderTree(card)), /Loading usage…/, 'the pending provider keeps its loading state')
+    assert.equal(h.fetchCalls.filter(call => !call.url.endsWith('/preferences')).length, 1)
+    stream.push(JSON.stringify({ type: 'provider', provider: second }) + '\n')
+    await h.settle(dock); await h.settle(card)
+    card.render(); await h.settle(card)
+    assert.match(collectText(h.renderTree(card)), /Monthly spend: RUB/, 'the second provider appears as soon as its frame arrives')
+    stream.push(JSON.stringify({ type: 'done', ok: true, fetchedAt: snapshot.fetchedAt, configuredIds: snapshot.configuredIds, providers: [first, second], panel }) + '\n')
+    stream.close()
+    await h.settle(dock); await h.settle(card)
+    const finalText = collectText(h.renderTree(dock)) + ' ' + collectText(h.renderTree(card))
+    assert.match(finalText, /88%/)
+    assert.match(finalText, /Monthly spend: RUB/)
+  } finally {
+    h.cleanup()
+  }
+})

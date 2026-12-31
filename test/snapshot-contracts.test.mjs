@@ -435,3 +435,36 @@ test('NanoGPT infers weekly depletion from use and zero remaining without a limi
     }
   }
 })
+
+test('streamSnapshot emits resolved providers immediately while slower ones continue', async () => {
+  const providers = [
+    { id: 'fast-go', displayName: 'Fast Go', kind: 'opencode-go', apiKeyEnv: 'FAST', usageUrl: 'https://fast-go.example/usage' },
+    { id: 'slow-go', displayName: 'Slow Go', kind: 'opencode-go', apiKeyEnv: 'SLOW', usageUrl: 'https://slow-go.example/usage' },
+  ]
+  let releaseSlow
+  const slowGate = new Promise((resolve) => { releaseSlow = resolve })
+  const service = serviceFor(providers, async (url) => {
+    if (url.includes('slow-go')) await slowGate
+    return json({ usage: { rolling: { percent: url.includes('slow-go') ? 30 : 12, resetsAt: '2035-01-01T00:00:00Z' } } })
+  }, { config: { timeoutMs: 2000, providerDeadlineMs: 1500 } })
+  const iterator = service.streamSnapshot()[Symbol.asyncIterator]()
+  const meta = await iterator.next()
+  assert.equal(meta.value.type, 'meta')
+  assert.equal(meta.value.total, 2)
+  assert.deepEqual(meta.value.configuredIds, ['fast-go', 'slow-go'])
+  const first = await iterator.next()
+  assert.equal(first.value.type, 'provider')
+  assert.equal(first.value.provider.id, 'fast-go')
+  assert.equal(first.value.provider.ok, true)
+  assert.equal(first.value.provider.meters[0].percent, 12)
+  releaseSlow()
+  const second = await iterator.next()
+  assert.equal(second.value.type, 'provider')
+  assert.equal(second.value.provider.id, 'slow-go')
+  assert.equal(second.value.provider.meters[0].percent, 30)
+  const done = await iterator.next()
+  assert.equal(done.value.type, 'done')
+  assert.deepEqual(done.value.providers.map(p => p.id), ['fast-go', 'slow-go'])
+  assert.equal(done.value.configuredIds.includes('fast-go'), true)
+  assert.equal((await iterator.next()).done, true)
+})

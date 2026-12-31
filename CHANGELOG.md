@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.6 — 2026-12-31
+
+- Stream provider limits as they load. The owner HTTP API answers `Accept: application/x-ndjson` with an immediate metadata frame, a frame for each provider the moment it settles, and a final completed snapshot; plain JSON clients and tools keep the existing response shape.
+- The composer pill, popover and model cards merge streamed providers into the current view immediately. Already loaded limits appear while slower providers keep their loading state, refresh indicators clear only after the final frame, partial data is kept on stream interruption, and stale frames from superseded requests are ignored.
+
 ## 2.15.5 — 2026-12-31
 
 - Keep the composer pill visible below the Provider Usage popover on phones. Pin the popover header while the provider list scrolls so close and settings stay reachable, and keep the final card and footer clear of the bottom edge.
