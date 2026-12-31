@@ -57,6 +57,8 @@ test('Selected model resolves paid Mistral balances and Gemini-only quota instea
     { provider: 'litellm-paid-high', model: 'routerai/mistralai/mistral-5-flash', yes: /RouterAI.*135[.,]06/, no: /LiteLLM|Astra|Codex/i },
     { provider: 'litellm-go-high', model: 'gemini-4-argon', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Go|Pool|Claude\/GPT|Astra/ },
     { provider: 'antigravity-cpa', model: 'gemini-4-neon', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Claude\/GPT/ },
+    { provider: 'litellm-google', model: 'gemini-4-neon', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Claude\/GPT|LiteLLM|RouterAI/ },
+    { provider: 'litellm-google', model: 'gemini-helium', yes: /Antigravity.*Remaining wk 99% \/ 5h 100%/, no: /Claude\/GPT|LiteLLM|RouterAI/ },
   ]
   for (const c of cases) {
     const h = makeHarness({ response })

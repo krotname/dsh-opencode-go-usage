@@ -1676,6 +1676,10 @@ window.__ModuleLoader__.load({
         }
         return { matches: [], explicit: true }
       }
+      if (providerId === 'litellm-google') {
+        const antigravity = providers.find((p) => p.kind === 'antigravity') || null
+        return antigravity ? { matches: [antigravity], explicit: true } : { matches: [], explicit: true }
+      }
       const goRoutes = routes.some((p) => p.kind === 'opencode-go') || /^litellm(?:-go-|$)/.test(String(providerId || ''))
       if (goRoutes && model === 'gemini-4-argon') {
         const antigravity = providers.find((p) => p.kind === 'antigravity') || null
