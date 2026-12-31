@@ -756,8 +756,8 @@ test('queryNanoGpt combines subscription quotas, cash balance, and 30-day usage'
   assert.equal(result.plan, 'active')
   assert.deepEqual(result.meters.map((m) => [m.id, m.labelKey, m.percent, m.status]), [
     ['weeklyInputTokens', 'weeklyInputTokens', 25, 'ok'],
-    ['dailyImages', 'dailyImages', 25, 'ok'],
   ])
+  assert.equal(result.meters.some((m) => m.id === 'dailyImages'), false, 'image quotas are intentionally hidden')
   assert.deepEqual(result.balances, [{ id: 'usd', currency: 'USD', amount: 1.25 }])
   const stats = Object.fromEntries(result.stats.map((s) => [s.id, s]))
   assert.equal(stats.spend30d.amount, 0.42)
@@ -788,8 +788,8 @@ test('queryNanoGpt clamps over-limit quotas, skips degraded windows, and tolerat
   assert.equal(result.plan, 'grace')
   assert.deepEqual(result.meters.map((m) => [m.id, m.percent, m.status]), [
     ['weeklyInputTokens', 100, 'rate-limited'],
-    ['dailyImages', 0, 'ok'],
   ])
+  assert.equal(result.meters.some((m) => m.id === 'dailyImages'), false, 'image quotas are intentionally hidden')
   assert.deepEqual(result.balances, [])
 
   const allFail = await queryNanoGpt(provider, { apiKey: 'sk-nano-test', fetchImpl: async () => jsonResponse({ error: { message: 'bad key' } }, 401) })

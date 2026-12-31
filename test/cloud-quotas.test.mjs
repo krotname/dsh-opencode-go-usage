@@ -71,11 +71,11 @@ function nano(subscription, cash, totals) {
   })
 }
 
-test('NanoGPT converts fractions and millisecond resets and skips degraded windows', async () => {
+test('NanoGPT converts fractions and millisecond resets while omitting image quotas', async () => {
   const result = await nano({
     weeklyInputTokens: { percentUsed: 0.25, resetAt: now() + hour },
     dailyInputTokens: { percentUsed: 0.4, resetAt: now() + 2 * hour },
-    dailyImages: { percentUsed: 1, degraded: true },
+    dailyImages: { percentUsed: 0.2, resetAt: now() + 3 * hour },
   })
   assert.equal(result.ok, true)
   assert.deepEqual(result.meters.map(m => [m.id, m.percent, m.resetsAt]), [

@@ -418,7 +418,6 @@ function makeSnapshot() {
         id: 'nanogpt', displayName: 'NanoGPT', kind: 'nanogpt', ok: true, plan: 'active', fetchedAt: isoFuture,
         meters: [
           { id: 'weeklyInputTokens', labelKey: 'weeklyInputTokens', percent: 0, status: 'ok', resetsAt: isoFuture },
-          { id: 'dailyImages', labelKey: 'dailyImages', percent: 0, status: 'ok', resetsAt: isoFuture },
         ],
         balances: [{ id: 'usd', currency: 'USD', amount: 0 }],
         stats: [

@@ -1032,7 +1032,8 @@ test('Shared Go route presents every account, pooled percentage by window, billi
     const dock = await openLiteDock(h)
     const tree = h.renderTree(dock)
     const pill = collectText(findButton(tree))
-    assert.match(pill, /Go Pool ×6.*Remaining 5h 50% \(5\/6\) \/ wk 12% \(5\/6\)/)
+    assert.match(pill, /Go Pool ×6.*5h 50% \(5\/6\) \/ wk 12% \(5\/6\)/)
+    assert.doesNotMatch(pill, /Remaining/) 
     assert.doesNotMatch(pill, /Account|GPU/)
     assert.equal(byClass(tree, 'ocg-dot-warn').length, 1)
     assert.equal(byClass(tree, 'ocg-track').length, 8)
@@ -2336,8 +2337,9 @@ test('Narrow Fold widths fit the popover, wrap long names and keep touch targets
     const h = makeHarness({ response: snap, locale: 'ru-RU', innerWidth, innerHeight: 780, navigatorLanguage: 'ru-RU' })
     try {
       const css = h.document.head.children.find(el => el.tag === 'style').textContent
-      assert.match(css, /@media \(max-width:480px\)\{\.ocg-popover\{left:max\(12px,env\(safe-area-inset-left\)\) !important;right:max\(12px,env\(safe-area-inset-right\)\) !important;top:max\(12px,env\(safe-area-inset-top\)\) !important;bottom:max\(12px,env\(safe-area-inset-bottom\)\) !important;width:auto !important;max-height:none !important;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;/)
+      assert.match(css, /@media \(max-width:480px\)\{\.ocg-popover\{width:calc\(100vw - 16px\);padding:0 10px 8px;\}\.ocg-head\{margin:0 -10px 6px;padding:8px 10px 6px;\}/)
       assert.match(css, /\.ocg-popover\{[^}]*overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;/)
+      assert.match(css, /\.ocg-head\{position:sticky;top:0;z-index:2;/) 
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-btn\{min-height:32px;/)
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-pill\{min-height:32px;/)
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-popover \.ocg-provider:not\(\.ocg-provider-compact\):has\(>\.ocg-balances\)\{flex-flow:column nowrap;/)
@@ -2366,12 +2368,69 @@ test('Narrow Fold widths fit the popover, wrap long names and keep touch targets
       assert.ok(width <= innerWidth - 24, `popover width ${width} must fit ${innerWidth}px viewport`)
       assert.ok(left >= 12 && left + width <= innerWidth - 12, `popover left/width ${left}/${width} must stay inside ${innerWidth}px viewport`)
       const style = popover[0].props.style
-      assert.equal(Number.parseFloat(String(style.top)), 12, 'narrow popover must span from the top inset')
-      assert.equal(Number.parseFloat(String(style.bottom)), 12, 'narrow popover must extend to the bottom inset')
-      assert.equal(Number.parseFloat(String(style.right)), 12, 'narrow sheet must keep symmetric side insets')
-      assert.ok(Number.parseFloat(String(style.maxHeight)) <= 780 - 24, 'narrow sheet must stay within the viewport height')
+      assert.equal(style.top, undefined, 'narrow popover stays anchored above the composer pill, keeping the pill visible')
+      const bottomInset = Number.parseFloat(String(style.bottom))
+      const maxHeight = Number.parseFloat(String(style.maxHeight))
+      assert.ok(Number.isFinite(bottomInset) && bottomInset >= 80, 'popover bottom keeps clear of the visible pill')
+      assert.ok(Number.isFinite(maxHeight) && maxHeight <= 780 - 24, 'popover height must stay within the viewport')
+      assert.ok(780 - bottomInset - maxHeight >= 0, 'popover top must not leave the viewport')
     } finally {
       h.cleanup()
     }
+  }
+})
+
+test('Phone pill shows every pooled window including month and wraps instead of truncating', async () => {
+  const response = liteSnapshot()
+  response.providers = Array.from({ length: 6 }, (_, i) => ({
+    id: 'phone-go-' + i, displayName: 'Go account ' + i, kind: 'opencode-go', providerIds: ['gateway', 'alternate'], ok: true,
+    meters: [
+      { labelKey: 'rolling', percent: 1.2, resetsAt: isoFuture },
+      { labelKey: 'weekly', percent: 31.5, resetsAt: isoFuture },
+      { labelKey: 'monthly', percent: 75, resetsAt: isoFuture },
+    ],
+  }))
+  const h = makeHarness({ response, locale: 'ru-RU', navigatorLanguage: 'ru-RU', innerWidth: 360, innerHeight: 840 })
+  try {
+    const css = h.document.head.children.find(el => el.tag === 'style').textContent
+    assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-pill\{[^}]*padding:4px 6px;gap:4px;font-size:11px;white-space:normal;\}/)
+    assert.match(css, /\.ocg-pill-label\{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:16px;\}/)
+    const dock = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: null, next: { provider: 'gateway', model: 'm' } },
+    }))
+    await h.settle(dock)
+    const pill = collectText(findButton(h.renderTree(dock)))
+    assert.match(pill, /Go Пул ×6/)
+    assert.match(pill, /5ч 98\.8% \/ нед 68\.5% \/ мес 25%/)
+    assert.doesNotMatch(pill, /Осталось/)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Legacy NanoGPT image meters are hidden from the panel and compact pill', async () => {
+  const response = makeSnapshot()
+  const nano = response.providers.find(p => p.id === 'nanogpt')
+  nano.meters.push({ id: 'dailyImages', labelKey: 'dailyImages', percent: 0, status: 'ok', resetsAt: isoFuture })
+  const h = makeHarness({ response, locale: 'ru-RU', navigatorLanguage: 'ru-RU', innerWidth: 360, innerHeight: 840 })
+  try {
+    const dock = h.mount('conversation.composer.dock', dockProps({
+      projection: { lastUsed: { provider: 'nanogpt', model: 'm' }, next: null },
+    }))
+    await h.settle(dock)
+    const pill = collectText(findButton(h.renderTree(dock)))
+    assert.doesNotMatch(pill, /карт|dailyImages/)
+    assert.match(pill, /нед 100%/)
+    findButton(h.renderTree(dock)).props.onClick()
+    await h.settle(dock)
+    dock.render()
+    await h.settle(dock)
+    const tree = h.renderTree(dock)
+    assert.doesNotMatch(collectText(tree), /Изображения сегодня|dailyImages/)
+    const nanoCard = byClass(tree, 'ocg-provider').find(card => collectText(card).includes('NanoGPT'))
+    assert.ok(nanoCard)
+    assert.equal(byClass(nanoCard, 'ocg-meter').some(meter => /dailyImages/.test(String(meter.props?.title || ''))), false)
+  } finally {
+    h.cleanup()
   }
 })

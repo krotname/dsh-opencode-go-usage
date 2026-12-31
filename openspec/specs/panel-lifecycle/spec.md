@@ -64,4 +64,4 @@ The dialog SHALL maintain focus navigation and fit available viewport bounds.
 
 #### Scenario: Narrow viewport
 - **WHEN** the viewport is 360-412 CSS px wide
-- **THEN** the popover, pill and provider cards fit without horizontal scrolling, long provider and model names wrap, the panel uses the available viewport height inside safe-area insets as a vertically scrollable sheet so lower cards remain reachable, and controls keep at least 32 px touch targets
+- **THEN** the popover opens above the composer pill without covering it, long provider and model names wrap, the header stays visible while the provider list scrolls so the close control remains available, the compact pill shows all pooled windows including the month and wraps instead of ellipsizing, and controls keep at least 32 px touch targets

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.5 — 2026-12-31
+
+- Keep the composer pill visible below the Provider Usage popover on phones. Pin the popover header while the provider list scrolls so close and settings stay reachable, and keep the final card and footer clear of the bottom edge.
+- Show the month in the compact pooled pill on narrow screens: omit the redundant leading "Remaining" word, tighten phone spacing and let long values wrap instead of truncating.
+- Remove the NanoGPT daily image-generation quota from usage output, the panel and locale dictionaries. Token windows, balance and 30-day usage remain.
+
 ## 2.15.4 — 2026-12-31
 
 - Keep the Provider Usage panel fully inside phone viewports: on widths up to 480 px it opens as a full-height scroll sheet inside safe-area insets, so the composer anchor no longer clips lower provider cards and their monthly rows. Touch scrolling is explicitly enabled with contained overscroll; every card and the footer remain reachable on 360–412 px screens.

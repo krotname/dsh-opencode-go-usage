@@ -36,7 +36,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Limit",
         "weeklyInputTokens": "Weekly · input tokens",
         "dailyInputTokens": "Daily · input tokens",
-        "dailyImages": "Images today",
         "monthlyLimit": "Monthly limit",
         "rateLimited": "Limit reached",
         "resetsIn": "resets in {countdown}",
@@ -113,7 +112,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "wk",
         "shortMonth": "mo",
         "shortDay": "d",
-        "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "m",
         "shortCredits": "cr.",
@@ -159,7 +157,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Лимит",
         "weeklyInputTokens": "Неделя · входные токены",
         "dailyInputTokens": "День · входные токены",
-        "dailyImages": "Изображения сегодня",
         "monthlyLimit": "Месячный лимит",
         "rateLimited": "Лимит исчерпан",
         "resetsIn": "сброс через {countdown}",
@@ -236,7 +233,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "нед",
         "shortMonth": "мес",
         "shortDay": "дн",
-        "shortImage": "карт",
         "shortHour": "ч",
         "shortMinute": "м",
         "shortCredits": "кр.",
@@ -282,7 +278,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Limit",
         "weeklyInputTokens": "Eingabetokens pro Woche",
         "dailyInputTokens": "Eingabetokens pro Tag",
-        "dailyImages": "Bilder heute",
         "monthlyLimit": "Monatslimit",
         "rateLimited": "Limit erreicht",
         "resetsIn": "Zurücksetzung in {countdown}",
@@ -359,7 +354,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "Wo",
         "shortMonth": "Mon",
         "shortDay": "T",
-        "shortImage": "Bild",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "Cr",
@@ -405,7 +399,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Límite",
         "weeklyInputTokens": "Semanal · tokens de entrada",
         "dailyInputTokens": "Diario · tokens de entrada",
-        "dailyImages": "Imágenes de hoy",
         "monthlyLimit": "Límite mensual",
         "rateLimited": "Límite alcanzado",
         "resetsIn": "se restablece en {countdown}",
@@ -482,7 +475,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "sem",
         "shortMonth": "mes",
         "shortDay": "d",
-        "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
@@ -528,7 +520,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Limite",
         "weeklyInputTokens": "Tokens d’entrée par semaine",
         "dailyInputTokens": "Tokens d’entrée par jour",
-        "dailyImages": "Images aujourd’hui",
         "monthlyLimit": "Limite mensuelle",
         "rateLimited": "Limite atteinte",
         "resetsIn": "réinitialisation dans {countdown}",
@@ -605,7 +596,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "sem",
         "shortMonth": "mois",
         "shortDay": "j",
-        "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
@@ -651,7 +641,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Limite",
         "weeklyInputTokens": "Semanal · tokens de entrada",
         "dailyInputTokens": "Diário · tokens de entrada",
-        "dailyImages": "Imagens de hoje",
         "monthlyLimit": "Limite mensal",
         "rateLimited": "Limite atingido",
         "resetsIn": "renova em {countdown}",
@@ -728,7 +717,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "sem",
         "shortMonth": "mês",
         "shortDay": "d",
-        "shortImage": "img",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
@@ -774,7 +762,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Jōgen",
         "weeklyInputTokens": "Shūkan · nyūryoku tōkun",
         "dailyInputTokens": "Ichinichi · nyūryoku tōkun",
-        "dailyImages": "Kyō no gazōsū",
         "monthlyLimit": "Gekkan jōgen",
         "rateLimited": "Jōgen ni tōtatsu",
         "resetsIn": "Ato {countdown} de risetto",
@@ -851,7 +838,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "shū",
         "shortMonth": "getsu",
         "shortDay": "nichi",
-        "shortImage": "mai",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "cr",
@@ -897,7 +883,6 @@ window.__ModuleLoader__.load({
         "limitFallback": "Xiàn'é",
         "weeklyInputTokens": "Měi zhōu · shūrù lìngpái",
         "dailyInputTokens": "Měi tiān · shūrù lìngpái",
-        "dailyImages": "Jīntiān de túpiàn shù",
         "monthlyLimit": "Měi yuè xiàn'é",
         "rateLimited": "Yǐ dá xiàn'é",
         "resetsIn": "{countdown} hòu chóngzhì",
@@ -974,7 +959,6 @@ window.__ModuleLoader__.load({
         "shortWeek": "zhōu",
         "shortMonth": "yuè",
         "shortDay": "tiān",
-        "shortImage": "zhāng",
         "shortHour": "h",
         "shortMinute": "min",
         "shortCredits": "jīfēn",
@@ -1024,9 +1008,9 @@ window.__ModuleLoader__.load({
       '.ocg-dot-err{background:var(--dsw-alias-state-error-primary);}',
       '.ocg-dot-idle{background:var(--dsw-alias-state-idle-primary);}',
       '.ocg-dot-stale{background:transparent;box-shadow:inset 0 0 0 1.5px var(--dsw-alias-state-warn-primary);}',
-      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(492px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:9px 12px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;}',
+      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(492px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:0 12px 9px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;}',
       '.ocg-popover:focus{outline:none;}',
-      '.ocg-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));}',
+      '.ocg-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin:0 -12px 6px;padding:9px 12px 6px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));}',
       '.ocg-head-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;}',
       '.ocg-title{display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:600;color:var(--dsw-alias-label-primary);}',
       '.ocg-title{flex:0 1 auto;overflow-wrap:anywhere;}',
@@ -1143,7 +1127,7 @@ window.__ModuleLoader__.load({
       '.ocg-actions .ocg-save:not(:disabled),.ocg-btn[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary);font-weight:600;}',
 
       '@media (pointer:coarse){.ocg-pill{min-height:32px;padding:4px 10px;}.ocg-btn{min-height:32px;padding:5px 12px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}}',
-      '@media (max-width:480px){.ocg-popover{left:max(12px,env(safe-area-inset-left)) !important;right:max(12px,env(safe-area-inset-right)) !important;top:max(12px,env(safe-area-inset-top)) !important;bottom:max(12px,env(safe-area-inset-bottom)) !important;width:auto !important;max-height:none !important;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:8px 10px 10px;}.ocg-provider{padding:4px 7px;}.ocg-card{padding:8px 10px;}.ocg-head{gap:4px 8px;}.ocg-head-actions{margin-left:auto;}.ocg-btn{min-height:32px;padding:5px 10px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}.ocg-pill{min-height:32px;padding:4px 8px;}.ocg-meter-row{gap:2px 6px;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances){flex-flow:column nowrap;align-items:stretch;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances)>.ocg-balances{flex:1 1 auto;}.ocg-popover .ocg-gpus{grid-template-columns:minmax(0,1fr);}.ocg-settings{padding:12px;}}',
+      '@media (max-width:480px){.ocg-popover{width:calc(100vw - 16px);padding:0 10px 8px;}.ocg-head{margin:0 -10px 6px;padding:8px 10px 6px;}.ocg-provider{padding:4px 7px;}.ocg-card{padding:8px 10px;}.ocg-head{gap:4px 8px;}.ocg-head-actions{margin-left:auto;}.ocg-btn{min-height:32px;padding:5px 10px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}.ocg-pill{min-height:32px;padding:4px 6px;gap:4px;font-size:11px;white-space:normal;}.ocg-pill-label{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:16px;}.ocg-meter-row{gap:2px 6px;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances){flex-flow:column nowrap;align-items:stretch;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances)>.ocg-balances{flex:1 1 auto;}.ocg-popover .ocg-gpus{grid-template-columns:minmax(0,1fr);}.ocg-settings{padding:12px;}}',
     ].join('\n')
 
     function formatTemplate(str, vars) {
@@ -1494,7 +1478,6 @@ window.__ModuleLoader__.load({
       if (k === 'weekly' || k === 'weeklyInputTokens') return units.shortWeek
       if (k === 'monthly' || k === 'monthlyLimit') return units.shortMonth
       if (k === 'daily' || k === 'dailyInputTokens') return units.shortDay
-      if (k === 'dailyImages') return units.shortImage
       if (meter.label) return meter.label
       return String(k || '')
     }
@@ -1571,7 +1554,7 @@ window.__ModuleLoader__.load({
       return t('noDataShort')
     }
 
-    function poolValue(items, lang, t) {
+    function poolValue(items, lang, t, forPill = false) {
       const windows = new Map()
       for (const item of items) {
         if (!item.ok) continue
@@ -1591,7 +1574,7 @@ window.__ModuleLoader__.load({
         const group = meter.group ? `${shortGroupLabel(meter.group)} ` : ''
         parts.push(`${group}${shortMeterLabel(meter, lang)} ${pooled}%${coverage}`)
       }
-      return parts.length ? `${t('quotaLeft')} ${parts.join(' / ')}` : t('noDataShort')
+      return parts.length ? `${forPill ? '' : `${t('quotaLeft')} `}${parts.join(' / ')}` : t('noDataShort')
     }
 
     function compactValue(item, lang, t, activeModel) {
@@ -1908,16 +1891,22 @@ window.__ModuleLoader__.load({
     }
 
     function displayAccount(item) {
-      if (item.kind !== 'openai-api') return item
-      const inactive = item.stats?.some(s => s.id === 'spendLimitInactive' && s.flag)
-      const expired = creditDeadline(item) <= Date.now()
-      if (!inactive && !expired) return item
-      const stats = (item.stats || []).filter(s => !(inactive && ['monthlyLimit','monthlyRemaining','monthlyOverage'].includes(s.id))
+      // Image-generation quota is intentionally not part of the product.
+      // Filter it even when a cached or older host snapshot still carries it.
+      const visibleMeters = Array.isArray(item.meters)
+        ? item.meters.filter(m => m && m.labelKey !== 'dailyImages' && m.id !== 'dailyImages')
+        : item.meters
+      const base = visibleMeters === item.meters ? item : { ...item, meters: visibleMeters }
+      if (base.kind !== 'openai-api') return base
+      const inactive = base.stats?.some(s => s.id === 'spendLimitInactive' && s.flag)
+      const expired = creditDeadline(base) <= Date.now()
+      if (!inactive && !expired) return base
+      const stats = (base.stats || []).filter(s => !(inactive && ['monthlyLimit','monthlyRemaining','monthlyOverage'].includes(s.id))
         && !(expired && ['creditAt','creditExpires'].includes(s.id)))
       if (expired) stats.push({ id: 'creditUnavailable', flag: true })
-      return { ...item, stats,
-        meters: (item.meters || []).filter(m => !isInactiveOpenAiSpendLimit(m, item)),
-        balances: (item.balances || []).filter(b => !(expired && b.id === 'openai-credit')),
+      return { ...base, stats,
+        meters: (base.meters || []).filter(m => !isInactiveOpenAiSpendLimit(m, base)),
+        balances: (base.balances || []).filter(b => !(expired && b.id === 'openai-credit')),
       }
     }
 
@@ -2775,31 +2764,6 @@ window.__ModuleLoader__.load({
             const rect = btn.getBoundingClientRect()
             const vw = window.innerWidth
             const vh = window.innerHeight
-            // Phones need the whole visible height: anchoring above the pill
-            // leaves the lower cards clipped on the screen edge. Use a
-            // viewport-sized scroll sheet instead; CSS applies safe-area insets.
-            if (vw <= 480) {
-              const next = {
-                left: 12,
-                top: 12,
-                bottom: 12,
-                width: Math.max(0, vw - 24),
-                maxHeight: Math.max(0, vh - 24),
-                sheet: true,
-              }
-              setCoords((prev) => (
-                prev
-                && prev.sheet === true
-                && prev.left === next.left
-                && prev.top === next.top
-                && prev.bottom === next.bottom
-                && prev.width === next.width
-                && prev.maxHeight === next.maxHeight
-                  ? prev
-                  : next
-              ))
-              return
-            }
             const topClearance = 20
             const panelWidth = Math.max(0, Math.min(492, vw - 24))
             let left = rect.left
@@ -2949,8 +2913,8 @@ window.__ModuleLoader__.load({
             const prefix = pooled
               ? `${matches.every((p) => p.kind === 'opencode-go') ? 'Go ' : ''}${t('pool')} ×${matches.length}`
               : shortProviderName(featured, lang)
-            const value = catalogOnly(featured) ? t('title') : pooled ? poolValue(matches, lang, t) : compactValue(featured, lang, t, activeModel)
-            pillAriaLabel = `${t('title')}: ${prefix} ${value}`
+            const value = catalogOnly(featured) ? t('title') : pooled ? poolValue(matches, lang, t, true) : compactValue(featured, lang, t, activeModel)
+            pillAriaLabel = `${t('title')}: ${prefix} ${pooled && !catalogOnly(featured) ? `${t('quotaLeft')} ` : ''}${value}`
             pillText = h(
               React.Fragment,
               null,
@@ -2978,7 +2942,6 @@ window.__ModuleLoader__.load({
                 width: `${coords.width}px`,
                 maxHeight: `${coords.maxHeight}px`,
                 ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : { top: `${coords.top}px` }),
-                ...(coords.sheet ? { top: `${coords.top}px`, right: `${coords.left}px` } : {}),
               }
             : null
 

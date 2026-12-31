@@ -24,11 +24,11 @@ The Go adapter SHALL preserve reported usage windows when the optional plan look
 
 ### Requirement: Interpret NanoGPT subscription and usage units
 
-The NanoGPT adapter SHALL treat subscription fractions, billing dates, cash balances and 30-day totals as separate measurements.
+The NanoGPT adapter SHALL treat subscription fractions, billing dates, cash balances and 30-day totals as separate measurements. Image-generation quotas are not reported in usage output or the panel.
 
-#### Scenario: NanoGPT quota units and degraded windows
-- **WHEN** a subscription reports fractional token usage, a millisecond reset and a degraded image window
-- **THEN** the token meters show used percentages and UTC resets, and the degraded window is absent
+#### Scenario: NanoGPT quota units and ignored image windows
+- **WHEN** a subscription reports fractional token usage, a millisecond reset and an image quota window (healthy or degraded)
+- **THEN** the token meters show used percentages and UTC resets, and no image quota meter is reported
 
 #### Scenario: NanoGPT renewal needs two active states
 - **WHEN** automatic renewal is enabled and the subscription has a valid period end distinct from the quota reset
