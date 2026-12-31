@@ -1024,7 +1024,7 @@ window.__ModuleLoader__.load({
       '.ocg-dot-err{background:var(--dsw-alias-state-error-primary);}',
       '.ocg-dot-idle{background:var(--dsw-alias-state-idle-primary);}',
       '.ocg-dot-stale{background:transparent;box-shadow:inset 0 0 0 1.5px var(--dsw-alias-state-warn-primary);}',
-      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(492px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;padding:9px 12px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;}',
+      '.ocg-popover{position:fixed;z-index:1150;box-sizing:border-box;width:min(492px,calc(100vw - 24px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:9px 12px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2));backdrop-filter:var(--dsw-menu-backdrop-filter,none);-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));box-shadow:var(--dsw-elevation-prominent);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);color:var(--dsw-alias-label-primary);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;}',
       '.ocg-popover:focus{outline:none;}',
       '.ocg-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));}',
       '.ocg-head-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;}',
@@ -1143,7 +1143,7 @@ window.__ModuleLoader__.load({
       '.ocg-actions .ocg-save:not(:disabled),.ocg-btn[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary);font-weight:600;}',
 
       '@media (pointer:coarse){.ocg-pill{min-height:32px;padding:4px 10px;}.ocg-btn{min-height:32px;padding:5px 12px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}}',
-      '@media (max-width:480px){.ocg-popover{width:calc(100vw - 16px);padding:8px 10px;}.ocg-provider{padding:4px 7px;}.ocg-card{padding:8px 10px;}.ocg-head{gap:4px 8px;}.ocg-head-actions{margin-left:auto;}.ocg-btn{min-height:32px;padding:5px 10px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}.ocg-pill{min-height:32px;padding:4px 8px;}.ocg-meter-row{gap:2px 6px;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances){flex-flow:column nowrap;align-items:stretch;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances)>.ocg-balances{flex:1 1 auto;}.ocg-popover .ocg-gpus{grid-template-columns:minmax(0,1fr);}.ocg-settings{padding:12px;}}',
+      '@media (max-width:480px){.ocg-popover{left:max(12px,env(safe-area-inset-left)) !important;right:max(12px,env(safe-area-inset-right)) !important;top:max(12px,env(safe-area-inset-top)) !important;bottom:max(12px,env(safe-area-inset-bottom)) !important;width:auto !important;max-height:none !important;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:8px 10px 10px;}.ocg-provider{padding:4px 7px;}.ocg-card{padding:8px 10px;}.ocg-head{gap:4px 8px;}.ocg-head-actions{margin-left:auto;}.ocg-btn{min-height:32px;padding:5px 10px;}.ocg-btn-icon{min-width:32px;padding:5px 8px;}.ocg-pill{min-height:32px;padding:4px 8px;}.ocg-meter-row{gap:2px 6px;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances){flex-flow:column nowrap;align-items:stretch;}.ocg-popover .ocg-provider:not(.ocg-provider-compact):has(>.ocg-balances)>.ocg-balances{flex:1 1 auto;}.ocg-popover .ocg-gpus{grid-template-columns:minmax(0,1fr);}.ocg-settings{padding:12px;}}',
     ].join('\n')
 
     function formatTemplate(str, vars) {
@@ -2775,6 +2775,31 @@ window.__ModuleLoader__.load({
             const rect = btn.getBoundingClientRect()
             const vw = window.innerWidth
             const vh = window.innerHeight
+            // Phones need the whole visible height: anchoring above the pill
+            // leaves the lower cards clipped on the screen edge. Use a
+            // viewport-sized scroll sheet instead; CSS applies safe-area insets.
+            if (vw <= 480) {
+              const next = {
+                left: 12,
+                top: 12,
+                bottom: 12,
+                width: Math.max(0, vw - 24),
+                maxHeight: Math.max(0, vh - 24),
+                sheet: true,
+              }
+              setCoords((prev) => (
+                prev
+                && prev.sheet === true
+                && prev.left === next.left
+                && prev.top === next.top
+                && prev.bottom === next.bottom
+                && prev.width === next.width
+                && prev.maxHeight === next.maxHeight
+                  ? prev
+                  : next
+              ))
+              return
+            }
             const topClearance = 20
             const panelWidth = Math.max(0, Math.min(492, vw - 24))
             let left = rect.left
@@ -2953,6 +2978,7 @@ window.__ModuleLoader__.load({
                 width: `${coords.width}px`,
                 maxHeight: `${coords.maxHeight}px`,
                 ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : { top: `${coords.top}px` }),
+                ...(coords.sheet ? { top: `${coords.top}px`, right: `${coords.left}px` } : {}),
               }
             : null
 

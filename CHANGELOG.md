@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.4 — 2026-12-31
+
+- Keep the Provider Usage panel fully inside phone viewports: on widths up to 480 px it opens as a full-height scroll sheet inside safe-area insets, so the composer anchor no longer clips lower provider cards and their monthly rows. Touch scrolling is explicitly enabled with contained overscroll; every card and the footer remain reachable on 360–412 px screens.
+
 ## 2.15.3 — 2026-12-31
 
 - Fit the composer pill, popover and provider cards to narrow phone viewports (360–412 px, including folded phones): long provider and model names wrap instead of overflowing, balance and meter rows stack without horizontal scrolling, GPU cards use one column, and controls keep 32 px touch targets. Desktop layout is unchanged.

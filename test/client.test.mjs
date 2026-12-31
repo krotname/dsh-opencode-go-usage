@@ -2336,7 +2336,8 @@ test('Narrow Fold widths fit the popover, wrap long names and keep touch targets
     const h = makeHarness({ response: snap, locale: 'ru-RU', innerWidth, innerHeight: 780, navigatorLanguage: 'ru-RU' })
     try {
       const css = h.document.head.children.find(el => el.tag === 'style').textContent
-      assert.match(css, /@media \(max-width:480px\)\{[^}]*\.ocg-popover\{width:calc\(100vw - 16px\);/)
+      assert.match(css, /@media \(max-width:480px\)\{\.ocg-popover\{left:max\(12px,env\(safe-area-inset-left\)\) !important;right:max\(12px,env\(safe-area-inset-right\)\) !important;top:max\(12px,env\(safe-area-inset-top\)\) !important;bottom:max\(12px,env\(safe-area-inset-bottom\)\) !important;width:auto !important;max-height:none !important;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;/)
+      assert.match(css, /\.ocg-popover\{[^}]*overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;/)
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-btn\{min-height:32px;/)
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-pill\{min-height:32px;/)
       assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-popover \.ocg-provider:not\(\.ocg-provider-compact\):has\(>\.ocg-balances\)\{flex-flow:column nowrap;/)
@@ -2364,6 +2365,11 @@ test('Narrow Fold widths fit the popover, wrap long names and keep touch targets
       const left = Number.parseFloat(String(popover[0].props.style.left || ''))
       assert.ok(width <= innerWidth - 24, `popover width ${width} must fit ${innerWidth}px viewport`)
       assert.ok(left >= 12 && left + width <= innerWidth - 12, `popover left/width ${left}/${width} must stay inside ${innerWidth}px viewport`)
+      const style = popover[0].props.style
+      assert.equal(Number.parseFloat(String(style.top)), 12, 'narrow popover must span from the top inset')
+      assert.equal(Number.parseFloat(String(style.bottom)), 12, 'narrow popover must extend to the bottom inset')
+      assert.equal(Number.parseFloat(String(style.right)), 12, 'narrow sheet must keep symmetric side insets')
+      assert.ok(Number.parseFloat(String(style.maxHeight)) <= 780 - 24, 'narrow sheet must stay within the viewport height')
     } finally {
       h.cleanup()
     }
