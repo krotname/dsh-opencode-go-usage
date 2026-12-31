@@ -61,3 +61,7 @@ The dialog SHALL maintain focus navigation and fit available viewport bounds.
 #### Scenario: Short viewport
 - **WHEN** available vertical space is less than a normal provider card
 - **THEN** the popover is constrained to the viewport and retains scrollable overflow
+
+#### Scenario: Narrow viewport
+- **WHEN** the viewport is 360-412 CSS px wide
+- **THEN** the popover, pill and provider cards fit without horizontal scrolling, long provider and model names wrap, and controls keep at least 32 px touch targets

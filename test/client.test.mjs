@@ -2322,3 +2322,50 @@ test('Popover keeps provider spacing compact, lets resets wrap and scrolls on ov
     h.cleanup()
   }
 })
+
+test('Narrow Fold widths fit the popover, wrap long names and keep touch targets', async () => {
+  for (const innerWidth of [360, 390, 412]) {
+    const snap = makeSnapshot()
+    snap.providers.push({
+      id: 'very-long-provider-id-for-narrow-viewport-test',
+      displayName: 'VeryLongProviderNameWithoutSpacesForNarrowViewport',
+      kind: 'openrouter', ok: true, fetchedAt: isoFuture,
+      meters: [{ id: 'weekly', labelKey: 'custom', label: 'WeeklyInputTokensVeryLongLabelWithoutSpaces', percent: 42, status: 'ok', resetsAt: isoFuture }],
+      balances: [{ id: 'usd', currency: 'USD', amount: 1234567.89 }], stats: [],
+    })
+    const h = makeHarness({ response: snap, locale: 'ru-RU', innerWidth, innerHeight: 780, navigatorLanguage: 'ru-RU' })
+    try {
+      const css = h.document.head.children.find(el => el.tag === 'style').textContent
+      assert.match(css, /@media \(max-width:480px\)\{[^}]*\.ocg-popover\{width:calc\(100vw - 16px\);/)
+      assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-btn\{min-height:32px;/)
+      assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-pill\{min-height:32px;/)
+      assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-popover \.ocg-provider:not\(\.ocg-provider-compact\):has\(>\.ocg-balances\)\{flex-flow:column nowrap;/)
+      assert.match(css, /@media \(max-width:480px\)[\s\S]*\.ocg-popover \.ocg-gpus\{grid-template-columns:minmax\(0,1fr\);\}/)
+      assert.match(css, /\.ocg-provider-name\{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;word-break:break-all;\}/)
+      assert.match(css, /\.ocg-balance\{min-width:0;max-width:100%;flex-wrap:wrap;\}/)
+      assert.match(css, /\.ocg-anchor\{max-width:100%;\}/)
+      const dock = h.mount('conversation.composer.dock', dockProps({
+        projection: { lastUsed: { provider: 'very-long-provider-id-for-narrow-viewport-test', model: 'm' }, next: null },
+      }))
+      await h.settle(dock)
+      const btn = findButton(h.renderTree(dock))
+      assert.ok(btn, 'dock pill button must render on narrow viewport')
+      btn.props.onClick()
+      await h.settle(dock)
+      dock.render()
+      await h.settle(dock)
+      const tree = h.renderTree(dock)
+      const text = collectText(tree)
+      assert.match(text, /VeryLongProviderNameWithoutSpacesForNarrowViewport/)
+      assert.match(text, /WeeklyInputTokensVeryLongLabelWithoutSpaces/)
+      const popover = byClass(tree, 'ocg-popover')
+      assert.equal(popover.length, 1)
+      const width = Number.parseFloat(String(popover[0].props.style.width || ''))
+      const left = Number.parseFloat(String(popover[0].props.style.left || ''))
+      assert.ok(width <= innerWidth - 24, `popover width ${width} must fit ${innerWidth}px viewport`)
+      assert.ok(left >= 12 && left + width <= innerWidth - 12, `popover left/width ${left}/${width} must stay inside ${innerWidth}px viewport`)
+    } finally {
+      h.cleanup()
+    }
+  }
+})
