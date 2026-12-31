@@ -2049,6 +2049,7 @@ window.__ModuleLoader__.load({
                 let frame
                 try { frame = JSON.parse(line) } catch { return }
                 if (!frame || typeof frame !== 'object') return
+                if (completed) return
                 if (frame.type === 'error') {
                   throw new Error(typeof frame.error === 'string' && frame.error ? frame.error : 'HTTP error')
                 }
@@ -2080,8 +2081,8 @@ window.__ModuleLoader__.load({
                   return
                 }
                 if (frame.type === 'done') {
-                  completed = true
                   applyFinal(frame)
+                  completed = true
                 }
               }
               const consume = (text) => {

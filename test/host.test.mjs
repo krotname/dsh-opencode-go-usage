@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { promises as fsp } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -1582,6 +1583,57 @@ test('Host plugin reads OpenRouter credits with the configured management key', 
       ['https://openrouter.ai/api/v1/credits', 'Bearer sk-or-mgmt'],
       ['https://openrouter.ai/api/v1/key', 'Bearer sk-or-api'],
     ])
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('Disconnecting an NDJSON client stops the pending stream promptly', async () => {
+  let fetchSignal = null
+  let markStarted
+  const fetchStarted = new Promise((resolve) => { markStarted = resolve })
+  const h = createHostHarness({
+    locale: 'en',
+    providers: { only: { displayName: 'Only', baseURL: 'https://only.example/v1', apiKeyEnv: 'ONLY' } },
+    refs: { ONLY: 'fixture-secret' },
+    fetchImpl: (_url, opts = {}) => {
+      fetchSignal = opts.signal
+      markStarted()
+      return new Promise((_resolve, reject) => {
+        const abort = () => {
+          const error = new Error('aborted')
+          error.name = 'AbortError'
+          reject(error)
+        }
+        if (opts.signal?.aborted) abort()
+        else opts.signal?.addEventListener('abort', abort, { once: true })
+      })
+    },
+    config: { providerKinds: { only: 'litellm' }, timeoutMs: 1500, providerDeadlineMs: 2000 },
+  })
+  try {
+    const route = h.routes.get('/api/provider-usage')
+    const res = new EventEmitter()
+    res.statusCode = 0
+    res.writableEnded = false
+    res.destroyed = false
+    res.headers = {}
+    res.chunks = []
+    res.setHeader = (name, value) => { res.headers[String(name).toLowerCase()] = value }
+    res.flushHeaders = () => {}
+    res.write = (chunk) => { res.chunks.push(String(chunk)); return true }
+    res.end = (chunk) => { if (chunk) res.chunks.push(String(chunk)); res.writableEnded = true }
+    const req = { method: 'GET', url: '/api/provider-usage', headers: { host: '127.0.0.1:52113', accept: 'application/x-ndjson' } }
+    const handling = route.handler(req, res, { principal: { kind: 'owner' } })
+    await fetchStarted
+    assert.equal(res.headers['content-type'], 'application/x-ndjson; charset=utf-8')
+    res.destroyed = true
+    res.emit('close')
+    await Promise.race([
+      handling,
+      new Promise((_resolve, reject) => setTimeout(() => reject(new Error('stream handler stayed open after client disconnect')), 300)),
+    ])
+    assert.equal(res.chunks.some(line => line.includes('"type":"meta"')), true)
   } finally {
     h.cleanup()
   }

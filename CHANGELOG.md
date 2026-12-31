@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.7 — 2027-01-01
+
+- Release an NDJSON usage stream promptly when the client disconnects. Node marks the response `destroyed` before `writableEnded` on disconnect, so the previous guard skipped `AbortController.abort()` and the handler stayed open until the provider deadline.
+- Ignore provider frames that arrive after the final `done` frame, so a late duplicate can no longer flip a completed refresh back into the refreshing state.
+
 ## 2.15.6 — 2026-12-31
 
 - Stream provider limits as they load. The owner HTTP API answers `Accept: application/x-ndjson` with an immediate metadata frame, a frame for each provider the moment it settles, and a final completed snapshot; plain JSON clients and tools keep the existing response shape.

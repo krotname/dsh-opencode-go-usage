@@ -2492,10 +2492,13 @@ test('Streaming NDJSON renders each provider as soon as its frame arrives', asyn
     card.render(); await h.settle(card)
     assert.match(collectText(h.renderTree(card)), /Monthly spend: RUB/, 'the second provider appears as soon as its frame arrives')
     stream.push(JSON.stringify({ type: 'done', ok: true, fetchedAt: snapshot.fetchedAt, configuredIds: snapshot.configuredIds, providers: [first, second], panel }) + '\n')
+    const staleAfterDone = { ...first, meters: [{ ...first.meters[0], percent: 99 }, ...first.meters.slice(1)] }
+    stream.push(JSON.stringify({ type: 'provider', provider: staleAfterDone }) + '\n')
     stream.close()
     await h.settle(dock); await h.settle(card)
     const finalText = collectText(h.renderTree(dock)) + ' ' + collectText(h.renderTree(card))
     assert.match(finalText, /88%/)
+    assert.doesNotMatch(finalText, /5h 1%/, 'frames after done are ignored')
     assert.match(finalText, /Monthly spend: RUB/)
   } finally {
     h.cleanup()

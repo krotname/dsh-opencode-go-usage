@@ -859,7 +859,8 @@ export function apply(ctx, rawConfig = {}) {
           if (typeof res.flushHeaders === 'function') res.flushHeaders()
           const controller = new AbortController()
           const onClose = () => {
-            if (!res.writableEnded && !res.destroyed) controller.abort()
+            // A client disconnect marks the response destroyed before writableEnded.
+            if (!res.writableEnded) controller.abort()
           }
           res.on?.('close', onClose)
           const alive = () => !res.writableEnded && !res.destroyed

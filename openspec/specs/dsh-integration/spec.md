@@ -40,7 +40,7 @@ The host SHALL register `/api/provider-usage` and `/api/opencode-go-usage` as au
 #### Scenario: Stream provider results as they complete
 - **WHEN** the owner requests either usage route with `Accept: application/x-ndjson`
 - **THEN** the host sends an NDJSON metadata frame, one provider frame for each result as soon as it resolves, and a final completed snapshot frame
-- **AND** a slow provider does not delay frames from already completed providers; plain JSON requests keep the existing single-response behavior
+- **AND** a slow provider does not delay frames from already completed providers; a client disconnect stops the stream promptly; plain JSON requests keep the existing single-response behavior
 
 ### Requirement: Edit panel preferences in the active DSH profile
 
